@@ -2133,3 +2133,24 @@ html {
     animation: app-fade-in 150ms ease-out;
   }
 }
+
+/* Spec 64 §3.4: task rows get Folia's 20px round checkbox. Still a real checkbox: the same keyboard, label and state. */
+[data-planner] input.app-round-check:not(.sr-only) {
+  appearance: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+  cursor: pointer;
+  border: 1.5px solid rgb(var(--app-faint));
+  border-radius: 9999px;
+  background-color: rgb(var(--app-surface));
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 70%;
+  transition: background-color 150ms ease-out, border-color 150ms ease-out;
+}
+[data-planner] input.app-round-check:checked {
+  border-color: rgb(var(--app-primary));
+  background-color: rgb(var(--app-primary));
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12.5 4 4 8-9'/%3E%3C/svg%3E");
+}

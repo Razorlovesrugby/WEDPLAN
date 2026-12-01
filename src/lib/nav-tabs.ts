@@ -11,9 +11,9 @@ export const GUESTS_TABS: readonly SubTab[] = [
 ];
 
 export const TASKS_TABS: readonly SubTab[] = [
+  { href: "/board", label: "Board" },
   { href: "/lists", label: "List" },
   { href: "/calendar", label: "Calendar" },
-  { href: "/board", label: "Board" },
   { href: "/timeline", label: "Timeline" },
 ];
 

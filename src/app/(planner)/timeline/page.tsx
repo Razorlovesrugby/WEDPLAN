@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { TimelineView } from "@/components/lists/timeline-view";
-import { ViewSwitcher } from "@/components/ui/sliding-tabs";
-import { TASKS_TABS } from "@/lib/nav-tabs";
+import { TasksViewSwitcher } from "@/components/lists/tasks-view-switcher";
 import { getLists, getTimelineItems } from "@/server/queries/lists";
 import { getBudgetLinksForLists } from "@/server/queries/budget-links";
 import { requireWedding } from "@/server/queries/wedding";
@@ -27,7 +26,7 @@ export default async function TimelinePage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader tabs={<ViewSwitcher tabs={TASKS_TABS} />} title="Timeline" description="Every task in order of when it is due, counting down to the day." />
+      <PageHeader tabs={<TasksViewSwitcher />} title="Tasks" description="Track your wedding planning tasks and stay organised" tabsAlign="end" />
       <Suspense>
         <TimelineView items={items} budgetLinksByItem={budgetLinksByItem} timezone={wedding.timezone} />
       </Suspense>

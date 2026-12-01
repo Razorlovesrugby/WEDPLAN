@@ -100,15 +100,15 @@ export function ListsSidebar({
   }
 
   return (
-    <nav aria-label="Lists" className="w-full shrink-0 space-y-4 sm:w-48">
+    <nav aria-label="Lists" className="card w-full shrink-0 space-y-4 p-3 sm:w-60 sm:self-start">
       <div className="space-y-0.5">
         {SMART_VIEWS.map(({ view, label }) => (
           <Link
             key={view}
             href={`/lists?view=${view}`}
             aria-current={activeView === view ? "page" : undefined}
-            className={`block rounded px-2 py-1.5 text-sm ${
-              activeView === view ? "bg-ink text-white" : "text-muted hover:bg-line/50 hover:text-ink"
+            className={`block rounded-[10px] px-3 py-2 text-sm transition-colors duration-150 ${
+              activeView === view ? "bg-app-fill font-medium text-app-ink" : "text-app-ink hover:bg-app-fill/50"
             }`}
           >
             {label}
@@ -117,7 +117,7 @@ export function ListsSidebar({
       </div>
 
       <div>
-        <p className="mb-1 px-2 text-xs font-medium uppercase tracking-wide text-muted">Your tasks</p>
+        <p className="mb-1 px-3 text-[13px] text-app-muted">My lists</p>
         <DndContext
           sensors={sensors}
           collisionDetection={closestCenter}
@@ -181,8 +181,8 @@ function SortableListLink({
       <Link
         href={`/lists/${list.id}`}
         aria-current={active ? "page" : undefined}
-        className={`flex min-w-0 flex-1 items-center gap-2 rounded px-2 py-1.5 text-sm ${
-          active ? "bg-ink text-white" : "text-muted hover:bg-line/50 hover:text-ink"
+        className={`flex min-w-0 flex-1 items-center gap-2 rounded-[10px] px-3 py-2 text-sm transition-colors duration-150 ${
+          active ? "bg-app-fill font-medium text-app-ink" : "text-app-ink hover:bg-app-fill/50"
         }`}
       >
         {/* A list is either a color or an emoji, never both — icon wins when set (spec 16 §2). */}
@@ -200,7 +200,7 @@ function SortableListLink({
       {/* Spec 16 §1 dropped the Move up/down buttons; spec 45 brings the moves back as one ⋯ menu, for iPad and keyboard. */}
       <span
         className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] tabular-nums ${
-          openCount > 0 ? "bg-line/60 text-muted" : "text-muted/50"
+          openCount > 0 ? "bg-app-fill text-app-muted" : "text-app-faint"
         }`}
         title={`${openCount} outstanding ${openCount === 1 ? "task" : "tasks"}`}
       >

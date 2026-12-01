@@ -232,7 +232,7 @@ export function ItemRow({
           checked={checked}
           onChange={onToggleDone}
           aria-label={`Mark "${item.title}" done`}
-          className="mt-1 shrink-0"
+          className="app-round-check mt-0.5 shrink-0"
         />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">

@@ -105,13 +105,13 @@ export function CalendarView({
   }
 
   return (
-    <div className="space-y-3">
+    <div className="card space-y-3 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <button type="button" className="btn px-2 py-1" onClick={() => setMonth((m) => shiftMonth(m, -1))}>
             ←
           </button>
-          <p className="min-w-36 text-center font-serif text-lg">{monthLabel(month)}</p>
+          <p className="min-w-36 text-center text-base font-semibold text-app-ink">{monthLabel(month)}</p>
           <button type="button" className="btn px-2 py-1" onClick={() => setMonth((m) => shiftMonth(m, 1))}>
             →
           </button>
@@ -127,9 +127,9 @@ export function CalendarView({
       ) : null}
 
       <DndContext sensors={sensors} onDragEnd={onDragEnd}>
-        <div className="grid grid-cols-7 gap-px overflow-hidden rounded-lg border border-line bg-line text-xs">
+        <div className="grid grid-cols-7 gap-px overflow-hidden rounded-lg border border-app-line bg-app-line text-xs">
           {WEEKDAY_LABELS.map((label) => (
-            <div key={label} className="bg-paper px-2 py-1 text-center font-medium text-muted">
+            <div key={label} className="bg-app-panel px-2 py-1.5 text-center text-xs text-app-muted">
               {label}
             </div>
           ))}
@@ -177,12 +177,12 @@ function CalendarDay({
     <div
       ref={setNodeRef}
       className={`min-h-24 space-y-1 p-1.5 sm:min-h-32 ${
-        isOver ? "bg-accent/10" : isToday ? "bg-accent/10 ring-1 ring-inset ring-accent" : inMonth ? "bg-white" : "bg-paper"
+        isOver ? "bg-app-primary/10" : isToday ? "bg-app-primary/5" : inMonth ? "bg-app-surface" : "bg-app-panel"
       }`}
     >
-      <p className={`text-right text-[11px] ${inMonth ? "text-muted" : "text-muted/50"}`}>
+      <p className={`text-right text-xs ${inMonth ? "text-app-muted" : "text-app-faint"}`}>
         {isToday ? (
-          <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-accent font-bold text-white">
+          <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-app-primary font-medium text-white">
             {dayNumber}
           </span>
         ) : (
@@ -223,9 +223,10 @@ function CalendarCard({
       ref={setNodeRef}
       style={{
         transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined,
-        borderLeftColor: listAccentBorderColor(item.list_color, item.list_icon),
+        // The list's colour at 15%; a list with an emoji instead of a colour gets a neutral chip.
+        backgroundColor: item.list_icon ? "rgb(var(--app-fill))" : `${listAccentBorderColor(item.list_color, item.list_icon)}26`,
       }}
-      className={`rounded border border-l-4 bg-white px-1.5 py-1 text-[11px] shadow-sm
+      className={`rounded-lg px-1.5 py-1 text-xs
         ${isDragging ? "relative z-10 opacity-80 shadow-md" : ""}
         ${item.status === "done" ? "opacity-60" : ""}
         ${urgent === "overdue" ? "ring-1 ring-red-400" : urgent === "dueSoon" ? "ring-1 ring-amber-400" : ""}`}

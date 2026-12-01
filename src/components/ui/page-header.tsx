@@ -13,6 +13,7 @@ export function PageHeader({
   status,
   actions,
   tabs,
+  tabsAlign = "start",
 }: {
   title: ReactNode;
   description?: ReactNode;
@@ -21,6 +22,8 @@ export function PageHeader({
   actions?: ReactNode;
   /** The section's views or parts (`ViewSwitcher`, `UnderlineTabs`), shown under the title row. */
   tabs?: ReactNode;
+  /** "end" right-aligns the tabs on their own row (the Tasks view switcher). */
+  tabsAlign?: "start" | "end";
 }) {
   return (
     <div className="mb-6">
@@ -34,7 +37,7 @@ export function PageHeader({
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-3">{actions}</div> : null}
     </div>
-    {tabs ? <div className="mt-4 [&>nav]:mb-0">{tabs}</div> : null}
+    {tabs ? <div className={`mt-4 [&>nav]:mb-0 ${tabsAlign === "end" ? "flex justify-end" : ""}`}>{tabs}</div> : null}
     </div>
   );
 }
