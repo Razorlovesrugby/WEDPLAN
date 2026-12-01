@@ -2,7 +2,7 @@ import Link from "next/link";
 import { CapacityControl } from "@/components/rank/capacity-control";
 import { RankList } from "@/components/rank/rank-list";
 import { CutLinePicker } from "@/components/settings/cut-line-picker";
-import { SubTabs } from "@/components/sub-tabs";
+import { UnderlineTabs } from "@/components/ui/sliding-tabs";
 import { GUESTS_TABS } from "@/lib/nav-tabs";
 import { countGuestsLeftOut, listHouseholds } from "@/server/queries/guests";
 import { getCutLines, getWeddingStats, requireWedding } from "@/server/queries/wedding";
@@ -10,6 +10,7 @@ import { getPerSeatCostInvited } from "@/server/queries/budget";
 import { leftOutNote } from "@/lib/unable-to-attend";
 import { ranksNeedRebalance } from "@/server/actions/rank";
 import { formatMoney, pluralise } from "@/lib/format";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata = { title: "Ranking" };
 
@@ -43,13 +44,9 @@ export default async function RankPage() {
 
   return (
     <div className="space-y-5">
-      <SubTabs tabs={GUESTS_TABS} />
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="font-serif text-2xl">Ranking</h1>
-        <span className="text-sm text-muted">
+      <PageHeader tabs={<UnderlineTabs tabs={GUESTS_TABS} />} title="Ranking" actions={<><span className="text-sm text-muted">
           {pluralise(households.length, "household")} · {aboveCutSeats} seats above the cut
-        </span>
-      </div>
+        </span></>} />
 
       <p className="max-w-2xl text-sm text-muted">
         Put everyone you could conceivably invite in the list, then drag until the order feels

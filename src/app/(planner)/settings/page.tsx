@@ -6,6 +6,7 @@ import { getPeople, getPersonEmails, getPersonLoads } from "@/server/queries/peo
 import { AccountSection } from "@/components/settings/account-section";
 import { getPartnerAccount } from "@/server/queries/partner";
 import { currencyOptions } from "@/lib/onboarding";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata = { title: "Settings" };
 
@@ -26,10 +27,7 @@ export default async function SettingsPage() {
 
   return (
     <div className="space-y-8">
-      <div className="space-y-1">
-        <h1 className="font-serif text-2xl">Settings</h1>
-        <p className="text-sm text-muted">What applies to the whole wedding. Each section&rsquo;s own settings are in that section.</p>
-      </div>
+      <PageHeader title="Settings" description={<>What applies to the whole wedding. Each section&rsquo;s own settings are in that section.</>} />
 
       {/* Spec 41 §4.4: three blocks left this page for the sections they
           belong to. A pointer stays until spec 44 ships (Q5). */}

@@ -22,6 +22,27 @@ export default {
         // dark on dark. These two are the fixed answer (spec 27, Evening).
         onphoto: "rgb(251 248 243 / <alpha-value>)",
         scrim: "rgb(18 22 19 / <alpha-value>)",
+        // The planner's own tokens (spec 62 §3.1), defined on `[data-planner]`
+        // in globals.css. They resolve to nothing on a public page.
+        "app-canvas": "rgb(var(--app-canvas) / <alpha-value>)",
+        "app-panel": "rgb(var(--app-panel) / <alpha-value>)",
+        "app-surface": "rgb(var(--app-surface) / <alpha-value>)",
+        "app-ink": "rgb(var(--app-ink) / <alpha-value>)",
+        "app-muted": "rgb(var(--app-muted) / <alpha-value>)",
+        "app-faint": "rgb(var(--app-faint) / <alpha-value>)",
+        "app-line": "rgb(var(--app-line) / <alpha-value>)",
+        "app-fill": "rgb(var(--app-fill) / <alpha-value>)",
+        "app-primary": "rgb(var(--app-primary) / <alpha-value>)",
+        "app-primary-hover": "rgb(var(--app-primary-hover) / <alpha-value>)",
+        "app-toggle-active": "rgb(var(--app-toggle-active) / <alpha-value>)",
+        "status-green": "rgb(var(--status-green) / <alpha-value>)",
+        "status-blue": "rgb(var(--status-blue) / <alpha-value>)",
+        "status-sky": "rgb(var(--status-sky) / <alpha-value>)",
+        "status-orange": "rgb(var(--status-orange) / <alpha-value>)",
+        "status-grey": "rgb(var(--status-grey) / <alpha-value>)",
+        "callout-green-bg": "rgb(var(--callout-green-bg) / <alpha-value>)",
+        "callout-green-border": "rgb(var(--callout-green-border) / <alpha-value>)",
+        "callout-green-button": "rgb(var(--callout-green-button) / <alpha-value>)",
         tierA: "#2f6f4f",
         tierB: "#b07d2b",
         tierC: "#8a8580",
@@ -40,6 +61,9 @@ export default {
       },
       fontFamily: {
         sans: ["ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
+        // Planner faces (spec 62 §3.2): fall back to the system stack off the planner shell.
+        app: ["var(--font-app, ui-sans-serif)", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
+        "app-title": ["var(--font-app-title, ui-serif)", "Georgia", "Cambria", "serif"],
         serif: ["ui-serif", "Georgia", "Cambria", "serif"],
         // The public site's faces (spec 14 §5). Loaded by src/lib/fonts and
         // exposed as variables on the site's root element, so these resolve to

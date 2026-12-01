@@ -5,6 +5,7 @@ import { parseColourBy } from "@/lib/seating/colour";
 import { signPath } from "@/lib/supabase/storage";
 import { getSeatingDayActivity, getSeatingPlan, listSeatingSnapshots, listShareLinks } from "@/server/queries/seating";
 import { getCollaborators, getEvents, requireWedding } from "@/server/queries/wedding";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata = { title: "Seating" };
 
@@ -30,7 +31,7 @@ export default async function EventSeatingPage({
             Events
           </Link>
         </nav>
-        <h1 className="font-serif text-2xl">{event.name} — seating</h1>
+        <PageHeader title={<>{event.name} — seating</>} />
         <p className="card p-6 text-sm">
           Seating is off for this event.{" "}
           <Link href="/events" className="underline">
@@ -60,10 +61,7 @@ export default async function EventSeatingPage({
         </Link>
       </nav>
 
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="font-serif text-2xl">{event.name} — seating</h1>
-        <span className="text-sm text-muted">{event.venue ?? "No venue set"}</span>
-      </div>
+      <PageHeader title={<>{event.name} — seating</>} actions={<><span className="text-sm text-muted">{event.venue ?? "No venue set"}</span></>} />
 
       <SeatingScreen
         eventId={id}

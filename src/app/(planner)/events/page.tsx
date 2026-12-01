@@ -6,6 +6,7 @@ import { listInvitations } from "@/server/queries/invitations";
 import { getEvents, getViewerKind, requireWedding } from "@/server/queries/wedding";
 import { journeyHref } from "@/lib/invitations/journey";
 import { pluralise } from "@/lib/format";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata = { title: "Events" };
 
@@ -26,11 +27,8 @@ export default async function EventsPage() {
 
   return (
     <div className="max-w-3xl space-y-5">
-      <h1 className="font-serif text-2xl">Events</h1>
-      <p className="text-sm text-muted">
-        Times are the venue&rsquo;s local time ({wedding.timezone}), whoever is typing and wherever
-        they are.
-      </p>
+      <PageHeader title="Events" description={<>Times are the venue&rsquo;s local time ({wedding.timezone}), whoever is typing and wherever
+        they are.</>} />
       {isCouple && events.some((event) => event.guest_facing) ? (
         <section aria-labelledby="invited" className="card p-4 text-sm">
           <h2 id="invited" className="text-sm font-medium uppercase tracking-wide text-muted">

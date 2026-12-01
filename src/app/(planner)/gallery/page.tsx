@@ -5,6 +5,7 @@ import { GallerySettings } from "@/components/gallery/gallery-settings";
 import { getGalleryForPlanner, getGallerySettings } from "@/server/queries/gallery";
 import { requireWedding } from "@/server/queries/wedding";
 import { flag, text } from "@/lib/site/sections";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata = { title: "Photos" };
 
@@ -18,13 +19,8 @@ export default async function GalleryPage() {
 
   return (
     <DesignFrame preview={{ households, anchor: "gallery" }}>
-      <div>
-        <h1 className="font-serif text-2xl">Photos</h1>
-        <p className="mt-1 max-w-2xl text-sm text-muted">
-          Guests add photos from their own invitation link, so everything here is attributable to a
-          household and the open internet can&rsquo;t post into your gallery.
-        </p>
-      </div>
+      <PageHeader title="Photos" description={<>Guests add photos from their own invitation link, so everything here is attributable to a
+          household and the open internet can&rsquo;t post into your gallery.</>} />
 
       <GallerySettings
         uploadsOpen={flag(settings, "uploads_open")}

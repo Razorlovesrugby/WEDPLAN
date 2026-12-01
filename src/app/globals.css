@@ -1861,3 +1861,275 @@ html {
     animation: none;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   The planner's look (spec 62 §3, §5.13, §5.15).
+
+   Everything here hangs off `[data-planner]` (ShellFrame's root), so no public
+   page, RSVP form or printed sheet changes. The selectors are wrapped in
+   :where() so they add no specificity: a call site's own `px-2 py-1 text-xs`
+   still wins over the defaults below, which is what keeps today's small
+   buttons small until a screen's spec sets its density.
+--------------------------------------------------------------------------- */
+[data-planner] {
+  --app-canvas: 244 244 245;
+  --app-panel: 250 250 250;
+  --app-surface: 255 255 255;
+  --app-ink: 28 28 34;
+  --app-muted: 107 107 118;
+  --app-faint: 161 161 170;
+  --app-line: 228 228 231;
+  --app-fill: 236 236 240;
+  --app-primary: 58 44 107;
+  --app-primary-hover: 46 34 87;
+  --app-toggle-active: 47 47 56;
+  --app-destructive: 200 85 90;
+  --app-destructive-hover: 180 71 76;
+  --status-green: 63 185 80;
+  --status-blue: 59 130 246;
+  --status-sky: 147 197 253;
+  --status-orange: 240 140 46;
+  --status-grey: 212 212 216;
+  --callout-green-bg: 238 247 239;
+  --callout-green-border: 191 227 196;
+  --callout-green-button: 31 107 58;
+  --app-shadow-card: 0 1px 2px rgb(0 0 0 / 0.04);
+  --app-shadow-float: 0 4px 16px rgb(0 0 0 / 0.08);
+  --app-ease: cubic-bezier(0.22, 0.8, 0.2, 1);
+  font-family: var(--font-app, ui-sans-serif), system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 14px;
+  line-height: 20px;
+  color: rgb(var(--app-ink));
+}
+
+/* §5.15: a screen opts in to compact with data-density="compact" on its own root. */
+[data-planner] [data-density="compact"] {
+  --app-control-h: 32px;
+  --app-control-px: 12px;
+  --app-control-fs: 13px;
+  --app-card-pad: 16px;
+}
+[data-planner] {
+  --app-control-h: 40px;
+  --app-control-px: 16px;
+  --app-control-fs: 14px;
+  --app-card-pad: 24px;
+}
+
+@layer components {
+  /* Buttons: fully rounded, 40px (§3.3, §5.15), with every state of §5.13. */
+  :where([data-planner]) .btn {
+    border-radius: 9999px;
+    border-color: rgb(var(--app-line));
+    background-color: rgb(var(--app-surface));
+    color: rgb(var(--app-ink));
+    padding: calc((var(--app-control-h) - 22px) / 2) var(--app-control-px);
+    font-size: var(--app-control-fs);
+    font-weight: 500;
+    line-height: 20px;
+    transition: background-color 150ms ease-out, border-color 150ms ease-out, transform 100ms ease-out;
+  }
+  :where([data-planner]) .btn:active:not(:disabled):not([aria-disabled="true"]) {
+    transform: scale(0.98);
+    background-color: rgb(var(--app-fill));
+  }
+  :where([data-planner]) .btn:disabled {
+    pointer-events: auto;
+    cursor: not-allowed;
+  }
+  :where([data-planner]) .btn-primary {
+    border-color: transparent;
+    background-color: rgb(var(--app-primary));
+    color: #fff;
+  }
+  :where([data-planner]) .btn-primary:active:not(:disabled):not([aria-disabled="true"]) {
+    background-color: color-mix(in srgb, rgb(var(--app-primary-hover)) 92%, black);
+  }
+  :where([data-planner]) .btn-destructive {
+    border-color: transparent;
+    background-color: rgb(var(--app-destructive));
+    color: #fff;
+  }
+  :where([data-planner]) .btn-destructive:active:not(:disabled):not([aria-disabled="true"]) {
+    background-color: color-mix(in srgb, rgb(var(--app-destructive-hover)) 92%, black);
+  }
+  /* Busy: a 14px spinner before today's busy words; the width is the caller's. */
+  :where([data-planner]) .btn[aria-busy="true"]::before {
+    content: "";
+    width: 14px;
+    height: 14px;
+    flex: none;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 9999px;
+    animation: app-spin 700ms linear infinite;
+  }
+
+  /* Inputs: 10px radius; focus is the ring plus a primary border; error a red border. */
+  :where([data-planner]) .field {
+    border-radius: 10px;
+    border-color: rgb(var(--app-line));
+    background-color: rgb(var(--app-surface));
+    transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
+  }
+  :where([data-planner]) .field:focus {
+    border-color: rgb(var(--app-primary));
+    box-shadow: none;
+  }
+  :where([data-planner]) .field[aria-invalid="true"] {
+    border-color: rgb(var(--app-destructive));
+  }
+
+  /* Cards: 12px radius, hairline border, the one soft shadow. */
+  :where([data-planner]) .card {
+    border-radius: 12px;
+    border-color: rgb(var(--app-line));
+    background-color: rgb(var(--app-surface));
+    box-shadow: var(--app-shadow-card);
+  }
+}
+
+/* Hover only where there is a pointer; never on touch. */
+@media (hover: hover) {
+  [data-planner] .btn:hover:not(:disabled):not([aria-disabled="true"]) {
+    background-color: rgb(var(--app-fill) / 0.6);
+  }
+  [data-planner] .btn-primary:hover:not(:disabled):not([aria-disabled="true"]) {
+    background-color: rgb(var(--app-primary-hover));
+  }
+  [data-planner] .btn-destructive:hover:not(:disabled):not([aria-disabled="true"]) {
+    background-color: rgb(var(--app-destructive-hover));
+  }
+}
+/* On touch the old hover fill must not stick after a tap. */
+@media (hover: none) {
+  [data-planner] .btn:hover:not(:active) {
+    background-color: rgb(var(--app-surface));
+  }
+  [data-planner] .btn-primary:hover:not(:active) {
+    background-color: rgb(var(--app-primary));
+  }
+}
+
+/* Keyboard focus: a 2px ring of the primary at 40%, 2px outside the shape. */
+[data-planner] :is(a, button, summary, [role="button"], [role="tab"], [role="menuitem"], input, select, textarea):focus-visible {
+  outline: 2px solid rgb(var(--app-primary) / 0.4);
+  outline-offset: 2px;
+}
+[data-planner] input:is([type="checkbox"], [type="radio"]):not(.sr-only) {
+  accent-color: rgb(var(--app-primary));
+}
+
+@keyframes app-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-planner] .btn,
+  [data-planner] .field {
+    transition: none;
+  }
+  [data-planner] .btn:active {
+    transform: none;
+  }
+  [data-planner] .btn[aria-busy="true"]::before {
+    animation-duration: 2s;
+  }
+}
+
+/* Spec 62 §4.1: the panel scrolls on its own on screen. On paper it is one page. */
+@media print {
+  .app-shell,
+  .app-shell-region,
+  .app-shell-panel,
+  .app-shell-panel > *,
+  .app-shell-scroll {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+  }
+  .app-shell-sidebar,
+  .app-shell-panel-header,
+  .app-shell-inspector {
+    display: none !important;
+  }
+}
+
+/* Spec 62 §5.14: dialogs and toasts. Only transform and opacity move. */
+.app-dialog[open] {
+  animation: app-dialog-in 200ms var(--app-ease, ease-out);
+}
+.app-dialog[open]::backdrop {
+  animation: app-fade-in 150ms ease-out;
+}
+.app-toast {
+  animation: app-toast-in 200ms var(--app-ease, ease-out);
+}
+@keyframes app-dialog-in {
+  from { opacity: 0; transform: scale(0.96); }
+}
+@keyframes app-fade-in {
+  from { opacity: 0; }
+}
+@keyframes app-toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+@media (max-width: 767px) {
+  .app-dialog[open] {
+    animation-name: app-sheet-in;
+    margin-bottom: 0;
+  }
+}
+@keyframes app-sheet-in {
+  from { transform: translateY(100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-dialog[open],
+  .app-toast {
+    animation: app-fade-in 150ms ease-out;
+  }
+}
+
+/* Spec 62 §3.2: the page-title face on the screen-only titles that don't use PageHeader (print sheets' on-screen heading, the contact sheet). */
+[data-planner] h1.font-serif {
+  font-family: var(--font-app-title, ui-serif), Georgia, Cambria, serif;
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 40px;
+  letter-spacing: -0.01em;
+}
+
+/* Spec 62 §5.14: the planner's loading skeleton is `app-fill` blocks with a 1.5s shimmer. It stops under reduced motion. */
+[data-planner] .skeleton {
+  animation: none;
+  background-color: rgb(var(--app-fill));
+  background-image: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  animation: app-shimmer 1.5s ease-in-out infinite;
+}
+@keyframes app-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-planner] .skeleton {
+    animation: none;
+  }
+}
+
+/* Spec 62 §5.14: popovers fade in and scale from 98%, 150ms. */
+.app-popover {
+  animation: app-popover-in 150ms var(--app-ease, ease-out);
+}
+@keyframes app-popover-in {
+  from { opacity: 0; transform: scale(0.98); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-popover {
+    animation: app-fade-in 150ms ease-out;
+  }
+}

@@ -12,6 +12,8 @@ import { getGuestAnswers } from "@/server/queries/questions";
 import { getCollaborators, getEvents, requireWedding } from "@/server/queries/wedding";
 import { formatRelative, guestName } from "@/lib/format";
 import type { RsvpStatus } from "@/lib/types/database";
+import { PageHeader } from "@/components/ui/page-header";
+import { BreadcrumbTitle } from "@/components/shell/shell-frame";
 
 /** Spec 41 §4.6: the most specific part first, so the tab says which guest. */
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -56,9 +58,8 @@ export default async function GuestPage({ params }: { params: Promise<{ id: stri
         ) : null}
       </nav>
 
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="font-serif text-2xl">{guestName(guest)}</h1>
-        <span className="text-sm text-muted">
+      <BreadcrumbTitle title={guestName(guest)} />
+      <PageHeader title={guestName(guest)} actions={<><span className="text-sm text-muted">
           {household ? <>In {household.display_name}. </> : null}
           <HouseholdPicker
             households={households}
@@ -66,8 +67,7 @@ export default async function GuestPage({ params }: { params: Promise<{ id: stri
             label="Move to a different household…"
             move={moveGuest.bind(null, guest.id)}
           />
-        </span>
-      </div>
+        </span></>} />
 
       <div className="grid gap-5 lg:grid-cols-[2fr,1fr]">
         <div className="space-y-5">

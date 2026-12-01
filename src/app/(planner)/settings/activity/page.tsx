@@ -4,6 +4,7 @@ import { AUDIT_AREAS, actorLabel, describeEntry, parseAuditFilters } from "@/lib
 import { formatDate } from "@/lib/format";
 import { listAuditEntries } from "@/server/queries/audit";
 import { getCollaborators, requireWedding } from "@/server/queries/wedding";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata = { title: "Activity" };
 
@@ -71,12 +72,9 @@ export default async function ActivityPage({
             Settings
           </Link>
         </p>
-        <h1 className="font-serif text-2xl">Activity</h1>
-        <p className="mt-1 max-w-2xl text-sm text-muted">
-          Every change to your wedding&rsquo;s details, who made it and when. Changes made by a
+        <PageHeader title="Activity" description={<>Every change to your wedding&rsquo;s details, who made it and when. Changes made by a
           guest through their own link, or automatically, are included. Bank details and links are
-          recorded as changed but never shown. Kept for a year.
-        </p>
+          recorded as changed but never shown. Kept for a year.</>} />
       </div>
 
       <form method="get" className="card flex flex-wrap items-end gap-3 p-4">

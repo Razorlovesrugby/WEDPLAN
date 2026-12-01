@@ -6,7 +6,7 @@
 export type SubTab = { href: string; label: string; matchPrefixes?: readonly string[] };
 
 export const GUESTS_TABS: readonly SubTab[] = [
-  { href: "/guests", label: "Households" },
+  { href: "/guests", label: "Guest list" },
   { href: "/guests/rank", label: "Ranking" },
 ];
 

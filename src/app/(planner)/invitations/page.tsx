@@ -24,6 +24,7 @@ import {
   type Stage,
   type Status,
 } from "@/lib/invitations/journey";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata = { title: "Invitations" };
 
@@ -70,18 +71,10 @@ export default async function InvitationsPage({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div>
-          <h1 className="font-serif text-2xl">Invitations</h1>
-          <p className="mt-1 max-w-2xl text-sm text-muted">
-            Each household gets two things: a save the date, then their invitation, which is their own
-            page with the RSVP. Who gets it, sending it and replies are here.
-          </p>
-        </div>
-        <Link href={designHref} className="btn">
+      <PageHeader title="Invitations" description="Each household gets two things: a save the date, then their invitation, which is their own
+            page with the RSVP. Who gets it, sending it and replies are here." actions={<><Link href={designHref} className="btn">
           Edit design →
-        </Link>
-      </div>
+        </Link></>} />
 
       <StageNav stage={stage} step={step} progress={progress} />
 

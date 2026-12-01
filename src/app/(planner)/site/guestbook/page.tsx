@@ -4,6 +4,7 @@ import Link from "next/link";
 import { requireWedding } from "@/server/queries/wedding";
 import { getGuestNotes } from "@/server/queries/site-extras";
 import { GuestNoteList } from "@/components/site/editor/guest-note-list";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata = { title: "The guestbook" };
 
@@ -29,10 +30,7 @@ export default async function GuestbookPage() {
   return (
     <DesignFrame preview={{ households, anchor: "guestbook" }}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div>
-          <h1 className="font-serif text-2xl">The guestbook</h1>
-          <p className="mt-1 max-w-2xl text-sm text-muted">
-            {notes.length === 0 ? (
+        <PageHeader title="The guestbook" description={<>{notes.length === 0 ? (
               "Nothing yet. Add the guestbook block to your site and notes arrive here."
             ) : (
               <>
@@ -48,9 +46,7 @@ export default async function GuestbookPage() {
                 . Notes left from a guest&rsquo;s own invitation link go up straight away; these
                 came from the shared address.
               </>
-            )}
-          </p>
-        </div>
+            )}</>} />
       </div>
 
       <GuestNoteList

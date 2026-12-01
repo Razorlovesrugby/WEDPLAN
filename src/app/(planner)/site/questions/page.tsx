@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireWedding } from "@/server/queries/wedding";
 import { getGuestQuestions } from "@/server/queries/site-extras";
 import { GuestQuestionList } from "@/components/site/editor/guest-question-list";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata = { title: "Guest questions" };
 
@@ -16,19 +17,11 @@ export default async function GuestQuestionsPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div>
-          <h1 className="font-serif text-2xl">Guest questions</h1>
-          <p className="mt-1 max-w-2xl text-sm text-muted">
-            {questions.length === 0
+      <PageHeader title="Guest questions" description={<>{questions.length === 0
               ? "Nothing yet. Guests ask from the button under your FAQ."
-              : `${waiting} waiting for an answer · ${questions.length} in all. Only you can see these — if a question keeps coming up, add it to your FAQ.`}
-          </p>
-        </div>
-        <Link href="/site" className="btn">
+              : `${waiting} waiting for an answer · ${questions.length} in all. Only you can see these — if a question keeps coming up, add it to your FAQ.`}</>} actions={<><Link href="/site" className="btn">
           Back to the site
-        </Link>
-      </div>
+        </Link></>} />
 
       <GuestQuestionList
         rows={questions.map((question) => ({

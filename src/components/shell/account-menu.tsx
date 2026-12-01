@@ -15,7 +15,7 @@ export function AccountMenu({ email, canOpenSettings }: { email: string | null; 
         className="flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center rounded-full text-xs text-muted hover:bg-line/50 hover:text-ink md:min-h-0 md:min-w-0 md:rounded md:px-2 md:py-1 [&::-webkit-details-marker]:hidden"
       >
         {/* An initial in a circle on a phone (spec 48): a full email crowded the header. */}
-        <span aria-hidden className="flex h-8 w-8 items-center justify-center rounded-full bg-accent/15 text-sm font-semibold uppercase text-accent md:hidden">
+        <span aria-hidden className="flex h-8 w-8 items-center justify-center rounded-full bg-app-primary/15 text-sm font-semibold uppercase text-app-primary md:hidden">
           {(email ?? "?").charAt(0)}
         </span>
         <span className="hidden md:inline">

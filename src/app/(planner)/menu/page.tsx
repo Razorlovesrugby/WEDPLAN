@@ -2,6 +2,7 @@ import Link from "next/link";
 import { moreGroupsFor } from "@/lib/nav-groups";
 import { getViewerKind, requireWedding } from "@/server/queries/wedding";
 import { NavIcon } from "@/components/shell/nav-icon";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata = { title: "More" };
 
@@ -18,7 +19,7 @@ export default async function MenuPage() {
 
   return (
     <div className="max-w-xl space-y-6">
-      <h1 className="font-serif text-2xl">More</h1>
+      <PageHeader title="More" description="Every place in the planner." />
       {groups.map((group) => (
         <section key={group.id} aria-labelledby={group.label ? `menu-${group.id}` : undefined} className="space-y-2">
           {group.label ? (

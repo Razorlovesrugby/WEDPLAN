@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ImportWizard } from "@/components/guests/import-wizard";
 import { requireWedding } from "@/server/queries/wedding";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata = { title: "Import guests" };
 
@@ -12,12 +13,9 @@ export default async function ImportPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="font-serif text-2xl">Import guests</h1>
-        <Link href="/guests" className="btn">
+      <PageHeader title="Import guests" description="Bring in a list from a spreadsheet." actions={<><Link href="/guests" className="btn">
           Back to guests
-        </Link>
-      </div>
+        </Link></>} />
 
       <ImportWizard />
     </div>

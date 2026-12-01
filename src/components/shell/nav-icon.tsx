@@ -22,6 +22,14 @@ const PATHS: Record<string, string> = {
   "/vendors": "M4 9.5V20h16V9.5M3 9.5 5 4h14l2 5.5a2.6 2.6 0 0 1-4.5 1.6 2.9 2.9 0 0 1-4.5 0 2.9 2.9 0 0 1-4.5 0A2.6 2.6 0 0 1 3 9.5ZM10 20v-5h4v5",
   "/moodboards": "M4 5h16v14H4V5Zm0 10 4.5-4.5L13 15m-1.5-1.5 2.5-2.5 6 6M15.5 9.5h.01",
   "/events": "M4 6h16v14H4V6Zm0 4h16M8.5 3.5v4M15.5 3.5v4",
+  // Seating: two chairs
+  "/seating": "M6 4v7h4V4M6 11v3h4v-3M7 14v6M9 14v6M14 9v6h4V9M14 15v3h4v-3M15 18v2M17 18v2",
+  // Day links: a chain link
+  "/run-sheet/links": "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
+  // Run sheet: a schedule with a clock
+  "/run-sheet": "M4 6h8M4 11h5M4 16h5M17 21a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0-2.5V16.5l1.5 1",
+  // Shot list: a camera
+  "/shots": "M4 8h3.5l1.5-2.5h6L16.5 8H20v11H4V8Zm8 8.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z",
   // On the day: a live signal
   "/day": "M12 13a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm-4.2 2.2a6 6 0 0 1 0-6.4m8.4 0a6 6 0 0 1 0 6.4M5 17.5a9.5 9.5 0 0 1 0-11m14 0a9.5 9.5 0 0 1 0 11",
   "/invitations": "M3.5 6h17v12h-17V6Zm0 0L12 13l8.5-7",
@@ -34,14 +42,14 @@ const PATHS: Record<string, string> = {
 /** The fallback for a place without its own drawing: a plain circle. */
 const FALLBACK = "M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z";
 
-export function NavIcon({ name, className = "h-6 w-6" }: { name: string; className?: string }) {
+export function NavIcon({ name, className = "h-6 w-6", strokeWidth }: { name: string; className?: string; strokeWidth?: number }) {
   return (
     <svg
       aria-hidden
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={name === "more" ? 3 : 1.75}
+      strokeWidth={strokeWidth ?? (name === "more" ? 3 : 1.75)}
       strokeLinecap="round"
       strokeLinejoin="round"
       className={className}

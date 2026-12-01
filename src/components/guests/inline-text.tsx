@@ -62,7 +62,7 @@ export function InlineText({
             e.currentTarget.blur();
           }
         }}
-        className={`w-full rounded border bg-transparent px-1.5 py-1 outline-none
+        className={`w-full rounded border bg-transparent px-1.5 py-1 outline-none placeholder:text-app-faint
           focus:border-accent focus:bg-white
           ${error ? "border-red-400" : "border-transparent hover:border-line"}
           ${pending ? "opacity-60" : ""}

@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { BoardView } from "@/components/lists/board-view";
-import { SubTabs } from "@/components/sub-tabs";
+import { ViewSwitcher } from "@/components/ui/sliding-tabs";
 import { TASKS_TABS } from "@/lib/nav-tabs";
 import { getBoardItems, getLists } from "@/server/queries/lists";
 import { requireWedding } from "@/server/queries/wedding";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata = { title: "Board" };
 
@@ -18,10 +19,7 @@ export default async function BoardPage({
 
   return (
     <div className="space-y-4">
-      <SubTabs tabs={TASKS_TABS} />
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="font-serif text-2xl">Board</h1>
-        <div className="flex flex-wrap gap-1 text-sm">
+      <PageHeader tabs={<ViewSwitcher tabs={TASKS_TABS} />} title="Board" description="Tasks as cards, in columns by how far along they are." actions={<><div className="flex flex-wrap gap-1 text-sm">
           <Link href="/board" className={`btn px-2 py-1 text-xs ${!listId ? "bg-ink text-white" : ""}`}>
             Every list
           </Link>
@@ -34,8 +32,7 @@ export default async function BoardPage({
               {list.title}
             </Link>
           ))}
-        </div>
-      </div>
+        </div></>} />
       <BoardView items={items} />
     </div>
   );

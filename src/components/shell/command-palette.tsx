@@ -27,7 +27,23 @@ export function openPalette() {
 }
 
 /** The header's Search button, so ⌘K's search works by touch on an iPad or phone. */
-export function PaletteButton() {
+export function PaletteButton({ iconOnly = false }: { iconOnly?: boolean }) {
+  if (iconOnly) {
+    // The sidebar's top row (spec 62 §4.1): an 18px magnifier and nothing else.
+    return (
+      <button
+        type="button"
+        onClick={openPalette}
+        className="inline-flex h-9 w-9 items-center justify-center rounded-full text-app-muted hover:bg-app-fill/60 hover:text-app-ink"
+        aria-label="Search, go to, or make something (⌘K)"
+        title="Search (⌘K)"
+      >
+        <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" className="h-[18px] w-[18px]">
+          <path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13ZM20 20l-4.6-4.6" />
+        </svg>
+      </button>
+    );
+  }
   return (
     <button
       type="button"

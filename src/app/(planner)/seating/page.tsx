@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getEventIdsWithSeating } from "@/server/queries/seating";
 import { getEvents, requireWedding } from "@/server/queries/wedding";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata = { title: "Seating plans" };
 
@@ -21,8 +22,7 @@ export default async function SeatingPickerPage() {
 
   return (
     <div className="max-w-2xl space-y-5">
-      <h1 className="font-serif text-2xl">Seating plans</h1>
-      <p className="text-sm text-muted">Each event has its own plan — pick one.</p>
+      <PageHeader title="Seating plans" description="Each event has its own plan — pick one." />
 
       {events.length === 0 ? (
         <p className="card p-8 text-center text-sm text-muted">

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata = { title: "How moodboards work" };
 
@@ -31,11 +32,8 @@ export default function MoodboardHelpPage() {
         <Link href="/moodboards" className="text-sm text-muted underline">
           ← Moodboards
         </Link>
-        <h1 className="font-serif text-3xl">How moodboards work</h1>
-        <p className="text-sm text-muted">
-          A board is a grid of pictures you can hand to one audience over a link that needs no
-          account — the photographer for the vibe, guests for the dress code.
-        </p>
+        <PageHeader title="How moodboards work" description="A board is a grid of pictures you can hand to one audience over a link that needs no
+          account — the photographer for the vibe, guests for the dress code." />
       </header>
 
       <Section title="Making a board">

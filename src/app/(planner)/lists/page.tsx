@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { ListsSidebar } from "@/components/lists/lists-sidebar";
 import { NewListForm } from "@/components/lists/new-list-form";
 import { SmartView } from "@/components/lists/smart-view";
-import { SubTabs } from "@/components/sub-tabs";
+import { ViewSwitcher } from "@/components/ui/sliding-tabs";
 import { TASKS_TABS } from "@/lib/nav-tabs";
 import { WhoFilter } from "@/components/lists/who-filter";
 import { filterByAssignee } from "@/lib/lists/by-person";
@@ -26,6 +26,7 @@ import {
   type ListItemWithList,
 } from "@/server/queries/lists";
 import { getCollaborators, getPlannerPersonId, getSessionUser, getViewerKind, requireWedding } from "@/server/queries/wedding";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata = { title: "Tasks" };
 
@@ -105,7 +106,7 @@ export default async function ListsPage({
 
   return (
     <div className="space-y-4">
-      <SubTabs tabs={TASKS_TABS} />
+      <ViewSwitcher tabs={TASKS_TABS} />
       {showAppearance ? (
         // In the side panel (spec 44); ?panel= stays the address, so older links work.
         <InspectorPortal inspectKey="panel:appearance" title="List appearance" closeHref={viewHref}>
@@ -115,9 +116,7 @@ export default async function ListsPage({
       <div className="flex flex-col gap-6 sm:flex-row">
         <ListsSidebar lists={lists} openCounts={openCounts} />
         <div className="min-w-0 flex-1 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h1 className="font-serif text-2xl">{TITLES[view]}</h1>
-            <div className="flex flex-wrap items-center gap-2">
+          <PageHeader title={TITLES[view]} description="Your tasks, by list, with what is due and who is doing it." actions={<><div className="flex flex-wrap items-center gap-2">
               {view === "all" ? <WhoFilter value={who} options={whoOptions} /> : null}
               <Link href="/api/export/tasks" className="btn" prefetch={false}>
                 Export CSV
@@ -127,8 +126,7 @@ export default async function ListsPage({
                 label="More for Tasks"
                 items={isCouple ? [{ href: panelHref, label: "List appearance" }] : []}
               />
-            </div>
-          </div>
+            </div></>} />
           <SmartView view={view} items={shownItems} emptyText={who ? "Nothing is assigned to them." : undefined} overdueItems={overdueItems} collaborators={collaborators} people={people} currentUserId={user?.id} timezone={wedding.timezone} />
         </div>
       </div>

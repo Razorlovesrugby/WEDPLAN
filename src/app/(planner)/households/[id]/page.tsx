@@ -14,6 +14,8 @@ import { listHouseholdInvites } from "@/server/queries/invites";
 import { getCollaborators, getEvents, requireWedding } from "@/server/queries/wedding";
 import { formatRelative, guestName, pluralise } from "@/lib/format";
 import { tierTextClass } from "@/lib/tier-colors";
+import { PageHeader } from "@/components/ui/page-header";
+import { BreadcrumbTitle } from "@/components/shell/shell-frame";
 
 /** Spec 41 §4.6: the most specific part first, so the tab says which household. */
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -75,9 +77,8 @@ export default async function HouseholdPage({ params }: { params: Promise<{ id: 
         </Link>
       </nav>
 
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="font-serif text-2xl">{household.display_name}</h1>
-        <span className="text-sm text-muted">
+      <BreadcrumbTitle title={household.display_name} />
+      <PageHeader title={household.display_name} actions={<><span className="text-sm text-muted">
           Tier <span className={`font-medium ${tierTextClass(household.tier_position)}`}>{household.tier}</span> ·{" "}
           {pluralise(household.head_count, "person", "people")} ·{" "}
           {pluralise(household.seat_count, "seat")}
@@ -89,8 +90,7 @@ export default async function HouseholdPage({ params }: { params: Promise<{ id: 
               Seats leave out anyone who can&rsquo;t come
             </span>
           ) : null}
-        </span>
-      </div>
+        </span></>} />
 
       <div className="grid gap-5 lg:grid-cols-[2fr,1fr]">
         <div className="space-y-5">

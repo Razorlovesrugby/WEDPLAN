@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { onboardingOpen } from "@/lib/env";
 import { getSessionUser } from "@/server/queries/wedding";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata = { title: "Set up" };
 
@@ -16,12 +17,8 @@ export default async function SetupPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
-      <h1 className="font-serif text-2xl">Almost there</h1>
-
-      <p className="text-sm">
-        You&rsquo;re signed in as <strong>{user?.email}</strong>, but this account isn&rsquo;t
-        attached to a wedding yet, so there&rsquo;s nothing to show.
-      </p>
+      <PageHeader title="Almost there" description={<>You&rsquo;re signed in as <strong>{user?.email}</strong>, but this account isn&rsquo;t
+        attached to a wedding yet, so there&rsquo;s nothing to show.</>} />
 
       {open ? (
         <p>

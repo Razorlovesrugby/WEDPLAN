@@ -26,13 +26,13 @@ export function TabBar({ viewer, badges = {}, liveDay = false }: { viewer: Viewe
   useEffect(() => setSheetOpen(false), [pathname]);
 
   const item = "flex min-h-[3.25rem] flex-col items-center justify-center gap-0.5 pt-1.5 pb-1 text-[10px] font-medium";
-  const tone = (active: boolean) => (active ? "text-accent" : "text-muted");
+  const tone = (active: boolean) => (active ? "text-app-primary" : "text-app-muted");
 
   return (
     <>
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-line/80 bg-white/90 backdrop-blur-xl backdrop-saturate-150 md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-app-line bg-app-surface/90 backdrop-blur-xl backdrop-saturate-150 md:hidden"
         style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
       >
         <ul className="mx-auto flex max-w-xl">
@@ -148,7 +148,7 @@ function MoreSheet({
         aria-modal="true"
         aria-labelledby="more-sheet-title"
         tabIndex={-1}
-        className="sheet-panel absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-[1.25rem] bg-paper shadow-2xl outline-none"
+        className="sheet-panel absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-[1.25rem] bg-app-panel shadow-2xl outline-none"
         style={{
           paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 1rem)",
           transform: drag > 0 ? `translateY(${drag}px)` : undefined,
@@ -167,7 +167,7 @@ function MoreSheet({
           setDrag(0);
         }}
       >
-        <div className="sticky top-0 z-[1] bg-paper/95 px-4 pb-2 pt-2 backdrop-blur">
+        <div className="sticky top-0 z-[1] bg-app-panel/95 px-4 pb-2 pt-2 backdrop-blur">
           <div aria-hidden className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-muted/30" />
           <div className="flex items-center justify-between">
             <h2 id="more-sheet-title" className="text-lg font-semibold">
@@ -176,7 +176,7 @@ function MoreSheet({
             <button
               type="button"
               onClick={onClose}
-              className="touch-target -mr-2 inline-flex items-center justify-center rounded-full text-sm font-medium text-accent"
+              className="touch-target -mr-2 inline-flex items-center justify-center rounded-full text-sm font-medium text-app-primary"
             >
               Done
             </button>
@@ -186,23 +186,23 @@ function MoreSheet({
           {groups.map((group) => (
             <section key={group.id} aria-labelledby={group.label ? `more-${group.id}` : undefined}>
               {group.label ? (
-                <h3 id={`more-${group.id}`} className="mb-1.5 px-4 text-xs font-medium uppercase tracking-wide text-muted">
+                <h3 id={`more-${group.id}`} className="mb-1.5 px-4 text-xs font-medium uppercase tracking-wide text-app-muted">
                   {group.label}
                 </h3>
               ) : null}
-              <ul className="overflow-hidden rounded-xl bg-white">
+              <ul className="overflow-hidden rounded-xl bg-app-surface">
                 {group.entries.map((entry) => {
                   const here = entry.href === currentHref;
                   const badge = badges[entry.href] ?? 0;
                   return (
-                    <li key={entry.href} className="border-b border-line/70 last:border-b-0">
+                    <li key={entry.href} className="border-b border-app-line last:border-b-0">
                       <Link
                         href={entry.href}
                         aria-current={here ? "page" : undefined}
                         onClick={onClose}
-                        className="flex min-h-12 items-center gap-3 px-4 active:bg-line/50"
+                        className="flex min-h-12 items-center gap-3 px-4 active:bg-app-fill/60"
                       >
-                        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent/10 text-accent">
+                        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-app-primary/10 text-app-primary">
                           <NavIcon name={entry.href} className="h-5 w-5" />
                         </span>
                         <span className={`flex-1 text-[15px] ${here ? "font-semibold" : ""}`}>{entry.label}</span>
@@ -212,7 +212,7 @@ function MoreSheet({
                             <span className="sr-only"> need you</span>
                           </span>
                         ) : null}
-                        <span aria-hidden className="text-lg text-muted/60">
+                        <span aria-hidden className="text-lg text-app-faint">
                           ›
                         </span>
                       </Link>

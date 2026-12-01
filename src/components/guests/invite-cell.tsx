@@ -34,6 +34,16 @@ import { useFixedMenu } from "./use-fixed-menu";
  * confirm text says "the whole invitation" out loud.
  */
 
+/** The word beside the mark on the laptop (spec 63 §3.4); the full sentence stays in the button's label. */
+const SHORT_WORD: Record<InviteState, string> = {
+  yes: "Coming",
+  maybe: "Maybe",
+  no: "Not coming",
+  sent: "Sent",
+  invited: "Invited",
+  not_invited: "Not invited",
+};
+
 export function InviteCell({
   guestId,
   householdId,
@@ -159,6 +169,17 @@ export function InviteCell({
         title={words}
       >
         <StatusMark state={state} overridden={overridden} />
+        {/* The laptop table shows the word and a chevron beside the mark (spec 63 §3.4); the phone's sheet trigger stays a bare mark. */}
+        {sheet ? null : (
+          <>
+            <span aria-hidden className="ml-1.5 whitespace-nowrap text-sm text-app-ink">
+              {SHORT_WORD[state]}
+            </span>
+            <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="ml-1 h-3 w-3 shrink-0 text-app-muted">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </>
+        )}
       </button>
 
       {open && sheet ? (

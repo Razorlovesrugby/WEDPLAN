@@ -5,6 +5,7 @@ import { requireWedding } from "@/server/queries/wedding";
 import { getGiftBankDetails, getGiftFunds } from "@/server/queries/site-extras";
 import { getRegistrySettings } from "@/server/queries/registry";
 import { GiftFundEditor } from "@/components/site/editor/gift-fund-editor";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata = { title: "A gift" };
 
@@ -34,13 +35,8 @@ export default async function GiftFundsPage() {
   return (
     <DesignFrame preview={{ households, anchor: "gift_funds" }}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div>
-          <h1 className="font-serif text-2xl">A gift</h1>
-          <p className="mt-1 text-sm text-muted">
-            Two or three things you&rsquo;d like help with. Add the <em>A gift</em> block to your
-            site and these appear on it.
-          </p>
-        </div>
+        <PageHeader title="A gift" description={<>Two or three things you&rsquo;d like help with. Add the <em>A gift</em> block to your
+            site and these appear on it.</>} />
       </div>
 
       <div className="card space-y-1 p-4 text-sm text-muted">

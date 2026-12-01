@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { HouseholdForm } from "@/components/guests/household-form";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata = { title: "New household" };
 
@@ -11,11 +12,8 @@ export default function NewHouseholdPage() {
           Guests
         </Link>
       </nav>
-      <h1 className="font-serif text-2xl">Add a household</h1>
-      <p className="text-sm text-muted">
-        Households are the invite unit; the people inside are the headcount. Create the household
-        first, then add whoever lives there.
-      </p>
+      <PageHeader title="Add a household" description="Households are the invite unit; the people inside are the headcount. Create the household
+        first, then add whoever lives there." />
       <HouseholdForm />
     </div>
   );

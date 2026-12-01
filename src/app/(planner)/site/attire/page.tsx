@@ -6,6 +6,7 @@ import { requireWedding } from "@/server/queries/wedding";
 import { getDressCodes } from "@/server/queries/site-extras";
 import { AttireEditor } from "@/components/site/editor/attire-editor";
 import type { EventRow, MoodboardRow } from "@/lib/types/database";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata = { title: "What to wear" };
 
@@ -42,13 +43,8 @@ export default async function AttirePage() {
   return (
     <DesignFrame preview={{ households, anchor: "dress_code" }}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div>
-          <h1 className="font-serif text-2xl">What to wear</h1>
-          <p className="mt-1 max-w-2xl text-sm text-muted">
-            A dress code is a named thing your events point at. Tick the events it covers and it
-            shows up on each of them in the schedule, as well as here.
-          </p>
-        </div>
+        <PageHeader title="What to wear" description="A dress code is a named thing your events point at. Tick the events it covers and it
+            shows up on each of them in the schedule, as well as here." />
       </div>
 
       <AttireEditor

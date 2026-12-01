@@ -19,3 +19,4 @@ npm-debug.log*
 supabase/.branches/
 supabase/.temp/
 .vercel
+.sweep/

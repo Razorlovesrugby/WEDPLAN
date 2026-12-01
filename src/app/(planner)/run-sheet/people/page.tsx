@@ -1,9 +1,10 @@
 import { RunSheetView } from "@/components/run-sheet/run-sheet-view";
-import { SubTabs } from "@/components/sub-tabs";
+import { UnderlineTabs } from "@/components/ui/sliding-tabs";
 import { RUN_SHEET_TABS } from "@/lib/nav-tabs";
 import { parseRunSheetParams } from "@/lib/run-sheet/view-params";
 import { getRunSheet } from "@/server/queries/run-sheet";
 import { getEvents, getSessionUser, getViewerKind, requireWedding } from "@/server/queries/wedding";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata = { title: "Who's doing what" };
 
@@ -24,8 +25,7 @@ export default async function RunSheetPeoplePage({
 
   return (
     <div className="space-y-4">
-      <SubTabs tabs={RUN_SHEET_TABS} />
-      <h1 className="font-serif text-2xl">Who&rsquo;s doing what</h1>
+      <PageHeader tabs={<UnderlineTabs tabs={RUN_SHEET_TABS} />} title={<>Who&rsquo;s doing what</>} description="Each person's jobs for the day, in time order." />
       <RunSheetView
         mode="people"
         params={params}
