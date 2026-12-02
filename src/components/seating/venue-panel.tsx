@@ -26,7 +26,7 @@ export function VenuePanel({ editable }: { editable: boolean }) {
   const [d, setD] = useState("");
 
   const space = data.spaces.find((s) => s.id === spaceId) ?? data.spaces[0] ?? null;
-  if (!space) return <p className="text-sm text-muted">Place a table or add a space first.</p>;
+  if (!space) return <p className="text-sm text-app-muted">Place a table or add a space first.</p>;
   const parsed = parseDrawing(space.drawing);
   const drawing = parsed.ok ? parsed.drawing : null;
   const drawn = drawing ? drawing.walls.length + drawing.areas.length + drawing.openings.length + drawing.markers.length + drawing.labels.length : 0;
@@ -49,25 +49,25 @@ export function VenuePanel({ editable }: { editable: boolean }) {
     <div className="space-y-4 text-sm" aria-label="Venue">
       {empty && !skipped && editable ? (
         <section className="space-y-2" aria-label="Start this space">
-          <h3 className="text-xs font-medium uppercase tracking-wide text-muted">Start “{space.name}”</h3>
-          <button type="button" className="card w-full p-3 text-left hover:bg-line/30" disabled={Boolean(busy)} onClick={() => pickFile((ok) => ok && setMeasuring(true))}>
+          <h3 className="text-xs font-medium uppercase tracking-wide text-app-muted">Start “{space.name}”</h3>
+          <button type="button" className="card w-full p-3 text-left hover:bg-app-fill/50" disabled={Boolean(busy)} onClick={() => pickFile((ok) => ok && setMeasuring(true))}>
             <strong className="block">Upload the venue&rsquo;s plan and trace it</strong>
-            <span className="text-xs text-muted">Photo, screenshot or PDF → set the scale → trace the walls, doors and windows.</span>
+            <span className="text-xs text-app-muted">Photo, screenshot or PDF → set the scale → trace the walls, doors and windows.</span>
           </button>
-          <button type="button" className="card w-full p-3 text-left hover:bg-line/30" disabled={Boolean(busy)} onClick={() => pickFile(() => undefined)}>
+          <button type="button" className="card w-full p-3 text-left hover:bg-app-fill/50" disabled={Boolean(busy)} onClick={() => pickFile(() => undefined)}>
             <strong className="block">Use the venue&rsquo;s plan as it is</strong>
-            <span className="text-xs text-muted">Upload it and set the scale. No tracing.</span>
+            <span className="text-xs text-app-muted">Upload it and set the scale. No tracing.</span>
           </button>
           <div className="card space-y-2 p-3">
             <strong className="block">Draw from measurements</strong>
-            <span className="block text-xs text-muted">Give the room&rsquo;s size, then draw its walls.</span>
+            <span className="block text-xs text-app-muted">Give the room&rsquo;s size, then draw its walls.</span>
             <div className="flex items-end gap-2">
               <label>
-                <span className="mb-1 block text-xs text-muted">Width (m)</span>
+                <span className="mb-1 block text-xs text-app-muted">Width (m)</span>
                 <input className="field w-20" inputMode="decimal" value={w} placeholder={String(space.room_width_cm / 100)} onChange={(e) => setW(e.target.value)} />
               </label>
               <label>
-                <span className="mb-1 block text-xs text-muted">Depth (m)</span>
+                <span className="mb-1 block text-xs text-app-muted">Depth (m)</span>
                 <input className="field w-20" inputMode="decimal" value={d} placeholder={String(space.room_depth_cm / 100)} onChange={(e) => setD(e.target.value)} />
               </label>
               <button
@@ -89,17 +89,17 @@ export function VenuePanel({ editable }: { editable: boolean }) {
               </button>
             </div>
           </div>
-          <button type="button" className="text-xs text-muted underline" onClick={() => setSkipped(true)}>
+          <button type="button" className="text-xs text-app-muted underline" onClick={() => setSkipped(true)}>
             Skip: it&rsquo;s a plain {formatLength(space.room_width_cm)} × {formatLength(space.room_depth_cm)} room
           </button>
-          {busy ? <p className="text-xs text-muted">{busy}</p> : null}
+          {busy ? <p className="text-xs text-app-muted">{busy}</p> : null}
         </section>
       ) : null}
 
       {pdf ? <PdfPagePicker plan={pdf} onUse={(page) => void takePdfPage(page)} onCancel={cancelPdf} /> : null}
 
       {measuring && space.background_path ? (
-        <p className="rounded bg-accent/10 px-2 py-1.5 text-xs">
+        <p className="rounded bg-app-primary/10 px-2 py-1.5 text-xs">
           Uploaded. Next, <strong>set the scale</strong> from the toolbar over the plan (tap two points whose distance you know), then trace the walls with Walls.{" "}
           <button type="button" className="underline" onClick={() => { setMeasuring(false); setTool({ kind: "wall" }); }}>
             Start tracing
@@ -110,7 +110,7 @@ export function VenuePanel({ editable }: { editable: boolean }) {
       {editable ? (
         <>
           <section aria-label="Tools">
-            <h3 className="mb-1 text-xs font-medium uppercase tracking-wide text-muted">Draw</h3>
+            <h3 className="mb-1 text-xs font-medium uppercase tracking-wide text-app-muted">Draw</h3>
             <div className="flex flex-wrap gap-1.5">
               {DRAW_TOOLS.map((k) => (
                 <button key={k} type="button" aria-pressed={isTool({ kind: k })} className={`btn py-1 ${isTool({ kind: k }) ? "ring-2 ring-ink" : ""}`} onClick={() => setTool(isTool({ kind: k }) ? SELECT : { kind: k })}>
@@ -121,7 +121,7 @@ export function VenuePanel({ editable }: { editable: boolean }) {
           </section>
 
           <section aria-label="Doors and windows">
-            <h3 className="mb-1 text-xs font-medium uppercase tracking-wide text-muted">Doors and windows</h3>
+            <h3 className="mb-1 text-xs font-medium uppercase tracking-wide text-app-muted">Doors and windows</h3>
             <div className="flex flex-wrap gap-1.5">
               {OPENING_KINDS.map((k) => (
                 <button key={k} type="button" aria-pressed={isTool({ kind: "opening", opening: k })} className={`btn py-1 ${isTool({ kind: "opening", opening: k }) ? "ring-2 ring-ink" : ""}`} onClick={() => setTool(isTool({ kind: "opening", opening: k }) ? SELECT : { kind: "opening", opening: k })}>
@@ -129,11 +129,11 @@ export function VenuePanel({ editable }: { editable: boolean }) {
                 </button>
               ))}
             </div>
-            <p className="mt-1 text-xs text-muted">Click one, then a wall: it snaps on and slides along.</p>
+            <p className="mt-1 text-xs text-app-muted">Click one, then a wall: it snaps on and slides along.</p>
           </section>
 
           <section aria-label="Markers">
-            <h3 className="mb-1 text-xs font-medium uppercase tracking-wide text-muted">Markers</h3>
+            <h3 className="mb-1 text-xs font-medium uppercase tracking-wide text-app-muted">Markers</h3>
             <div className="flex flex-wrap gap-1.5">
               {MARKER_KINDS.map((k) => (
                 <button key={k} type="button" aria-pressed={isTool({ kind: "marker", marker: k })} className={`btn py-1 ${isTool({ kind: "marker", marker: k }) ? "ring-2 ring-ink" : ""}`} onClick={() => setTool(isTool({ kind: "marker", marker: k }) ? SELECT : { kind: "marker", marker: k })}>
@@ -144,16 +144,16 @@ export function VenuePanel({ editable }: { editable: boolean }) {
           </section>
         </>
       ) : (
-        <p className="text-xs text-muted">Drawing the venue needs a tablet or a bigger screen. Here you can look at it and seat people.</p>
+        <p className="text-xs text-app-muted">Drawing the venue needs a tablet or a bigger screen. Here you can look at it and seat people.</p>
       )}
 
       <section aria-label="The venue's plan" className="space-y-2">
-        <h3 className="text-xs font-medium uppercase tracking-wide text-muted">The venue&rsquo;s own plan</h3>
+        <h3 className="text-xs font-medium uppercase tracking-wide text-app-muted">The venue&rsquo;s own plan</h3>
         {space.background_path ? (
           <>
-            <p className="text-xs text-muted">{space.calibrated ? "To scale." : "Placed by eye: set the scale from the toolbar over the plan."}</p>
+            <p className="text-xs text-app-muted">{space.calibrated ? "To scale." : "Placed by eye: set the scale from the toolbar over the plan."}</p>
             <label className="block">
-              <span className="mb-1 block text-xs text-muted">Fade ({space.background_opacity}%)</span>
+              <span className="mb-1 block text-xs text-app-muted">Fade ({space.background_opacity}%)</span>
               <input
                 type="range"
                 min={10}
@@ -169,7 +169,7 @@ export function VenuePanel({ editable }: { editable: boolean }) {
             </label>
           </>
         ) : (
-          <p className="text-xs text-muted">No plan uploaded for this space.</p>
+          <p className="text-xs text-app-muted">No plan uploaded for this space.</p>
         )}
         {editable ? (
           <div className="flex flex-wrap gap-1.5">
@@ -187,13 +187,13 @@ export function VenuePanel({ editable }: { editable: boolean }) {
             ) : null}
           </div>
         ) : null}
-        {busy ? <p className="text-xs text-muted">{busy}</p> : null}
-        <p className="text-xs text-muted">A JPEG, PNG, WebP or PDF of the plan. Room {formatLength(space.room_width_cm)} × {formatLength(space.room_depth_cm)}.</p>
+        {busy ? <p className="text-xs text-app-muted">{busy}</p> : null}
+        <p className="text-xs text-app-muted">A JPEG, PNG, WebP or PDF of the plan. Room {formatLength(space.room_width_cm)} × {formatLength(space.room_depth_cm)}.</p>
       </section>
 
       {drawing && drawing.areas.length > 0 ? (
         <section aria-label="Areas">
-          <h3 className="mb-1 text-xs font-medium uppercase tracking-wide text-muted">Areas</h3>
+          <h3 className="mb-1 text-xs font-medium uppercase tracking-wide text-app-muted">Areas</h3>
           <ul className="list-disc pl-5 text-xs">
             {drawing.areas.map((a) => (
               <li key={a.id}>{a.name}</li>

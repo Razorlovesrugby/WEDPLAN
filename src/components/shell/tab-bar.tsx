@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { activeHref, activeTabId, moreGroupsFor, tabsFor, type Viewer } from "@/lib/nav-groups";
 import { NavIcon } from "./nav-icon";
 
@@ -13,7 +13,18 @@ import { NavIcon } from "./nav-icon";
  * every other place; it is a link to `/menu`, so it still works before the
  * page's JavaScript has loaded.
  */
-export function TabBar({ viewer, badges = {}, liveDay = false }: { viewer: Viewer; badges?: Record<string, number>; liveDay?: boolean }) {
+export function TabBar({
+  viewer,
+  badges = {},
+  liveDay = false,
+  footer,
+}: {
+  viewer: Viewer;
+  badges?: Record<string, number>;
+  liveDay?: boolean;
+  /** The wedding name and account row at the bottom of the More sheet (spec 68 A2). */
+  footer?: ReactNode;
+}) {
   const pathname = usePathname();
   const [sheetOpen, setSheetOpen] = useState(false);
   // On the wedding day only, Live replaces Today (spec 55 Q5).
@@ -82,6 +93,7 @@ export function TabBar({ viewer, badges = {}, liveDay = false }: { viewer: Viewe
           badges={badges}
           currentHref={activeHref(pathname)}
           onClose={() => setSheetOpen(false)}
+          footer={footer}
         />
       ) : null}
     </>
@@ -107,11 +119,13 @@ function MoreSheet({
   badges,
   currentHref,
   onClose,
+  footer,
 }: {
   groups: ReturnType<typeof moreGroupsFor>;
   badges: Record<string, number>;
   currentHref: string | null;
   onClose: () => void;
+  footer?: ReactNode;
 }) {
   const panel = useRef<HTMLDivElement>(null);
   const startY = useRef<number | null>(null);
@@ -202,8 +216,8 @@ function MoreSheet({
                         onClick={onClose}
                         className="flex min-h-12 items-center gap-3 px-4 active:bg-app-fill/60"
                       >
-                        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-app-primary/10 text-app-primary">
-                          <NavIcon name={entry.href} className="h-5 w-5" />
+                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-app-fill text-app-ink">
+                          <NavIcon name={entry.href} className="h-[18px] w-[18px]" strokeWidth={1.5} />
                         </span>
                         <span className={`flex-1 text-[15px] ${here ? "font-semibold" : ""}`}>{entry.label}</span>
                         {badge > 0 ? (
@@ -216,12 +230,25 @@ function MoreSheet({
                           ›
                         </span>
                       </Link>
+                      {/* Design's pages, indented under it as in the sidebar (spec 62 §4.5). */}
+                      {entry.children ? (
+                        <ul className="border-t border-app-line">
+                          {entry.children.map((child) => (
+                            <li key={child.href} className="border-b border-app-line last:border-b-0">
+                              <Link href={child.href} onClick={onClose} className="flex min-h-11 items-center pl-[3.75rem] pr-4 text-[15px] text-app-muted active:bg-app-fill/60">
+                                {child.label}
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
                     </li>
                   );
                 })}
               </ul>
             </section>
           ))}
+          {footer ? <div className="space-y-3 rounded-xl bg-app-surface p-4">{footer}</div> : null}
         </div>
       </div>
     </div>

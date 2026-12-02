@@ -1,6 +1,6 @@
 # Feature spec: The Folia look — the seating plan
 
-**Status: all questions answered (2026-11-30), not built.** No migration. No server action or query changes.
+**Status: built, not yet tried on live data.** No migration. No server action or query changes.
 
 **Visual and layout only, plus shorter ways in.** The look and the layout change. No feature,
 data, server action, query or route is added, removed or changed. Every button, menu, filter,
@@ -187,3 +187,9 @@ controls, restyled.
 
 Decided: the seating page opens as today, and "Focus on the plan" opens Folia's full-bleed
 canvas. Clicking a table opens the drawer, as today. The sidebar gains Seating (spec 62 §4.5).
+
+## Build status
+
+Built on branch `claude/magical-franklin-bjmxvi` (session 67). Verified: typecheck, unit tests, `npm run build`, the public-page sweep (no differences), and headless Chromium on scratch pages with stub data. Not verified: a signed-in planner page on live data, a real phone, Safari.
+
+Built: the seating page restyle, focus top bar, floating rail and panels, floating tools toolbar and status pill, planner-only table and chair drawing, table drawer look. Shared drawing files (`plan-drawing`, `exports`, `shared-plan`, `zoom-plan`, `notes-layer`, `table-closeup`, `venue-layer`) are unchanged. Not built: the drawer's chair pills and chair popover, the canvas grid colour and size key.

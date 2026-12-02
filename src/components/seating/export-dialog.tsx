@@ -37,9 +37,9 @@ export function ExportDialog({ eventName }: { eventName: string }) {
   return (
     <details className="relative">
       <summary className="btn cursor-pointer list-none py-1">Export</summary>
-      <div className="absolute right-0 z-30 mt-1 w-[22rem] space-y-3 rounded border border-line bg-white p-3 text-sm shadow-lg" role="dialog" aria-label="Export">
+      <div className="absolute right-0 z-30 mt-1 w-[22rem] space-y-3 rounded border border-app-line bg-app-surface p-3 text-sm shadow-lg" role="dialog" aria-label="Export">
         <fieldset className="space-y-1">
-          <legend className="mb-1 text-xs font-medium uppercase tracking-wide text-muted">Export</legend>
+          <legend className="mb-1 text-xs font-medium uppercase tracking-wide text-app-muted">Export</legend>
           {EXPORTS.map(([k, label]) => (
             <label key={k} className="flex items-start gap-2">
               <input type="radio" name="export-kind" className="mt-1" checked={kind === k} onChange={() => { setKind(k); if (k !== "names" && !["a4", "a3"].includes(size)) setSize("a4"); }} />
@@ -49,7 +49,7 @@ export function ExportDialog({ eventName }: { eventName: string }) {
         </fieldset>
         <div className="flex flex-wrap gap-3">
           <label>
-            <span className="mb-1 block text-xs text-muted">Paper</span>
+            <span className="mb-1 block text-xs text-app-muted">Paper</span>
             <select className="field py-1" value={size} onChange={(e) => setSize(e.target.value as typeof size)}>
               {sizes.map((s) => (
                 <option key={s} value={s}>
@@ -59,7 +59,7 @@ export function ExportDialog({ eventName }: { eventName: string }) {
             </select>
           </label>
           <label>
-            <span className="mb-1 block text-xs text-muted">Orientation</span>
+            <span className="mb-1 block text-xs text-app-muted">Orientation</span>
             <select className="field py-1" value={orient} onChange={(e) => setOrient(e.target.value as typeof orient)}>
               <option value="portrait">Portrait</option>
               <option value="landscape">Landscape</option>
@@ -68,7 +68,7 @@ export function ExportDialog({ eventName }: { eventName: string }) {
         </div>
         {kind !== "names" && data.spaces.length > 1 ? (
           <fieldset>
-            <legend className="mb-1 text-xs text-muted">Spaces (none ticked means all)</legend>
+            <legend className="mb-1 text-xs text-app-muted">Spaces (none ticked means all)</legend>
             {data.spaces.map((s) => (
               <label key={s.id} className="mr-3 inline-flex items-center gap-1">
                 <input
@@ -90,8 +90,8 @@ export function ExportDialog({ eventName }: { eventName: string }) {
           Open to print or save as PDF
         </a>
 
-        <div className="border-t border-line pt-3">
-          <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted">Image of {space?.name ?? "the space"}</p>
+        <div className="border-t border-app-line pt-3">
+          <p className="mb-1 text-xs font-medium uppercase tracking-wide text-app-muted">Image of {space?.name ?? "the space"}</p>
           <div className="flex items-center gap-2">
             <select className="field py-1" value={scale} onChange={(e) => setScale(Number(e.target.value) as PngScale)} aria-label="Image size">
               {PNG_SCALES.map((s) => (
@@ -116,7 +116,7 @@ export function ExportDialog({ eventName }: { eventName: string }) {
               Download PNG
             </button>
           </div>
-          {message ? <p className="mt-1 text-xs text-muted" role="status">{message}</p> : null}
+          {message ? <p className="mt-1 text-xs text-app-muted" role="status">{message}</p> : null}
         </div>
       </div>
     </details>

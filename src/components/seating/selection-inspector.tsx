@@ -51,21 +51,21 @@ export function MultiSelectionPanel({
     <div className="card space-y-2 p-3 text-sm" aria-label="Selection">
       <div className="flex flex-wrap items-center gap-2">
         <strong>{count} selected</strong>
-        <span className="text-muted">{summary}</span>
-        <button type="button" className="ml-auto underline text-muted" onClick={onClear}>
+        <span className="text-app-muted">{summary}</span>
+        <button type="button" className="ml-auto underline text-app-muted" onClick={onClear}>
           Clear
         </button>
       </div>
       {editable ? (
         <>
           <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Align">
-            <span className="mr-1 text-xs text-muted">Align</span>
+            <span className="mr-1 text-xs text-app-muted">Align</span>
             {ALIGNS.map((a) => (
               <button key={a.how} type="button" className={btn} title={a.label} aria-label={a.label} onClick={() => onAlign(a.how)}>
                 {a.glyph}
               </button>
             ))}
-            <span className="ml-2 mr-1 text-xs text-muted">Space evenly</span>
+            <span className="ml-2 mr-1 text-xs text-app-muted">Space evenly</span>
             <button type="button" className={btn} disabled={count < 3} title={count < 3 ? "Needs three or more" : "Space evenly across"} onClick={() => onDistribute("x")}>
               Across
             </button>
@@ -82,7 +82,7 @@ export function MultiSelectionPanel({
             }}
           >
             <label className="flex items-center gap-1.5">
-              <span className="text-xs text-muted">Gap (cm)</span>
+              <span className="text-xs text-app-muted">Gap (cm)</span>
               <input className="field w-20" inputMode="numeric" value={gap} onChange={(e) => setGap(e.target.value)} />
             </label>
             <button type="submit" className={btn}>

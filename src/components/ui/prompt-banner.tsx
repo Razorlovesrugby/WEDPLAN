@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
  * Pass the action as a link or button using `promptActionClass`.
  */
 export const promptActionClass =
-  "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-callout-green-button px-3 text-sm font-medium text-white transition-opacity duration-150 hover:opacity-90";
+  "inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-callout-green-button md:h-8 px-3 text-sm font-medium text-white transition-opacity duration-150 hover:opacity-90";
 
 export function PromptBanner({ title, description, action }: { title: ReactNode; description?: ReactNode; action?: ReactNode }) {
   return (
@@ -15,7 +15,8 @@ export function PromptBanner({ title, description, action }: { title: ReactNode;
         <p className="text-base font-semibold text-app-ink">{title}</p>
         {description ? <p className="text-sm text-app-muted">{description}</p> : null}
       </div>
-      {action}
+      {/* On a phone the button moves under the text, full width. */}
+      {action ? <div className="max-md:w-full max-md:[&>*]:w-full max-md:[&>*]:justify-center">{action}</div> : null}
     </div>
   );
 }

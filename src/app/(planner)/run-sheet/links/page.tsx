@@ -13,8 +13,11 @@ export default async function DayLinksPage() {
 
   return (
     <div className="max-w-3xl space-y-5">
-      <PageHeader tabs={<UnderlineTabs tabs={RUN_SHEET_TABS} />} title="Day links" description={<>Everyone you&rsquo;ve given a job to who has no login gets their own link: their jobs, a Start and Done button
-        for each, and a way to ask for help. Times are the venue&rsquo;s ({wedding.timezone}).</>} />
+      <PageHeader tabs={<UnderlineTabs tabs={RUN_SHEET_TABS} />} title="Run sheet" description="Plan your wedding day schedule" />
+      <p className="text-sm text-muted">
+        Everyone you&rsquo;ve given a job to who has no login gets their own link: their jobs, a Start and Done button
+        for each, and a way to ask for help. Times are the venue&rsquo;s ({wedding.timezone}).
+      </p>
       <DayLinksScreen overview={overview} timeZone={wedding.timezone} />
     </div>
   );

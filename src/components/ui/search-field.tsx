@@ -22,7 +22,7 @@ export function SearchField({ className = "", ...rest }: Omit<InputHTMLAttribute
       <input
         type="search"
         {...rest}
-        className="h-11 w-full rounded-full border-0 bg-app-fill pl-11 pr-4 text-sm text-app-ink outline-none transition-shadow duration-150 placeholder:text-app-faint focus:ring-2 focus:ring-app-primary/30"
+        className="h-10 w-full rounded-full md:h-11 border-0 bg-app-fill pl-11 pr-4 text-sm text-app-ink outline-none transition-shadow duration-150 placeholder:text-app-faint focus:ring-2 focus:ring-app-primary/30"
       />
     </div>
   );

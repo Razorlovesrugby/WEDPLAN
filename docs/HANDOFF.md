@@ -24,6 +24,19 @@
 
 ## Recent sessions
 
+**Session 67 (the Folia look, specs 62–66 and 68, built; no migration):** on branch `claude/magical-franklin-bjmxvi`. Specs 62–64 are pushed;
+66, 68 and 65 were committed locally only if the commit step succeeded (check `git log`).
+
+- **Built:** the planner shell on a Folia token set (`[data-planner]` in `globals.css`), Inter and Instrument Serif (self-hosted),
+  `src/components/ui/` (`PageHeader`, tabs, popover, dialog, toast and more), the sidebar, content panel and phone title bar, then the
+  Guest list, Tasks, Run sheet and Seating screens and the phone layout. Per-spec detail and gaps are in each spec's **Build status**.
+- **Verified:** typecheck, about 2040 unit tests, `npm run build`, `scripts/screenshot-sweep.mjs` on the 10 public pages it can reach
+  (no differences), and headless Chromium on scratch pages with stub data. **Not verified:** any signed-in planner page on live data, a real
+  phone, Safari. The sweep has no planner baseline (it needs `SWEEP_COOKIE` and ids), so before-and-after planner comparisons were never run.
+- **Traps:** the app token classes (`bg-app-*`) exist only under `[data-planner]`, so never use them in a component the public pages
+  render (the seating `exports`, `plan-drawing`, `shared-plan` and the like were left untouched for that reason). `PageHeader` is a
+  `div`, not a `header`, because the print rules hide every `header`.
+
 **Session 66 (specs 59 D and E and 60, built; migration `0062` written, not applied):** on branch `claude/festive-mendel-91jlct`,
 asked to "do the rest of the build", thought to be spec 60, and to record that all migrations are done; "do everything not done"
 settled it as **spec 60 in full plus spec 59's Parts D and E**, every spec 60 recommendation taken. **Commits are local: nothing

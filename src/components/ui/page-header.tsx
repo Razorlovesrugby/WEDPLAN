@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { PhoneTitle } from "@/components/shell/shell-frame";
 
 /**
  * A planner page's header (spec 62 §5.2): the title in the serif at 32px with
@@ -27,10 +28,13 @@ export function PageHeader({
 }) {
   return (
     <div className="mb-6">
+      {typeof title === "string" ? <PhoneTitle title={title} /> : null}
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="font-app-title text-[32px] font-normal leading-10 tracking-[-0.01em] text-app-ink">{title}</h1>
+          <h1 id="page-title" className="font-app-title text-[30px] font-normal leading-9 tracking-[-0.01em] text-app-ink md:text-[32px] md:leading-10">
+            {title}
+          </h1>
           {status}
         </div>
         {description ? <p className="mt-0.5 text-sm text-app-muted">{description}</p> : null}

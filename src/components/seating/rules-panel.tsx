@@ -60,18 +60,18 @@ export function RulesPanel({ defaultOpen = false }: { defaultOpen?: boolean } = 
   return (
     <details open={defaultOpen} className="card p-3">
       <summary className="cursor-pointer font-medium">
-        Seating rules <span className="text-sm font-normal text-muted">({rules.length})</span>
+        Seating rules <span className="text-sm font-normal text-app-muted">({rules.length})</span>
       </summary>
 
       {rules.length > 0 ? (
-        <ul className="mt-3 divide-y divide-line text-sm">
+        <ul className="mt-3 divide-y divide-app-line text-sm">
           {rules.map((r) => (
             <li key={r.id} className="flex items-center gap-2 py-1.5">
-              <span className="w-40 shrink-0 text-xs text-muted">{KIND_LABEL[r.kind]}</span>
+              <span className="w-40 shrink-0 text-xs text-app-muted">{KIND_LABEL[r.kind]}</span>
               <span className="flex-1">{describe(r)}</span>
               <button
                 type="button"
-                className="text-xs text-muted underline"
+                className="text-xs text-app-muted underline"
                 disabled={pending}
                 onClick={() =>
                   startTransition(async () => {
@@ -87,7 +87,7 @@ export function RulesPanel({ defaultOpen = false }: { defaultOpen?: boolean } = 
           ))}
         </ul>
       ) : (
-        <p className="mt-2 text-sm text-muted">No rules yet.</p>
+        <p className="mt-2 text-sm text-app-muted">No rules yet.</p>
       )}
 
       <form
@@ -128,13 +128,13 @@ export function RulesPanel({ defaultOpen = false }: { defaultOpen?: boolean } = 
       </form>
 
       {needsALook.length > 0 ? (
-        <div className="mt-3 border-t border-line pt-2 text-sm">
-          <p className="mb-1 text-xs text-muted">Has access needs noted — needs an accessible table?</p>
+        <div className="mt-3 border-t border-app-line pt-2 text-sm">
+          <p className="mb-1 text-xs text-app-muted">Has access needs noted — needs an accessible table?</p>
           <ul className="space-y-1">
             {needsALook.map((g) => (
               <li key={g.id} className="flex items-center gap-2">
                 <span className="flex-1">
-                  {guestName(g)} <span className="text-muted">— {g.accessibility}</span>
+                  {guestName(g)} <span className="text-app-muted">— {g.accessibility}</span>
                 </span>
                 <button type="button" className="text-xs underline" onClick={() => add({ kind: "accessible", guestA: g.id })}>
                   Yes

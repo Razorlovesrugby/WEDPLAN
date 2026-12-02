@@ -1,6 +1,6 @@
 # Feature spec: The Folia look — Tasks
 
-**Status: all questions answered (2026-11-30), not built.** No migration. No server action or query changes.
+**Status: built, not yet tried on live data.** No migration. No server action or query changes.
 
 **Visual and layout only, plus shorter ways in.** The look and the layout change. No feature,
 data, server action, query or route is added, removed or changed. Every button, menu, filter,
@@ -156,3 +156,9 @@ vertically.
 - The board columns keep WEDPLAN's names: Not started · In progress · Done.
 
 No open questions.
+
+## Build status
+
+Built on branch `claude/magical-franklin-bjmxvi` (session 67). Verified: typecheck, unit tests, `npm run build`, the public-page sweep (no differences), and headless Chromium on scratch pages with stub data. Not verified: a signed-in planner page on live data, a real phone, Safari.
+
+Built: header and switcher, Use the countdown (always shown), Board with the list select and the card's ⋯ Move to…, list sidebar card, round checkboxes, calendar and timeline restyle. Not built: task preview on board cards, smart-view icons and counts.

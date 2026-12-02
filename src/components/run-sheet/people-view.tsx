@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { formatTime } from "@/lib/format";
@@ -159,7 +160,15 @@ export function PeopleView({
                 <span className="font-medium">{person.label}</span>
                 <span className="text-xs text-muted">
                   {tasks.length} {tasks.length === 1 ? "job" : "jobs"}
-                  {canLink(person) ? ` · ${linkStates[person.key] ? STATE_LABEL[linkStates[person.key]!] : "No link"}` : ""}
+                  {canLink(person) ? " · " : ""}
+                  {canLink(person) && linkStates[person.key] ? (
+                    // Spec 66 §3.3: the state is a way to their row on the Day links tab, where Copy link is.
+                    <Link href={`/run-sheet/links#link-${person.key}`} className="underline">
+                      {STATE_LABEL[linkStates[person.key]!]}
+                    </Link>
+                  ) : canLink(person) ? (
+                    "No link"
+                  ) : null}
                   {canLink(person) && !linkStates[person.key] ? (
                     <>
                       {" "}

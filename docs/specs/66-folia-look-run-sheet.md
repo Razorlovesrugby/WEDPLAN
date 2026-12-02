@@ -1,6 +1,6 @@
 # Feature spec: The Folia look — the run sheet
 
-**Status: all questions answered (2026-11-30), not built.** No migration. No server action or query changes.
+**Status: built, not yet tried on live data.** No migration. No server action or query changes.
 
 **Visual and layout only, plus shorter ways in.** The look and the layout change. No feature,
 data, server action, query or route is added, removed or changed. Every button, menu, filter,
@@ -160,3 +160,9 @@ fields, buttons and delete confirmation, unchanged.
 
 No open questions. Folia's Week view is a feature WEDPLAN doesn't have, so it is not part of
 this visual change.
+
+## Build status
+
+Built on branch `claude/magical-franklin-bjmxvi` (session 67). Verified: typecheck, unit tests, `npm run build`, the public-page sweep (no differences), and headless Chromium on scratch pages with stub data. Not verified: a signed-in planner page on live data, a real phone, Safari.
+
+Built: header actions (Day links · N, People | +, + Add job), schedule card with the ‹ day › navigator, event and Who selects and the view switcher, the day links prompt (`peopleWithoutLink`), link states linking to their Day links row, Settings → People's Day link, the job editor in the dialog look.

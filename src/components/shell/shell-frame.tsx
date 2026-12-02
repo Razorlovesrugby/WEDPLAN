@@ -9,14 +9,49 @@ import { OPEN_SHORTCUTS_EVENT, openPalette } from "./command-palette";
 import { breadcrumbFor } from "@/lib/breadcrumb";
 import { isTypingTarget, shortcutFor } from "@/lib/shortcuts";
 import { appTitle, appUi } from "@/lib/fonts/planner";
+import { useMediaQuery } from "@/components/ui/use-media-query";
 
 const STORAGE_KEY = "wedplan.sidebar.collapsed";
 
 type PanelContextValue = {
   setTitle: (pathname: string, title: string | null) => void;
   setFullBleed: (on: boolean) => void;
+  /** The phone title bar's collapsed title: set once the large title has scrolled away (spec 68 A1). */
+  phoneTitle: string | null;
+  setPhoneTitle: (title: string | null) => void;
+  /** Detail pages' own titles, for the back chevron's parent and the breadcrumb. */
+  titles: Record<string, string>;
 };
 const PanelContext = createContext<PanelContextValue | null>(null);
+
+export function usePanelContext(): PanelContextValue | null {
+  return useContext(PanelContext);
+}
+
+/**
+ * Tells the phone's title bar when a page's large title has scrolled out of
+ * view, so the bar can show the title small and centred in its place
+ * (spec 68 A1). Watches the element with `id="page-title"`. Renders nothing.
+ */
+export function PhoneTitle({ title }: { title: string }) {
+  // The setter is stable; the context value is not (it carries the title), so depend on the setter alone.
+  const setPhoneTitle = useContext(PanelContext)?.setPhoneTitle;
+  useEffect(() => {
+    const target = document.getElementById("page-title");
+    if (!target || !setPhoneTitle) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setPhoneTitle(entry && !entry.isIntersecting && entry.boundingClientRect.top < 0 ? title : null),
+      // The pinned bar is about 52px tall: the title has collapsed once it slides under it.
+      { rootMargin: "-56px 0px 0px 0px" },
+    );
+    observer.observe(target);
+    return () => {
+      observer.disconnect();
+      setPhoneTitle(null);
+    };
+  }, [setPhoneTitle, title]);
+  return null;
+}
 
 /**
  * A detail page names itself in the breadcrumb (spec 62 §5.1): a guest's
@@ -95,6 +130,12 @@ export function ShellFrame({
   const [collapsed, setCollapsed] = useState(false);
   const [titles, setTitles] = useState<Record<string, string>>({});
   const [fullBleed, setFullBleed] = useState(false);
+  const [phoneTitle, setPhoneTitle] = useState<string | null>(null);
+  // Tablet portrait (768–1023px): the sidebar is a slide-over drawer, closed until the toggle opens it (spec 68 A5).
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const pathname = usePathname();
+  const tablet = useMediaQuery("(min-width: 768px) and (max-width: 1023px)", false);
+  const sidebarShown = tablet ? drawerOpen : !collapsed;
   const router = useRouter();
 
   useEffect(() => {
@@ -104,6 +145,16 @@ export function ShellFrame({
       // Keep the default.
     }
   }, []);
+
+  useEffect(() => setDrawerOpen(false), [pathname]);
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setDrawerOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [drawerOpen]);
 
   // The keyboard shortcuts (spec 46). Esc is handled by whatever is open.
   useEffect(() => {
@@ -122,6 +173,11 @@ export function ShellFrame({
   });
 
   function toggle() {
+    // On a tablet in portrait the toggle opens and closes the drawer; the docked choice is left alone.
+    if (window.matchMedia("(min-width: 768px) and (max-width: 1023px)").matches) {
+      setDrawerOpen((was) => !was);
+      return;
+    }
     setCollapsed((was) => {
       const next = !was;
       try {
@@ -143,7 +199,7 @@ export function ShellFrame({
       return was[pathname] === title ? was : { ...was, [pathname]: title };
     });
   }, []);
-  const panel = useMemo(() => ({ setTitle, setFullBleed }), [setTitle]);
+  const panel = useMemo(() => ({ setTitle, setFullBleed, phoneTitle, setPhoneTitle, titles }), [setTitle, phoneTitle, titles]);
 
   return (
     <PanelContext.Provider value={panel}>
@@ -156,16 +212,27 @@ export function ShellFrame({
         <aside
           id="sidebar"
           aria-label="Sidebar"
-          className="app-shell-sidebar hidden shrink-0 overflow-hidden transition-[width] duration-200 ease-in-out motion-reduce:transition-none md:block"
+          className={`app-shell-sidebar hidden shrink-0 overflow-hidden transition-[width] duration-200 ease-in-out motion-reduce:transition-none md:block md:max-lg:fixed md:max-lg:inset-y-0 md:max-lg:left-0 md:max-lg:z-50 md:max-lg:!w-64 md:max-lg:bg-app-canvas md:max-lg:shadow-[var(--app-shadow-float)] md:max-lg:transition-transform md:max-lg:duration-200 ${
+            drawerOpen ? "md:max-lg:translate-x-0 md:max-lg:!visible" : "md:max-lg:-translate-x-full md:max-lg:!invisible"
+          }`}
           style={{
             width: collapsed ? 0 : 256,
             visibility: collapsed ? "hidden" : "visible",
-            transition: `width 200ms ease-in-out, visibility 0s linear ${collapsed ? "200ms" : "0s"}`,
+            transition: `width 200ms ease-in-out, transform 200ms ease-in-out, visibility 0s linear ${collapsed ? "200ms" : "0s"}`,
           }}
         >
           {sidebar}
         </aside>
-        <div className={`app-shell-region min-w-0 flex-1 md:h-dvh md:py-2 md:pr-2 ${collapsed ? "md:pl-2" : ""}`}>
+        {drawerOpen ? (
+          <button
+            type="button"
+            aria-label="Close the sidebar"
+            tabIndex={-1}
+            className="fixed inset-0 z-40 hidden cursor-default bg-black/30 md:max-lg:block"
+            onClick={() => setDrawerOpen(false)}
+          />
+        ) : null}
+        <div className={`app-shell-region min-w-0 flex-1 md:h-dvh md:py-2 md:pr-2 md:max-lg:pl-2 ${collapsed ? "md:pl-2" : ""}`}>
           <div
             data-full-bleed={fullBleed || undefined}
             className="app-shell-panel group/panel md:flex md:h-full md:overflow-hidden md:rounded-xl md:border md:border-app-line md:bg-app-panel"
@@ -177,9 +244,9 @@ export function ShellFrame({
                   <button
                     type="button"
                     className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-app-muted hover:bg-app-fill/60 hover:text-app-ink"
-                    aria-label={collapsed ? "Show sidebar" : "Hide sidebar"}
+                    aria-label={sidebarShown ? "Hide sidebar" : "Show sidebar"}
                     aria-controls="sidebar"
-                    aria-expanded={!collapsed}
+                    aria-expanded={sidebarShown}
                     onClick={toggle}
                   >
                     <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" className="h-[18px] w-[18px]">

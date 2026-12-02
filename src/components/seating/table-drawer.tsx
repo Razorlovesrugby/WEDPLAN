@@ -40,7 +40,7 @@ export function TableDrawer() {
     <dialog
       ref={dialogRef}
       onClose={() => openTable(null)}
-      className="w-[min(46rem,calc(100vw-1rem))] rounded-lg border border-line bg-white p-0 backdrop:bg-black/30"
+      className="app-dialog w-[min(46rem,calc(100vw-1rem))] rounded-2xl border-0 bg-app-surface p-0 text-app-ink shadow-[var(--app-shadow-float)] backdrop:bg-black/40"
     >
       {table ? <DrawerBody key={table.id} table={table} /> : null}
     </dialog>
@@ -68,11 +68,25 @@ function DrawerBody({ table }: { table: SeatingTable }) {
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((f) => ({ ...f, [k]: v }));
 
   return (
-    <div className="max-h-[90vh] overflow-y-auto p-4">
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="font-serif text-xl">{table.label}</h2>
-        <button type="button" className="btn" onClick={() => openTable(null)}>
-          Close
+    <div className="max-h-[90vh] overflow-y-auto p-6">
+      {/* Folia's table dialog (spec 65 §3.8): the name, a subtitle of its shape and seats, and a ×. */}
+      <div className="mb-4 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="truncate text-xl font-semibold">{table.label}</h2>
+          <p className="text-sm text-app-muted">
+            {SHAPE_LABEL[table.shape]} table · {table.capacity} {table.capacity === 1 ? "seat" : "seats"}
+          </p>
+        </div>
+        <button
+          type="button"
+          aria-label="Close"
+          title="Close"
+          className="-mr-2 -mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-app-muted hover:bg-app-fill/60 hover:text-app-ink"
+          onClick={() => openTable(null)}
+        >
+          <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" className="h-[18px] w-[18px]">
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
         </button>
       </div>
 
@@ -117,11 +131,11 @@ function DrawerBody({ table }: { table: SeatingTable }) {
         }}
       >
         <label className="text-sm sm:col-span-2">
-          <span className="mb-1 block text-xs text-muted">Name</span>
+          <span className="mb-1 block text-xs text-app-muted">Name</span>
           <input className="field" value={form.label} maxLength={60} onChange={(e) => set("label", e.target.value)} />
         </label>
         <label className="text-sm">
-          <span className="mb-1 block text-xs text-muted">Shape</span>
+          <span className="mb-1 block text-xs text-app-muted">Shape</span>
           <select className="field" value={form.shape} onChange={(e) => set("shape", e.target.value as SeatingTableShape)}>
             {PICKABLE_SHAPES.map((v) => [v, SHAPE_LABEL[v]] as const).map(([v, l]) => (
               <option key={v} value={v}>
@@ -131,7 +145,7 @@ function DrawerBody({ table }: { table: SeatingTable }) {
           </select>
         </label>
         <label className="text-sm">
-          <span className="mb-1 block text-xs text-muted">Seats</span>
+          <span className="mb-1 block text-xs text-app-muted">Seats</span>
           <input
             className="field"
             type="number"
@@ -142,7 +156,7 @@ function DrawerBody({ table }: { table: SeatingTable }) {
           />
         </label>
         <label className="text-sm">
-          <span className="mb-1 block text-xs text-muted">Reserved seats</span>
+          <span className="mb-1 block text-xs text-app-muted">Reserved seats</span>
           <input
             className="field"
             type="number"
@@ -153,7 +167,7 @@ function DrawerBody({ table }: { table: SeatingTable }) {
           />
         </label>
         <label className="text-sm">
-          <span className="mb-1 block text-xs text-muted">Reserved for</span>
+          <span className="mb-1 block text-xs text-app-muted">Reserved for</span>
           <input
             className="field"
             placeholder="The two of us, the celebrant…"
@@ -172,10 +186,10 @@ function DrawerBody({ table }: { table: SeatingTable }) {
           Accessible table
         </label>
         <details className="text-sm sm:col-span-2">
-          <summary className="cursor-pointer text-muted">Size (leave blank to work it out from the seats)</summary>
+          <summary className="cursor-pointer text-app-muted">Size (leave blank to work it out from the seats)</summary>
           <div className="mt-2 grid grid-cols-2 gap-2">
             <label>
-              <span className="mb-1 block text-xs text-muted">
+              <span className="mb-1 block text-xs text-app-muted">
                 {form.shape === "round" || form.shape === "square" ? "Across (cm)" : "Length (cm)"}
               </span>
               <input
@@ -190,7 +204,7 @@ function DrawerBody({ table }: { table: SeatingTable }) {
             </label>
             {form.shape === "long" || form.shape === "head" ? (
               <label>
-                <span className="mb-1 block text-xs text-muted">Depth (cm)</span>
+                <span className="mb-1 block text-xs text-app-muted">Depth (cm)</span>
                 <input
                   className="field"
                   type="number"
@@ -205,12 +219,12 @@ function DrawerBody({ table }: { table: SeatingTable }) {
           </div>
         </details>
         <label className="text-sm sm:col-span-2">
-          <span className="mb-1 block text-xs text-muted">Notes</span>
+          <span className="mb-1 block text-xs text-app-muted">Notes</span>
           <textarea className="field" rows={2} value={form.notes} onChange={(e) => set("notes", e.target.value)} />
         </label>
 
         {fieldError ? <p className="text-sm text-red-700 sm:col-span-2">{fieldError}</p> : null}
-        {message ? <p className="text-sm text-muted sm:col-span-2">{message}</p> : null}
+        {message ? <p className="text-sm text-app-muted sm:col-span-2">{message}</p> : null}
 
         <div className="flex flex-wrap gap-2 sm:col-span-2">
           <button type="submit" className="btn-primary" disabled={pending}>
@@ -247,7 +261,7 @@ function DrawerBody({ table }: { table: SeatingTable }) {
           </button>
           <button
             type="button"
-            className="btn ml-auto text-red-700"
+            className="btn btn-destructive ml-auto"
             disabled={pending}
             onClick={() => {
               const n = occ.guestIds.length;
@@ -305,8 +319,8 @@ function FoodAtTable({ table }: { table: SeatingTable }) {
     });
 
   return (
-    <section className="mt-3 border-t border-line pt-2" aria-label="Food at this table">
-      <h3 className="mb-1 text-xs font-medium uppercase tracking-wide text-muted">Food</h3>
+    <section className="mt-3 border-t border-app-line pt-3" aria-label="Food at this table">
+      <h3 className="mb-1 text-base font-semibold text-app-ink">Food</h3>
       {flags.map((f) => (
         <p key={f} className="mb-1 rounded bg-amber-50 px-2 py-1 text-xs text-amber-900">
           {f}
@@ -315,11 +329,11 @@ function FoodAtTable({ table }: { table: SeatingTable }) {
       {shared.map((c) => (
         <div key={c.courseId} className="mb-2 text-xs">
           <p className="font-medium">{c.name}</p>
-          {c.shared.length === 0 ? <p className="text-muted">No dishes yet.</p> : null}
+          {c.shared.length === 0 ? <p className="text-app-muted">No dishes yet.</p> : null}
           {c.shared.map((d) => {
             const t = d.tables.find((x) => x.tableId === table.id);
             return (
-              <p key={d.dishId} className="text-muted">
+              <p key={d.dishId} className="text-app-muted">
                 {d.name || "Dish"}: {d.needsServes ? "set “serves” in Food service" : t?.platters === null || t?.platters === undefined ? "nobody sharing" : `${t.platters} ${d.vessel}${t.platters === 1 ? "" : "s"}`}
                 {t?.stale ? <span className="ml-1 text-amber-800">Check platters</span> : null}
               </p>
@@ -338,7 +352,7 @@ function FoodAtTable({ table }: { table: SeatingTable }) {
                 const kids = isKidsMeal({ ageBand: g.ageBand, kidsMeal: a.kidsMeal ?? {} }, c.id);
                 return (
                   <span key={c.id} className="flex items-center gap-1 text-xs">
-                    <span className="text-muted">{c.name}:</span>
+                    <span className="text-app-muted">{c.name}:</span>
                     {child ? (
                       <label className="flex items-center gap-1">
                         <input type="checkbox" checked={kids} disabled={pending} onChange={(e) => change(a.guestId, c.id, { kidsMeal: e.target.checked }, `${guestName(g)}: ${e.target.checked ? "kids' meal" : "shares"} at ${c.name}`)} />
@@ -372,14 +386,14 @@ function DietaryAtTable({ table }: { table: SeatingTable }) {
     .sort((a, b) => guestName(a).localeCompare(guestName(b), "en-GB"));
   if (guests.length === 0) return null;
   return (
-    <section className="mt-3 border-t border-line pt-2" aria-label="Dietary needs at this table">
-      <h3 className="mb-1 text-xs font-medium uppercase tracking-wide text-muted">Dietary needs</h3>
+    <section className="mt-3 border-t border-app-line pt-2" aria-label="Dietary needs at this table">
+      <h3 className="mb-1 text-xs font-medium uppercase tracking-wide text-app-muted">Dietary needs</h3>
       <ul className="space-y-1 text-sm">
         {guests.map((g) => (
           <li key={g.id}>
             <div className="flex items-start gap-2">
               <span className="w-32 shrink-0 truncate font-medium">{guestName(g)}</span>
-              <span className={`flex-1 ${hasAllergy(g.dietaryNeeds) ? "text-red-800" : "text-muted"}`}>
+              <span className={`flex-1 ${hasAllergy(g.dietaryNeeds) ? "text-red-800" : "text-app-muted"}`}>
                 {hasAnyDietary(g.dietaryNeeds, g.dietary) ? dietaryText(g.dietaryNeeds, g.dietary) : "None given"}
               </span>
               <button type="button" className="text-xs underline" onClick={() => setEditing(editing === g.id ? null : g.id)}>
@@ -387,7 +401,7 @@ function DietaryAtTable({ table }: { table: SeatingTable }) {
               </button>
             </div>
             {editing === g.id ? (
-              <div className="mt-1 rounded border border-line p-2">
+              <div className="mt-1 rounded border border-app-line p-2">
                 <GuestDietaryNeeds
                   guestId={g.id}
                   initial={g.dietaryNeeds}
@@ -423,24 +437,45 @@ function Chairs({ table }: { table: SeatingTable }) {
   const reservedFrom = table.capacity - table.reserved_seats;
   const heldOne = held && held.guestIds.length === 1 ? held.guestIds[0]! : null;
 
+  /** What tapping chair `i` does: the circles and the pills below share it. */
+  function chairClick(i: number) {
+    const guestId = byChair.get(i);
+    const g = guestId ? guestById.get(guestId) : undefined;
+    if (i >= reservedFrom) return;
+    if (blockedSet.has(i)) {
+      setPickChair(pickChair === i ? null : i);
+      return;
+    }
+    if (heldOne) {
+      move([heldOne], table.id, i);
+      hold(null);
+    } else if (g) {
+      hold({ guestIds: [g.id], label: guestName(g) });
+    } else {
+      // Seat first (Part D): an empty chair opens a search of who still needs a seat.
+      setPickChair(pickChair === i ? null : i);
+      setSearch("");
+    }
+  }
+
   return (
     <div>
-      <p className="mb-2 text-sm text-muted">
+      <p className="mb-2 text-sm text-app-muted">
         {heldOne
           ? `Tap a chair to seat ${held!.label} there.`
           : "Tap a guest to pick them up, then tap a chair. Tapping a taken chair swaps the two."}
       </p>
       <svg viewBox={`${-w / 2} ${-h / 2} ${w} ${h}`} className="mx-auto block max-h-80 w-full" role="group" aria-label="Chairs">
         {table.shape === "round" ? (
-          <circle r={length / 2} fill="#f3efe8" stroke="#b8b0a4" />
+          <circle r={length / 2} fill="#FFFFFF" stroke="#A1A1AA" strokeWidth={3} />
         ) : table.shape === "serpentine" ? (
-          <path d={serpentinePath(length / 2, width / 2)} fill="#f3efe8" stroke="#b8b0a4" />
+          <path d={serpentinePath(length / 2, width / 2)} fill="#FFFFFF" stroke="#A1A1AA" strokeWidth={3} />
         ) : table.shape === "oval" ? (
-          <ellipse rx={length / 2} ry={width / 2} fill="#f3efe8" stroke="#b8b0a4" />
+          <ellipse rx={length / 2} ry={width / 2} fill="#FFFFFF" stroke="#A1A1AA" strokeWidth={3} />
         ) : table.shape === "half_moon" ? (
-          <path d={`M ${-length / 2} ${width / 2} A ${length / 2} ${length / 2} 0 0 1 ${length / 2} ${width / 2} Z`} fill="#f3efe8" stroke="#b8b0a4" />
+          <path d={`M ${-length / 2} ${width / 2} A ${length / 2} ${length / 2} 0 0 1 ${length / 2} ${width / 2} Z`} fill="#FFFFFF" stroke="#A1A1AA" strokeWidth={3} />
         ) : (
-          <rect x={-length / 2} y={-width / 2} width={length} height={width} fill="#f3efe8" stroke="#b8b0a4" />
+          <rect x={-length / 2} y={-width / 2} width={length} height={width} fill="#FFFFFF" stroke="#A1A1AA" strokeWidth={3} />
         )}
         {seats.map((p, i) => {
           const guestId = byChair.get(i);
@@ -458,23 +493,7 @@ function Chairs({ table }: { table: SeatingTable }) {
               tabIndex={reserved ? -1 : 0}
               aria-label={`${i + 1}: ${name}`}
               className={reserved ? "" : "cursor-pointer"}
-              onClick={() => {
-                if (reserved) return;
-                if (blocked) {
-                  setPickChair(pickChair === i ? null : i);
-                  return;
-                }
-                if (heldOne) {
-                  move([heldOne], table.id, i);
-                  hold(null);
-                } else if (g) {
-                  hold({ guestIds: [g.id], label: guestName(g) });
-                } else {
-                  // Seat first (Part D): an empty chair opens a search of who still needs a seat.
-                  setPickChair(pickChair === i ? null : i);
-                  setSearch("");
-                }
-              }}
+              onClick={() => chairClick(i)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") (e.currentTarget as SVGGElement).dispatchEvent(new MouseEvent("click", { bubbles: true }));
               }}
@@ -482,8 +501,8 @@ function Chairs({ table }: { table: SeatingTable }) {
               <title>{name}</title>
               <circle
                 r={24}
-                fill={g ? colour ?? "#ffffff" : reserved || blocked ? "#f3efe8" : "#ffffff"}
-                stroke={isHeld ? "#1a1a1a" : "#8a8580"}
+                fill={g ? colour ?? "#1F6B4F" : reserved || blocked ? "#F4F4F5" : "#ffffff"}
+                stroke={isHeld ? "#1a1a1a" : g ? "#8a8580" : "#D4D4D8"}
                 strokeWidth={isHeld ? 5 : 2}
                 strokeDasharray={reserved ? "6 4" : undefined}
               />
@@ -491,10 +510,10 @@ function Chairs({ table }: { table: SeatingTable }) {
                 textAnchor="middle"
                 dominantBaseline="central"
                 fontSize={g ? 15 : 13}
-                fill={g && colour ? "#ffffff" : "#6b6560"}
+                fill={g ? "#ffffff" : "#A1A1AA"}
                 style={{ pointerEvents: "none" }}
               >
-                {g ? (show.names ? (g.preferredName || g.firstName).slice(0, 7) : initials(guestName(g))) : reserved ? "R" : blocked ? "✕" : i + 1}
+                {g ? (show.names ? (g.preferredName || g.firstName).slice(0, 7) : initials(guestName(g))) : reserved ? "R" : blocked ? "✕" : "+"}
                 {g && show.numbers ? ` ${i + 1}` : ""}
                 {g?.arrivedAt ? " ✓" : ""}
               </text>
@@ -502,6 +521,32 @@ function Chairs({ table }: { table: SeatingTable }) {
           );
         })}
       </svg>
+      {/* Spec 65 §3.8: a pill per chair, "Empty ▾" or the guest's first name, doing what tapping the chair does. */}
+      <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Chairs, as a list">
+        {seats.map((_, i) => {
+          const guestId = byChair.get(i);
+          const g = guestId ? guestById.get(guestId) : undefined;
+          const reserved = i >= reservedFrom;
+          const label = g ? g.preferredName || g.firstName : reserved ? "Reserved" : blockedSet.has(i) ? "Blocked" : "Empty";
+          return (
+            <li key={i}>
+              <button
+                type="button"
+                disabled={reserved}
+                onClick={() => chairClick(i)}
+                aria-label={`Chair ${i + 1}: ${g ? guestName(g) : label}`}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm ${
+                  g ? "border-transparent bg-[#1F6B4F] text-white" : "border-app-line bg-app-surface text-app-muted hover:bg-app-fill/60"
+                } disabled:opacity-50`}
+              >
+                <span className="tabular-nums opacity-70">{i + 1}</span>
+                {label}
+                {reserved ? null : <span aria-hidden>▾</span>}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
       {pickChair !== null ? (
         <ChairPicker
           table={table}
@@ -525,7 +570,7 @@ function Chairs({ table }: { table: SeatingTable }) {
       ) : null}
       {noChair.length > 0 ? (
         <div className="mt-2">
-          <p className="mb-1 text-xs text-muted">At this table, chair not chosen</p>
+          <p className="mb-1 text-xs text-app-muted">At this table, chair not chosen</p>
           <div className="flex flex-wrap gap-1.5">
             {noChair.map((a) => (
               <GuestChip key={a.guestId} guest={guestById.get(a.guestId)!} compact />
@@ -569,7 +614,7 @@ function ChairPicker({
   const { data, assignments } = useSeating();
   const households = trayHouseholds(data.guests, assignments, trayMode, { query: search }).slice(0, 6);
   return (
-    <div className="mt-3 space-y-2 rounded border border-line p-2 text-sm">
+    <div className="mt-3 space-y-2 rounded border border-app-line p-2 text-sm">
       <div className="flex items-center justify-between gap-2">
         <strong>Chair {chair + 1}</strong>
         <button type="button" className="text-xs underline" onClick={() => onBlock(!blocked)}>
@@ -577,11 +622,11 @@ function ChairPicker({
         </button>
       </div>
       {blocked ? (
-        <p className="text-xs text-muted">This chair is out of use (a broken chair, a pillar) and is never offered as spare.</p>
+        <p className="text-xs text-app-muted">This chair is out of use (a broken chair, a pillar) and is never offered as spare.</p>
       ) : (
         <>
           <input className="field" autoFocus placeholder="Who sits here?" aria-label="Search unseated guests" value={search} onChange={(e) => setSearch(e.target.value)} />
-          {households.length === 0 ? <p className="text-xs text-muted">Nobody unseated matches.</p> : null}
+          {households.length === 0 ? <p className="text-xs text-app-muted">Nobody unseated matches.</p> : null}
           {households.map((h) => (
             <div key={h.householdId} className="space-y-1">
               {h.guests.length > 1 ? (
@@ -591,14 +636,14 @@ function ChairPicker({
               ) : null}
               <div className="flex flex-wrap gap-1.5">
                 {h.guests.map((g) => (
-                  <button key={g.id} type="button" className="rounded-full border border-line px-2.5 py-0.5 hover:border-muted" onClick={() => onSeat([g.id], true)}>
+                  <button key={g.id} type="button" className="rounded-full border border-app-line px-2.5 py-0.5 hover:border-muted" onClick={() => onSeat([g.id], true)}>
                     {h.guests.length > 1 ? `Just ${g.preferredName || g.firstName}` : guestName(g)}
                   </button>
                 ))}
               </div>
             </div>
           ))}
-          <p className="text-xs text-muted">Table {table.label}</p>
+          <p className="text-xs text-app-muted">Table {table.label}</p>
         </>
       )}
     </div>

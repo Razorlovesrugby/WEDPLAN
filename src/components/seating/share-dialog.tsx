@@ -24,9 +24,9 @@ export function ShareDialog({ links, timeZone }: { links: ShareLinkSummary[]; ti
   return (
     <details className="relative">
       <summary className="btn cursor-pointer list-none py-1">Share</summary>
-      <div className="absolute right-0 z-30 mt-1 w-[24rem] space-y-3 rounded border border-line bg-white p-3 text-sm shadow-lg" role="dialog" aria-label="Share">
+      <div className="absolute right-0 z-30 mt-1 w-[24rem] space-y-3 rounded border border-app-line bg-app-surface p-3 text-sm shadow-lg" role="dialog" aria-label="Share">
         <p className="rounded bg-amber-50 px-2 py-1.5 text-amber-900">{SHARE_WARNING} They can open the exports, and change nothing.</p>
-        {isDraft ? <p className="text-xs text-muted">A link shows the live layout, not this draft.</p> : null}
+        {isDraft ? <p className="text-xs text-app-muted">A link shows the live layout, not this draft.</p> : null}
         <form
           className="space-y-2"
           onSubmit={(e) => {
@@ -46,16 +46,16 @@ export function ShareDialog({ links, timeZone }: { links: ShareLinkSummary[]; ti
           }}
         >
           <label className="block">
-            <span className="mb-1 block text-xs text-muted">Who is it for? (optional)</span>
+            <span className="mb-1 block text-xs text-app-muted">Who is it for? (optional)</span>
             <input className="field w-full" value={label} maxLength={80} onChange={(e) => setLabel(e.target.value)} placeholder="The caterer" />
           </label>
           <div className="grid grid-cols-2 gap-2">
             <label>
-              <span className="mb-1 block text-xs text-muted">Passcode (optional)</span>
+              <span className="mb-1 block text-xs text-app-muted">Passcode (optional)</span>
               <input className="field w-full" value={passcode} minLength={PASSCODE_MIN} maxLength={PASSCODE_MAX} onChange={(e) => setPasscode(e.target.value)} placeholder={`${PASSCODE_MIN}–${PASSCODE_MAX} characters`} autoComplete="off" />
             </label>
             <label>
-              <span className="mb-1 block text-xs text-muted">Stops working after</span>
+              <span className="mb-1 block text-xs text-app-muted">Stops working after</span>
               <input className="field w-full" type="date" value={expires} onChange={(e) => setExpires(e.target.value)} />
             </label>
           </div>
@@ -65,8 +65,8 @@ export function ShareDialog({ links, timeZone }: { links: ShareLinkSummary[]; ti
         </form>
 
         {made ? (
-          <div className="space-y-1 rounded border border-line bg-paper p-2" role="status">
-            <p className="text-xs text-muted">Copy it now: it won&rsquo;t be shown again.</p>
+          <div className="space-y-1 rounded border border-app-line bg-app-panel p-2" role="status">
+            <p className="text-xs text-app-muted">Copy it now: it won&rsquo;t be shown again.</p>
             <div className="flex gap-2">
               <input className="field flex-1 py-1 text-xs" readOnly value={made} onFocus={(e) => e.currentTarget.select()} aria-label="The link" />
               <button
@@ -88,14 +88,14 @@ export function ShareDialog({ links, timeZone }: { links: ShareLinkSummary[]; ti
         ) : null}
 
         {links.length > 0 ? (
-          <ul className="divide-y divide-line rounded border border-line">
+          <ul className="divide-y divide-app-line rounded border border-app-line">
             {links.map((l) => {
               const state = shareLinkState(l);
               return (
                 <li key={l.id} className="flex flex-wrap items-center gap-2 px-2 py-1.5">
                   <span className="min-w-0 flex-1">
                     <span className="block truncate">{l.label ?? "A link"}{l.hasPasscode ? " · passcode" : ""}</span>
-                    <span className="block text-xs text-muted">
+                    <span className="block text-xs text-app-muted">
                       Made {day(l.created_at)}
                       {l.expires_at ? ` · ${state === "expired" ? "expired" : "until"} ${day(l.expires_at)}` : ""}
                       {state === "revoked" ? " · off" : ""}

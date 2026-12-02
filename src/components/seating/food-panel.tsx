@@ -63,12 +63,12 @@ export function FoodPanel({ defaultOpen = false }: { defaultOpen?: boolean } = {
   return (
     <details open={defaultOpen} className="card p-3 text-sm">
       <summary className="cursor-pointer font-medium">
-        Food service <span className="font-normal text-muted">({SERVICE_LABEL[defaultStyle].toLowerCase()}{menu.length ? `, ${pluralise(menu.length, "course")}` : ""})</span>
+        Food service <span className="font-normal text-app-muted">({SERVICE_LABEL[defaultStyle].toLowerCase()}{menu.length ? `, ${pluralise(menu.length, "course")}` : ""})</span>
       </summary>
 
       <div className="mt-3 space-y-5">
         <section>
-          <h3 className="mb-1 text-xs font-medium uppercase tracking-wide text-muted">How this event is served</h3>
+          <h3 className="mb-1 text-xs font-medium uppercase tracking-wide text-app-muted">How this event is served</h3>
           <div role="radiogroup" aria-label="Default service style" className="flex flex-wrap gap-1.5">
             {SERVICE_STYLES.map((s) => (
               <button
@@ -84,26 +84,26 @@ export function FoodPanel({ defaultOpen = false }: { defaultOpen?: boolean } = {
               </button>
             ))}
           </div>
-          <p className="mt-1 text-xs text-muted">
+          <p className="mt-1 text-xs text-app-muted">
             Courses take this unless they say otherwise, so “canapés roaming, mains shared, dessert plated” is one event. The RSVP&rsquo;s meal question is yours to keep or remove: nothing here changes it.
           </p>
         </section>
 
         <section aria-label="The menu">
-          <h3 className="mb-1 text-xs font-medium uppercase tracking-wide text-muted">The menu</h3>
-          {menu.length === 0 ? <p className="text-muted">No courses yet.</p> : null}
+          <h3 className="mb-1 text-xs font-medium uppercase tracking-wide text-app-muted">The menu</h3>
+          {menu.length === 0 ? <p className="text-app-muted">No courses yet.</p> : null}
           <ul className="space-y-3">
             {menu.map((course) => {
               const style = course.style ?? defaultStyle;
               return (
-                <li key={course.id} className="rounded border border-line p-2">
+                <li key={course.id} className="rounded border border-app-line p-2">
                   <div className="flex flex-wrap items-end gap-2">
                     <label className="min-w-[10rem] flex-1">
-                      <span className="mb-1 block text-xs text-muted">Course</span>
+                      <span className="mb-1 block text-xs text-app-muted">Course</span>
                       <input className="field w-full" value={course.name} maxLength={MENU_LIMITS.name} onChange={(e) => setCourse(course.id, { name: e.target.value })} />
                     </label>
                     <label>
-                      <span className="mb-1 block text-xs text-muted">Served</span>
+                      <span className="mb-1 block text-xs text-app-muted">Served</span>
                       <select className="field" value={course.style ?? ""} onChange={(e) => setCourse(course.id, { style: e.target.value === "" ? null : (e.target.value as ServiceStyle) })}>
                         <option value="">Like the event ({SERVICE_LABEL[defaultStyle].split(" ")[0]})</option>
                         {SERVICE_STYLES.map((s) => (
@@ -133,7 +133,7 @@ export function FoodPanel({ defaultOpen = false }: { defaultOpen?: boolean } = {
                         </select>
                         {style === "shared" ? (
                           <label className="flex items-center gap-1">
-                            <span className="text-xs text-muted">serves</span>
+                            <span className="text-xs text-app-muted">serves</span>
                             <input
                               className="field w-16 py-1"
                               inputMode="numeric"
@@ -179,21 +179,21 @@ export function FoodPanel({ defaultOpen = false }: { defaultOpen?: boolean } = {
             >
               Save the menu
             </button>
-            {dirty ? <span className="text-xs text-muted">Not saved yet.</span> : null}
+            {dirty ? <span className="text-xs text-app-muted">Not saved yet.</span> : null}
           </div>
-          <p className="mt-1 text-xs text-muted">Up to {MENU_LIMITS.courses} courses and {MENU_LIMITS.dishes} dishes. “Serves” is how many one dish feeds, from the caterer; platters can&rsquo;t be counted until it is set.</p>
+          <p className="mt-1 text-xs text-app-muted">Up to {MENU_LIMITS.courses} courses and {MENU_LIMITS.dishes} dishes. “Serves” is how many one dish feeds, from the caterer; platters can&rsquo;t be counted until it is set.</p>
         </section>
 
         {kitchen.courses.length > 0 ? (
           <section aria-label="Kitchen summary" className="space-y-4">
-            <h3 className="text-xs font-medium uppercase tracking-wide text-muted">Kitchen summary</h3>
+            <h3 className="text-xs font-medium uppercase tracking-wide text-app-muted">Kitchen summary</h3>
             {kitchen.checkTables.length > 0 ? (
               <p className="rounded border border-amber-300 bg-amber-50 px-2 py-1.5 text-amber-900">Check platters: {kitchen.checkTables.join(", ")} — who shares changed since the count was typed.</p>
             ) : null}
             {kitchen.courses.map((c) => (
               <div key={c.courseId} className="space-y-1.5">
                 <h4 className="font-medium">
-                  {c.name} <span className="font-normal text-muted">· {SERVICE_LABEL[c.style].toLowerCase()}</span>
+                  {c.name} <span className="font-normal text-app-muted">· {SERVICE_LABEL[c.style].toLowerCase()}</span>
                 </h4>
                 {c.style === "plated" ? (
                   c.plated.length > 0 ? (
@@ -205,7 +205,7 @@ export function FoodPanel({ defaultOpen = false }: { defaultOpen?: boolean } = {
                       ))}
                     </ul>
                   ) : (
-                    <p className="text-xs text-muted">{meal ? "Nobody seated yet." : "No meal question on the RSVP, so a count by answer isn't possible."} {pluralise(c.totalGuests, "guest")} seated.</p>
+                    <p className="text-xs text-app-muted">{meal ? "Nobody seated yet." : "No meal question on the RSVP, so a count by answer isn't possible."} {pluralise(c.totalGuests, "guest")} seated.</p>
                   )
                 ) : null}
                 {c.style === "buffet" || c.style === "roaming" ? <p className="text-xs">{pluralise(c.totalGuests, "guest")}{c.style === "buffet" ? `, ${c.heads.filter((h) => h.guests > 0).map((h) => `${h.table} ${h.guests}`).join(" · ")}` : ""}</p> : null}
@@ -217,7 +217,7 @@ export function FoodPanel({ defaultOpen = false }: { defaultOpen?: boolean } = {
                   />
                 ) : null}
                 {(c.style === "shared" || c.style === "buffet" || c.style === "roaming") && (c.ownPlates.length > 0 || c.kidsMeals.length > 0) ? (
-                  <p className="text-xs text-muted">
+                  <p className="text-xs text-app-muted">
                     {c.ownPlates.length > 0 ? `Own plates: ${c.ownPlates.map((l) => `${l.name} (${l.table}${l.seat ? `, seat ${l.seat}` : ""})`).join("; ")}. ` : ""}
                     {c.kidsMeals.length > 0 ? `Kids' meals: ${c.kidsMeals.length} (${c.kidsMeals.map((l) => `${l.table}`).filter((t, i, all) => all.indexOf(t) === i).join(", ")}).` : ""}
                   </p>
@@ -270,17 +270,17 @@ function SharedTable({
   onType: (tableId: string, dishId: string, n: number | null, sharing: number) => void;
   pending: boolean;
 }) {
-  if (course.shared.length === 0) return <p className="text-xs text-muted">Add dishes to this course to count platters.</p>;
+  if (course.shared.length === 0) return <p className="text-xs text-app-muted">Add dishes to this course to count platters.</p>;
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-xs">
         <thead>
-          <tr className="text-left text-muted">
+          <tr className="text-left text-app-muted">
             <th className="py-1 pr-2 font-normal">Table</th>
             <th className="py-1 pr-2 font-normal">Sharing</th>
             {course.shared.map((d) => (
               <th key={d.dishId} className="py-1 pr-2 font-normal">
-                {d.name || "Dish"} <span className="text-muted">(serves {d.serves ?? "?"})</span>
+                {d.name || "Dish"} <span className="text-app-muted">(serves {d.serves ?? "?"})</span>
               </th>
             ))}
           </tr>
@@ -289,7 +289,7 @@ function SharedTable({
           {course.heads
             .filter((h) => h.guests > 0)
             .map((h) => (
-              <tr key={h.tableId} className="border-t border-line">
+              <tr key={h.tableId} className="border-t border-app-line">
                 <td className="py-1 pr-2">{h.table}</td>
                 <td className="py-1 pr-2 tabular-nums">{h.sharing}</td>
                 {course.shared.map((d) => {
@@ -323,7 +323,7 @@ function SharedTable({
                 })}
               </tr>
             ))}
-          <tr className="border-t border-line font-medium">
+          <tr className="border-t border-app-line font-medium">
             <td className="py-1 pr-2" colSpan={2}>
               Total
             </td>

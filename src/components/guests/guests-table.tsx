@@ -452,6 +452,8 @@ export function GuestsTable({
               </span>
             ) : null}
           </span>
+          {/* Spec 63 §3.4: the email under the name. The Contact column keeps it too. */}
+          {guest.email ? <span className="block max-w-[16rem] truncate text-[13px] text-app-muted">{guest.email}</span> : null}
           {under}
         </span>
       </span>

@@ -598,10 +598,10 @@ function NumberField({ label, value, min, max, step = 1, suffix, onSave }: { lab
   };
   return (
     <label>
-      <span className="mb-1 block text-xs text-muted">{label}</span>
+      <span className="mb-1 block text-xs text-app-muted">{label}</span>
       <span className="flex items-center gap-1">
         <input className="field w-24" inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} onBlur={save} onKeyDown={(e) => e.key === "Enter" && (e.currentTarget.blur(), e.preventDefault())} />
-        {suffix ? <span className="text-xs text-muted">{suffix}</span> : null}
+        {suffix ? <span className="text-xs text-app-muted">{suffix}</span> : null}
       </span>
     </label>
   );
@@ -677,7 +677,7 @@ function SelectionPanel({
             ) : null}
           </>
         ) : null}
-        <span className="text-xs text-muted">Drag it along its wall.</span>
+        <span className="text-xs text-app-muted">Drag it along its wall.</span>
         {del}
       </div>
     );
@@ -710,15 +710,15 @@ function SelectionPanel({
         }}
       >
         <label>
-          <span className="mb-1 block text-xs text-muted">Area</span>
+          <span className="mb-1 block text-xs text-app-muted">Area</span>
           <input name="name" className="field" defaultValue={a.name} key={a.id + a.name} maxLength={LIMITS.areaName} />
         </label>
         <label className="flex items-center gap-1.5 pb-2">
           <input type="checkbox" checked={a.outdoor} onChange={(e) => set({ outdoor: e.target.checked }, "Changed an area")} /> Outdoors (hatched)
         </label>
         <label>
-          <span className="mb-1 block text-xs text-muted">Tint</span>
-          <input type="color" className="h-9 w-12 rounded border border-line" value={a.tint ?? (a.outdoor ? "#cfe3c4" : "#e6dff0")} onChange={(e) => set({ tint: e.target.value }, "Tinted an area")} />
+          <span className="mb-1 block text-xs text-app-muted">Tint</span>
+          <input type="color" className="h-9 w-12 rounded border border-app-line" value={a.tint ?? (a.outdoor ? "#cfe3c4" : "#e6dff0")} onChange={(e) => set({ tint: e.target.value }, "Tinted an area")} />
         </label>
         <button type="submit" className="btn">
           Rename
@@ -742,11 +742,11 @@ function SelectionPanel({
         }}
       >
         <label className="block">
-          <span className="mb-1 block text-xs text-muted">Note{on ? ` on ${on}: it moves with the table` : ""}</span>
+          <span className="mb-1 block text-xs text-app-muted">Note{on ? ` on ${on}: it moves with the table` : ""}</span>
           <textarea name="text" className="field w-full" rows={3} defaultValue={n.text} key={n.id + n.text} maxLength={LIMITS.noteText} />
         </label>
         <fieldset>
-          <legend className="mb-1 text-xs text-muted">For {addressee(n, vendors)}</legend>
+          <legend className="mb-1 text-xs text-app-muted">For {addressee(n, vendors)}</legend>
           <div className="flex flex-wrap gap-x-3 gap-y-1">
             <label className="flex items-center gap-1.5">
               <input type="checkbox" checked={n.vendor_ids.length === 0} onChange={() => set({ vendor_ids: [] }, "Addressed a note to everyone")} />
@@ -763,7 +763,7 @@ function SelectionPanel({
               </label>
             ))}
           </div>
-          {vendors.length === 0 ? <p className="text-xs text-muted">Add your suppliers on the Vendors page to address a note to one.</p> : null}
+          {vendors.length === 0 ? <p className="text-xs text-app-muted">Add your suppliers on the Vendors page to address a note to one.</p> : null}
         </fieldset>
         <div className="flex gap-2">
           <button type="submit" className="btn">
@@ -788,7 +788,7 @@ function SelectionPanel({
         }}
       >
         <label className="min-w-[12rem] flex-1">
-          <span className="mb-1 block text-xs text-muted">Text</span>
+          <span className="mb-1 block text-xs text-app-muted">Text</span>
           <input name="text" className="field w-full" defaultValue={l.text} key={l.id + l.text} maxLength={LIMITS.labelText} />
         </label>
         <NumberField label="Size" value={l.size} min={LIMITS.labelSize.min} max={LIMITS.labelSize.max} suffix="px" onSave={(v) => set({ size: v }, "Resized some text")} />

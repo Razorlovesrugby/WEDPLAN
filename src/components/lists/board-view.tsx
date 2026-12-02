@@ -8,7 +8,8 @@ import { DEFAULT_LIST_COLOR } from "@/lib/list-colors";
 import { formatDate } from "@/lib/format";
 import { assigneeLabel } from "@/lib/people";
 import { Popover } from "@/components/ui/popover";
-import type { CollaboratorRow, ListItemStatus, PersonRow } from "@/lib/types/database";
+import { TaskPreviewPopup } from "./task-preview-popup";
+import type { CollaboratorRow, ListItemStatus, PersonRow, TimelineItemView } from "@/lib/types/database";
 import type { ItemWithList } from "./item-row";
 import { stopDrag, useDragSensors } from "@/components/ui/use-drag-sensors";
 
@@ -48,6 +49,7 @@ export function BoardView({
   today: string;
 }) {
   const router = useRouter();
+  const [preview, setPreview] = useState<ItemWithList | null>(null);
   const [items, setItems] = useState(initialItems);
   const [error, setError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
@@ -98,7 +100,7 @@ export function BoardView({
         <p className="rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>
       ) : null}
 
-      <div className="card p-6">
+      <div className="card p-4 sm:p-6">
         {/* The old "Every list / per-list" chips, as one select (spec 64 §3.3). Same choices, same addresses. */}
         <label className="mb-6 inline-flex items-center">
           <span className="sr-only">Show tasks from</span>
@@ -117,13 +119,14 @@ export function BoardView({
         </label>
 
         <DndContext sensors={sensors} onDragEnd={onDragEnd}>
-          <div className="grid gap-6 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-3 sm:gap-6">
             {COLUMNS.map((column) => (
               <BoardColumn
                 key={column.status}
                 column={column}
                 items={byStatus.get(column.status) ?? []}
                 onMoveTo={moveTo}
+                onPreview={setPreview}
                 collaborators={collaborators}
                 people={people}
                 currentUserId={currentUserId}
@@ -134,14 +137,28 @@ export function BoardView({
           </div>
         </DndContext>
       </div>
+      {/* Clicking a card (or ⋯ → Open preview) shows the task preview the calendar and timeline have (spec 64 §3.3). */}
+      <TaskPreviewPopup item={preview ? toPreview(preview) : null} timezone={timezone} open={preview !== null} onClose={() => setPreview(null)} />
     </div>
   );
+}
+
+/** A board item in the shape the preview popup reads. */
+function toPreview(item: ItemWithList): TimelineItemView {
+  return {
+    ...item,
+    list_id: item.list_id,
+    list_title: item.lists?.title ?? "",
+    list_color: item.lists?.color ?? null,
+    list_icon: item.lists?.icon ?? null,
+  } as unknown as TimelineItemView;
 }
 
 function BoardColumn({
   column,
   items,
   onMoveTo,
+  onPreview,
   collaborators,
   people,
   currentUserId,
@@ -151,6 +168,7 @@ function BoardColumn({
   column: (typeof COLUMNS)[number];
   items: ItemWithList[];
   onMoveTo: (itemId: string, status: ListItemStatus) => void;
+  onPreview: (item: ItemWithList) => void;
   collaborators: CollaboratorRow[];
   people: PersonRow[];
   currentUserId?: string;
@@ -177,6 +195,7 @@ function BoardColumn({
             key={item.id}
             item={item}
             onMoveTo={onMoveTo}
+            onPreview={onPreview}
             assignee={assigneeLabel(item, collaborators, people, currentUserId)}
             timezone={timezone}
             today={today}
@@ -195,12 +214,14 @@ function initials(name: string): string {
 function BoardCard({
   item,
   onMoveTo,
+  onPreview,
   assignee,
   timezone,
   today,
 }: {
   item: ItemWithList;
   onMoveTo: (itemId: string, status: ListItemStatus) => void;
+  onPreview: (item: ItemWithList) => void;
   assignee: string | null;
   timezone: string;
   today: string;
@@ -215,7 +236,7 @@ function BoardCard({
       className={`relative rounded-[10px] border border-app-line bg-app-surface p-3 transition-shadow duration-150
         ${isDragging ? "z-10 scale-[1.02] shadow-[var(--app-shadow-float)]" : ""}`}
     >
-      <div {...attributes} {...listeners} className="cursor-grab pr-7 active:cursor-grabbing">
+      <div {...attributes} {...listeners} onClick={() => onPreview(item)} className="cursor-grab pr-7 active:cursor-grabbing">
         <p className="text-sm font-medium text-app-ink">
           {item.title}
           {item.flagged ? <span aria-label="Flagged"> ⚑</span> : null}
@@ -256,6 +277,9 @@ function BoardCard({
           panelClassName="w-44 !p-1"
           trigger={<span aria-hidden>⋯</span>}
         >
+          <button type="button" onClick={() => onPreview(item)} className="flex w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-app-fill/60">
+            Open preview
+          </button>
           <p className="px-3 py-1.5 text-xs text-app-muted">Move to…</p>
           {COLUMNS.map((c) => (
             <button

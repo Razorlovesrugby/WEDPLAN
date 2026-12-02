@@ -6,6 +6,7 @@ import { signPath } from "@/lib/supabase/storage";
 import { getSeatingDayActivity, getSeatingPlan, listSeatingSnapshots, listShareLinks } from "@/server/queries/seating";
 import { getCollaborators, getEvents, requireWedding } from "@/server/queries/wedding";
 import { PageHeader } from "@/components/ui/page-header";
+import { BreadcrumbTitle } from "@/components/shell/shell-frame";
 
 export const metadata = { title: "Seating" };
 
@@ -61,7 +62,13 @@ export default async function EventSeatingPage({
         </Link>
       </nav>
 
-      <PageHeader title={<>{event.name} — seating</>} actions={<><span className="text-sm text-muted">{event.venue ?? "No venue set"}</span></>} />
+      <BreadcrumbTitle title={event.name} />
+      <PageHeader
+        title="Seating"
+        status={<span className="rounded-full bg-app-fill px-3 py-1 text-sm text-app-ink">{event.name}</span>}
+        description="Design your reception layout with tables and seating arrangements"
+        actions={<span className="text-sm text-app-muted">{event.venue ?? "No venue set"}</span>}
+      />
 
       <SeatingScreen
         eventId={id}

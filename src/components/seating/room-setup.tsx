@@ -84,7 +84,7 @@ export function RoomSetup({ onSkip }: { onSkip: () => void }) {
         </div>
 
         <div>
-          <svg viewBox={`0 0 ${room.widthCm} ${room.depthCm}`} className="w-full rounded border border-line bg-white" role="img" aria-label="Preview of the layout">
+          <svg viewBox={`0 0 ${room.widthCm} ${room.depthCm}`} className="w-full rounded border border-app-line bg-app-surface" role="img" aria-label="Preview of the layout">
             {layout.fixtures.map((f, i) => (
               <rect key={`f${i}`} x={f.pos_x_cm - f.width_cm / 2} y={f.pos_y_cm - f.depth_cm / 2} width={f.width_cm} height={f.depth_cm} fill="#e7e0d5" stroke="#b8b0a4" />
             ))}

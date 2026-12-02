@@ -1,9 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { RowMenu } from "@/components/ui/row-menu";
+import { ButtonGroup } from "@/components/ui/button";
+import { Popover } from "@/components/ui/popover";
+import { PageHeader } from "@/components/ui/page-header";
+import { PhoneAction } from "@/components/shell/phone-bar";
+import { PromptBanner, promptActionClass } from "@/components/ui/prompt-banner";
+import { peopleWithoutLink } from "@/lib/run-sheet/day-link-prompt";
+import { stepDay } from "@/lib/run-sheet/day-nav";
 import { formatTime, pluralise } from "@/lib/format";
 import { utcToZonedInput } from "@/lib/timezone";
 import {
@@ -43,6 +50,7 @@ export function RunSheetView({
   timeZone,
   weddingDate,
   canAddPeople,
+  tabs,
 }: {
   mode: "schedule" | "people";
   params: RunSheetParams;
@@ -55,6 +63,8 @@ export function RunSheetView({
   timeZone: string;
   weddingDate: string | null;
   canAddPeople: boolean;
+  /** The Schedule · Who's doing what · Day links tabs, shown under the title (spec 66 §3.1). */
+  tabs: ReactNode;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -119,74 +129,151 @@ export function RunSheetView({
   const here = mode === "schedule" ? "/run-sheet" : "/run-sheet/people";
   const goTo = (next: Partial<RunSheetParams>) => router.replace(runSheetHref(here, { ...params, ...next }));
 
+  const linkCount = Object.keys(linkStates).length;
+  const missingLinks = mode === "schedule" ? peopleWithoutLink(items, linkStates) : 0;
+  const peopleHref = `/run-sheet?panel=people`;
+
+  const addJob = () => setEditor({ item: null });
+  const emptyAdd = (
+    <button
+      type="button"
+      onClick={addJob}
+      className="inline-flex h-10 items-center rounded-full border border-dashed border-app-line px-4 text-sm text-app-muted hover:bg-app-fill/50 hover:text-app-ink"
+    >
+      + Add job
+    </button>
+  );
+
+  const viewLink = (v: "hours" | "list") => (
+    <Link
+      key={v}
+      href={runSheetHref(here, { ...params, view: v })}
+      replace
+      aria-current={view === v ? "true" : undefined}
+      className={`rounded-full px-4 py-1 text-sm transition-colors duration-150 ${
+        view === v ? "bg-app-surface font-medium text-app-ink shadow-[var(--app-shadow-card)]" : "text-app-muted hover:text-app-ink"
+      }`}
+    >
+      {v === "hours" ? "By the hour" : "List"}
+    </Link>
+  );
+
+  const prevDay = stepDay(days, day, -1);
+  const nextDay = stepDay(days, day, 1);
+  const dayLabel = day
+    ? new Date(`${day}T12:00:00Z`).toLocaleDateString("en-NZ", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
+    : null;
+
+  const eventSelect =
+    events.length > 1 || eventId ? (
+      <select
+        aria-label="Event"
+        className="field !h-9 !w-auto !rounded-full !px-3 !py-1 text-sm max-md:!h-11 max-md:!w-full"
+        value={eventId ?? ""}
+        onChange={(e) => goTo({ event: e.target.value || null })}
+      >
+        <option value="">All events</option>
+        {events.map((e) => (
+          <option key={e.id} value={e.id}>
+            {e.name}
+          </option>
+        ))}
+      </select>
+    ) : null;
+  const whoSelect = (
+    <select
+      aria-label="Show"
+      className="field !h-9 !w-auto !rounded-full !px-3 !py-1 text-sm max-md:!h-11 max-md:!w-full"
+      value={filter}
+      onChange={(e) => goTo({ who: e.target.value })}
+    >
+      <option value="">Everyone</option>
+      <option value={UNASSIGNED_WHO}>Unassigned</option>
+      {usedPeople.map((p) => (
+        <option key={p.key} value={p.key}>
+          {p.label}
+        </option>
+      ))}
+    </select>
+  );
+  const activeFilters = (eventId ? 1 : 0) + (filter ? 1 : 0);
+
+  const body =
+    items.length === 0 ? (
+      <div className="flex flex-col items-center gap-4 px-4 py-12 text-center">
+        <p className="text-[15px] text-app-muted">Nothing on the run sheet yet. Add the first job and give it a start and an end.</p>
+        {emptyAdd}
+      </div>
+    ) : mode === "people" ? null : shown.length === 0 ? (
+      <div className="flex flex-col items-center gap-4 px-4 py-12 text-center">
+        <p className="text-[15px] text-app-muted">{eventName} has no jobs yet. Add one and it starts under this event.</p>
+        {emptyAdd}
+      </div>
+    ) : view === "list" ? (
+      <ListView items={shown} timeZone={timeZone} matches={matches} menuFor={menuFor} onOpen={(item) => setEditor({ item })} />
+    ) : day ? (
+      <Timeline
+        day={day}
+        items={dayItems}
+        timeZone={timeZone}
+        matches={matches}
+        menuFor={menuFor}
+        onOpen={(item) => setEditor({ item })}
+        onCreate={(startsAt) => setEditor({ item: null, startsAt })}
+      />
+    ) : null;
+
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        {mode === "schedule" ? (
-          <div role="group" aria-label="View" className="inline-flex overflow-hidden rounded-md border border-line text-sm">
-            {(["hours", "list"] as const).map((v) => (
-              <Link
-                key={v}
-                href={runSheetHref(here, { ...params, view: v })}
-                replace
-                aria-current={view === v ? "true" : undefined}
-                className={`px-3 py-1.5 ${view === v ? "bg-ink text-white" : "bg-white text-ink"}`}
-              >
-                {v === "hours" ? "By the hour" : "List"}
-              </Link>
-            ))}
-          </div>
-        ) : null}
+      <PageHeader
+        title="Run sheet"
+        description="Plan your wedding day schedule"
+        tabs={tabs}
+        actions={
+          <>
+            {/* Spec 66 §3.1: a shorter way to the Day links tab, with how many people have one. */}
+            <Link href="/run-sheet/links" className="btn">
+              <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" className="h-[18px] w-[18px]">
+                <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
+              </svg>
+              Day links{linkCount > 0 ? ` · ${linkCount}` : ""}
+            </Link>
+            {canAddPeople ? (
+              <ButtonGroup>
+                <Link href={peopleHref} className="btn">
+                  People
+                </Link>
+                <Link href={`${peopleHref}&new=1`} className="btn" aria-label="Add a person">
+                  +
+                </Link>
+              </ButtonGroup>
+            ) : null}
+            <button type="button" className="btn btn-primary max-md:hidden" onClick={addJob}>
+              + Add job
+            </button>
+          </>
+        }
+      />
 
-        {mode === "schedule" && days.length > 1 && view === "hours" ? (
-          <select
-            aria-label="Day"
-            className="field w-auto"
-            value={day ?? ""}
-            onChange={(e) => setChosenDay(e.target.value)}
-          >
-            {days.map((d) => (
-              <option key={d} value={d}>
-                {new Date(`${d}T12:00:00Z`).toLocaleDateString("en-NZ", {
-                  weekday: "short",
-                  day: "numeric",
-                  month: "short",
-                  timeZone: "UTC",
-                })}
-              </option>
-            ))}
-          </select>
-        ) : null}
-
-        {mode === "schedule" ? (
-          <select aria-label="Show" className="field w-auto" value={filter} onChange={(e) => goTo({ who: e.target.value })}>
-            <option value="">Everyone</option>
-            <option value={UNASSIGNED_WHO}>Unassigned</option>
-            {usedPeople.map((p) => (
-              <option key={p.key} value={p.key}>
-                {p.label}
-              </option>
-            ))}
-          </select>
-        ) : canAddPeople ? (
-          <Link href="/settings#people" className="text-sm underline">
-            Add or edit people
-          </Link>
-        ) : null}
-
-        <button type="button" className="btn-primary ml-auto" onClick={() => setEditor({ item: null })}>
-          Add job
-        </button>
-      </div>
-
-      {eventName ? (
-        <p className="text-sm text-muted">
-          Showing {eventName} &middot;{" "}
-          <Link href={runSheetHref(here, { ...params, event: null })} replace className="underline">
-            Show all
-          </Link>
-        </p>
+      <PhoneAction label="Add job" onClick={addJob} />
+      {mode === "people" && canAddPeople ? (
+        <Link href="/settings#people" className="inline-block text-sm underline">
+          Add or edit people
+        </Link>
       ) : null}
+
+      {mode === "schedule" && missingLinks > 0 ? (
+        <PromptBanner
+          title={`${missingLinks} ${missingLinks === 1 ? "person with a job doesn't" : "people with jobs don't"} have a day link yet`}
+          description="A day link gives each of them their own jobs, with a Start and Done button for each."
+          action={
+            <Link href="/run-sheet/links" className={promptActionClass}>
+              See day links
+            </Link>
+          }
+        />
+      ) : null}
+
       {mode === "schedule" && conflicts > 0 ? (
         <p className="text-sm text-muted">
           {pluralise(conflicts, "job")} overlap with something else the same person is doing. Both are kept.
@@ -199,11 +286,76 @@ export function RunSheetView({
       ) : null}
       {pending ? <p className="text-xs text-muted">Saving…</p> : null}
 
-      {items.length === 0 ? (
-        <p className="card p-8 text-center text-sm text-muted">
-          Nothing on the run sheet yet. Add the first job and give it a start and an end.
-        </p>
-      ) : mode === "people" ? (
+      {mode === "schedule" ? (
+        <div className="card overflow-hidden">
+          <div className="flex min-h-14 flex-col gap-2 border-b border-app-line px-4 py-2 md:flex-row md:flex-wrap md:items-center md:justify-between md:gap-x-4">
+            {/* The day chooser as a ‹ day › navigator over the same days (spec 66 §3.2); only By the hour shows one day. */}
+            <div className="flex items-center justify-center gap-1 md:justify-start">
+              {view === "hours" && days.length > 1 ? (
+                <>
+                  <button
+                    type="button"
+                    aria-label="Previous day"
+                    disabled={!prevDay}
+                    onClick={() => prevDay && setChosenDay(prevDay)}
+                    className="flex h-8 w-8 items-center justify-center rounded-full text-app-muted hover:bg-app-fill/60 disabled:opacity-40"
+                  >
+                    ‹
+                  </button>
+                  <p aria-live="polite" className="min-w-40 text-center text-base font-medium text-app-ink">
+                    {dayLabel}
+                  </p>
+                  <button
+                    type="button"
+                    aria-label="Next day"
+                    disabled={!nextDay}
+                    onClick={() => nextDay && setChosenDay(nextDay)}
+                    className="flex h-8 w-8 items-center justify-center rounded-full text-app-muted hover:bg-app-fill/60 disabled:opacity-40"
+                  >
+                    ›
+                  </button>
+                </>
+              ) : view === "hours" && dayLabel ? (
+                <p className="text-base font-medium text-app-ink">{dayLabel}</p>
+              ) : null}
+            </div>
+
+            <div className="flex items-center gap-2 max-md:justify-between">
+              {/* ?event= and ?who= (spec 56 §6.2): beside the switcher from md:, behind one Filters button on a phone (spec 68 A4). */}
+              <div className="hidden items-center gap-2 md:flex">
+                {eventSelect}
+                {whoSelect}
+              </div>
+              <div className="md:hidden">
+                <Popover
+                  label={activeFilters > 0 ? `Filters, ${activeFilters} set` : "Filters"}
+                  align="right"
+                  buttonClassName="btn"
+                  panelClassName="w-64 space-y-2"
+                  trigger={<>Filters{activeFilters > 0 ? ` · ${activeFilters}` : ""}</>}
+                >
+                  {eventSelect}
+                  {whoSelect}
+                </Popover>
+              </div>
+              <div role="group" aria-label="View" className="inline-flex gap-0.5 rounded-full bg-app-fill p-1 max-md:flex-1 max-md:[&>*]:flex-1 max-md:[&>*]:text-center">
+                {(["hours", "list"] as const).map(viewLink)}
+              </div>
+            </div>
+          </div>
+          {eventName ? (
+            <p className="border-b border-app-line px-4 py-2 text-sm text-app-muted">
+              Showing {eventName} &middot;{" "}
+              <Link href={runSheetHref(here, { ...params, event: null })} replace className="underline">
+                Show all
+              </Link>
+            </p>
+          ) : null}
+          {body}
+        </div>
+      ) : items.length === 0 ? (
+        body
+      ) : (
         <PeopleView
           items={items}
           options={options}
@@ -212,23 +364,7 @@ export function RunSheetView({
           highlight={filter}
           onOpen={(item) => setEditor({ item })}
         />
-      ) : shown.length === 0 ? (
-        <p className="card p-8 text-center text-sm text-muted">
-          {eventName} has no jobs yet. Add one and it starts under this event.
-        </p>
-      ) : view === "list" ? (
-        <ListView items={shown} timeZone={timeZone} matches={matches} menuFor={menuFor} onOpen={(item) => setEditor({ item })} />
-      ) : day ? (
-        <Timeline
-          day={day}
-          items={dayItems}
-          timeZone={timeZone}
-          matches={matches}
-          menuFor={menuFor}
-          onOpen={(item) => setEditor({ item })}
-          onCreate={(startsAt) => setEditor({ item: null, startsAt })}
-        />
-      ) : null}
+      )}
 
       <RunSheetItemEditor
         open={editor !== null}
@@ -267,10 +403,10 @@ function ListView({
   onOpen: (i: RunSheetItem) => void;
 }) {
   const shown = items.filter(matches);
-  if (shown.length === 0) return <p className="text-sm text-muted">Nothing matches that filter.</p>;
+  if (shown.length === 0) return <p className="px-4 py-6 text-sm text-app-muted">Nothing matches that filter.</p>;
   let lastDay = "";
   return (
-    <ul className="card divide-y divide-line">
+    <ul className="divide-y divide-app-line">
       {shown.map((item) => {
         const d = dayKeyOf(item.starts_at, timeZone);
         const heading = d !== lastDay;
@@ -278,7 +414,7 @@ function ListView({
         return (
           <li key={item.id}>
             {heading ? (
-              <div className="bg-paper px-4 py-1 text-xs text-muted">
+              <div className="border-b border-app-line bg-app-panel px-4 py-1.5 text-[13px] font-semibold text-app-muted">
                 {new Date(`${d}T12:00:00Z`).toLocaleDateString("en-NZ", {
                   weekday: "long",
                   day: "numeric",
@@ -287,7 +423,7 @@ function ListView({
                 })}
               </div>
             ) : null}
-            <div className="flex items-center gap-2 px-4 py-2">
+            <div className="flex items-center gap-2 px-4 py-1.5">
               <button type="button" onClick={() => onOpen(item)} className="min-w-0 flex-1 text-left">
                 <span className="text-sm tabular-nums text-muted">
                   {formatTime(item.starts_at, timeZone)} to {formatTime(item.ends_at, timeZone)}
@@ -360,22 +496,22 @@ function Timeline({
   }
 
   return (
-    <div className="card overflow-x-auto p-2">
+    <div className="overflow-x-auto p-3">
       <div className="relative ml-14 min-w-[320px]" style={{ height }} onClick={tapEmpty}>
         {hours.map((t) => (
           <div
             key={t}
-            className="pointer-events-none absolute left-0 right-0 border-t border-line"
+            className="pointer-events-none absolute left-0 right-0 border-t border-app-line"
             style={{ top: y(t) }}
           >
-            <span className="absolute -left-14 -top-2 w-12 text-right text-xs tabular-nums text-muted">
+            <span className="absolute -left-14 -top-2 w-12 text-right text-xs tabular-nums text-app-muted">
               {formatTime(new Date(t), timeZone)}
             </span>
           </div>
         ))}
 
         {now !== null && now >= range.startMs && now <= range.endMs ? (
-          <div className="pointer-events-none absolute left-0 right-0 z-10 border-t-2 border-red-500" style={{ top: y(now) }} />
+          <div className="pointer-events-none absolute left-0 right-0 z-10 border-t-2 border-app-primary" style={{ top: y(now) }} />
         ) : null}
 
         {items.map((item) => {
@@ -386,8 +522,8 @@ function Timeline({
           return (
             <div
               key={item.id}
-              className={`absolute overflow-hidden rounded border bg-white px-2 py-1 text-xs shadow-sm ${
-                item.conflict ? "border-amber-500" : "border-line"
+              className={`absolute overflow-hidden rounded-lg border border-l-[3px] border-l-app-primary bg-app-surface px-2 py-1 text-xs ${
+                item.conflict ? "border-amber-500" : "border-app-line"
               } ${dim ? "opacity-30" : ""}`}
               style={{
                 top,

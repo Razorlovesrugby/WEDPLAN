@@ -25,12 +25,12 @@ export function AccountMenu({ email, canOpenSettings }: { email: string | null; 
       <div className="absolute right-0 z-40 mt-1 w-56 max-w-[calc(100vw-2rem)] rounded-xl border border-line bg-white p-1 text-sm shadow-lg md:w-48 md:rounded-md">
         {email ? <p className="truncate px-3 py-2 text-xs text-muted md:hidden">{email}</p> : null}
         {canOpenSettings ? (
-          <Link href="/settings#account" className="block rounded-lg px-3 py-2.5 hover:bg-line/50 md:rounded md:py-1.5">
+          <Link href="/settings#account" className="flex min-h-11 items-center rounded-lg px-3 hover:bg-app-fill/60 md:min-h-0 md:rounded md:py-1.5">
             Account settings
           </Link>
         ) : null}
         <form action={signOut}>
-          <button type="submit" className="block w-full rounded-lg px-3 py-2.5 text-left hover:bg-line/50 md:rounded md:py-1.5">
+          <button type="submit" className="flex min-h-11 w-full items-center rounded-lg px-3 text-left hover:bg-app-fill/60 md:min-h-0 md:rounded md:py-1.5">
             Sign out
           </button>
         </form>

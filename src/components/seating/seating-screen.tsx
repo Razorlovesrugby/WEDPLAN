@@ -165,7 +165,7 @@ function Screen({
         {tables.length === 0 && data.fixtures.length === 0 && !skippedSetup ? <RoomSetup onSkip={() => setSkippedSetup(true)} /> : null}
 
         {error ? (
-          <p role="alert" className="flex items-start gap-2 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+          <p role="alert" className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
             <span className="flex-1">{error}</span>
             <button type="button" className="underline" onClick={() => setError(null)}>
               Dismiss
@@ -174,7 +174,7 @@ function Screen({
         ) : null}
 
         {held ? (
-          <div className="sticky top-2 z-20 flex items-center gap-2 rounded border border-ink bg-ink px-3 py-2 text-sm text-white shadow">
+          <div className="sticky top-2 z-20 flex items-center gap-2 rounded-xl bg-app-toggle-active px-4 py-2.5 text-sm text-white shadow-[var(--app-shadow-float)]">
             <span className="flex-1">
               Holding <strong>{held.label}</strong> — tap a table or chair to seat them.
             </span>
@@ -187,7 +187,7 @@ function Screen({
         <div className="grid items-start gap-4 lg:grid-cols-[20rem_minmax(0,1fr)]">
           <div className="space-y-2 lg:sticky lg:top-4">
             {view === "room" ? (
-              <div role="tablist" aria-label="Left panel" className="flex gap-1">
+              <div role="tablist" aria-label="Left panel" className="flex gap-5 border-b border-app-line">
                 {(canEdit ? (["guests", "library", "venue"] as const) : (["guests", "venue"] as const)).map((t) => (
                   <button
                     key={t}
@@ -195,7 +195,7 @@ function Screen({
                     role="tab"
                     aria-selected={leftTab === t}
                     onClick={() => setLeftTab(t)}
-                    className={`rounded px-3 py-1 text-sm ${leftTab === t ? "bg-ink text-white" : "text-muted hover:bg-line/50"}`}
+                    className={`-mb-px border-b-2 pb-2 pt-1 text-sm transition-colors duration-150 ${leftTab === t ? "border-app-primary font-medium text-app-ink" : "border-transparent text-app-muted hover:text-app-ink"}`}
                   >
                     {t === "guests" ? "Guests" : t === "library" ? "Library" : "Venue"}
                   </button>
@@ -216,7 +216,7 @@ function Screen({
           </div>
           <div className="min-w-0 space-y-3">
             <div className="flex flex-wrap items-center gap-2">
-              <div role="tablist" aria-label="View" className="flex gap-1">
+              <div role="tablist" aria-label="View" className="inline-flex gap-0.5 rounded-full border border-app-line bg-app-surface p-1">
                 {(["tables", "room"] as const).map((v) => (
                   <button
                     key={v}
@@ -224,38 +224,40 @@ function Screen({
                     role="tab"
                     aria-selected={view === v}
                     onClick={() => choose(v)}
-                    className={`rounded px-3 py-1.5 text-sm ${view === v ? "bg-ink text-white" : "text-muted hover:bg-line/50"}`}
+                    className={`rounded-full px-4 py-1 text-sm font-medium transition-colors duration-150 ${view === v ? "bg-app-toggle-active text-white" : "text-app-muted hover:text-app-ink"}`}
                   >
                     {v === "tables" ? "Tables" : "Room"}
                   </button>
                 ))}
               </div>
               <div className="flex items-center gap-1 text-sm">
-                <button type="button" className="btn py-1" disabled={!canUndo} onClick={undo} title="Undo (Ctrl or ⌘ Z)" aria-label="Undo">
-                  ↶ Undo
+                <button type="button" className="btn !h-9 !w-9 !p-0" disabled={!canUndo} onClick={undo} title="Undo (Ctrl or ⌘ Z)" aria-label="Undo">
+                  <span aria-hidden>↶</span>
                 </button>
-                <button type="button" className="btn py-1" disabled={!canRedo} onClick={redo} title="Redo (Shift Ctrl or ⌘ Z)" aria-label="Redo">
-                  Redo ↷
+                <button type="button" className="btn !h-9 !w-9 !p-0" disabled={!canRedo} onClick={redo} title="Redo (Shift Ctrl or ⌘ Z)" aria-label="Redo">
+                  <span aria-hidden>↷</span>
                 </button>
                 {undoLabel || redoLabel ? (
-                  <span className="hidden max-w-[16rem] truncate text-xs text-muted md:inline" aria-live="polite">
+                  <span className="hidden max-w-[16rem] truncate text-xs text-app-muted md:inline" aria-live="polite">
                     {undoLabel ?? `Undone: ${redoLabel}`}
                   </span>
                 ) : null}
               </div>
               <details className="relative">
-                <summary className="btn cursor-pointer list-none py-1">Show</summary>
-                <div className="absolute z-30 mt-1 w-60 space-y-1 rounded border border-line bg-white p-3 text-sm shadow-lg">
+                <summary className="btn cursor-pointer list-none !h-9">
+                  Show <span aria-hidden>▾</span>
+                </summary>
+                <div className="absolute z-30 mt-2 w-60 space-y-1 rounded-xl border border-app-line bg-app-surface p-3 text-sm shadow-[var(--app-shadow-float)]">
                   <label className="flex items-center gap-2"><input type="checkbox" checked={show.names} onChange={(e) => setShow({ ...show, names: e.target.checked })} /> Names on chairs</label>
                   <label className="flex items-center gap-2"><input type="checkbox" checked={show.numbers} onChange={(e) => setShow({ ...show, numbers: e.target.checked })} /> Seat numbers</label>
-                  <p className="pt-1 text-xs font-medium uppercase tracking-wide text-muted">Layers of the room</p>
+                  <p className="pt-1 text-xs font-medium uppercase tracking-wide text-app-muted">Layers of the room</p>
                   <LayersMenu />
-                  <p className="text-xs text-muted">A locked layer is drawn but can&rsquo;t be picked or moved. Only on this device; Lock room binds everyone.</p>
-                  <p className="text-xs text-muted">Meal colours: pick an answer under Colour by.</p>
+                  <p className="text-xs text-app-muted">A locked layer is drawn but can&rsquo;t be picked or moved. Only on this device; Lock room binds everyone.</p>
+                  <p className="text-xs text-app-muted">Meal colours: pick an answer under Colour by.</p>
                 </div>
               </details>
               {view === "room" && wide ? (
-                <button type="button" className="btn py-1" onClick={() => setFocus(true)} title="Give the plan the whole window">
+                <button type="button" className="btn !h-9" onClick={() => setFocus(true)} title="Give the plan the whole window">
                   Focus on the plan
                 </button>
               ) : null}

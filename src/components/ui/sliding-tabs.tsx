@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { activeTabHref } from "@/lib/active-tab";
 import type { SubTab } from "@/lib/nav-tabs";
 
@@ -38,7 +38,7 @@ export function ViewSwitcher({ tabs, light = false, label = "Views" }: { tabs: r
     <nav aria-label={label} className="mb-4">
       <div
         ref={row}
-        className={`relative inline-flex max-w-full gap-0.5 rounded-full p-1 ${
+        className={`relative flex w-full gap-0.5 rounded-full p-1 md:inline-flex md:w-auto md:max-w-full ${tabs.length >= 5 ? "overflow-x-auto" : ""} ${
           light ? "bg-app-fill" : "border border-app-line bg-app-surface"
         }`}
       >
@@ -58,7 +58,7 @@ export function ViewSwitcher({ tabs, light = false, label = "Views" }: { tabs: r
               key={tab.href}
               href={tab.href}
               aria-current={on ? "page" : undefined}
-              className={`relative z-10 flex h-8 items-center gap-2 whitespace-nowrap rounded-full px-4 text-sm font-medium transition-colors duration-150 ${
+              className={`relative z-10 flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2 text-sm font-medium transition-colors duration-150 md:h-8 md:flex-none md:justify-start md:gap-2 md:px-4 ${
                 on ? (light ? "text-app-ink" : "text-white") : "text-app-muted hover:text-app-ink"
               }`}
             >
@@ -91,6 +91,10 @@ export function UnderlineTabs({
   const pathname = usePathname();
   const active = activeHref ?? activeTabHref(tabs, pathname);
   const { row, box } = useActiveBox(active);
+  // On a phone the row scrolls sideways; bring the current tab into view (spec 68 A3).
+  useEffect(() => {
+    row.current?.querySelector<HTMLElement>("[aria-current='page']")?.scrollIntoView({ inline: "center", block: "nearest" });
+  }, [active, row]);
   return (
     <nav aria-label={label} className="mb-4 border-b border-app-line">
       <div ref={row} className="relative flex max-w-full gap-6 overflow-x-auto">
@@ -101,7 +105,7 @@ export function UnderlineTabs({
               key={tab.href}
               href={tab.href}
               aria-current={on ? "page" : undefined}
-              className={`whitespace-nowrap pb-3 pt-1 text-base transition-colors duration-150 ${on ? "font-medium text-app-ink" : "text-app-muted hover:text-app-ink"}`}
+              className={`whitespace-nowrap pb-3 pt-3 text-base md:pt-1 transition-colors duration-150 ${on ? "font-medium text-app-ink" : "text-app-muted hover:text-app-ink"}`}
             >
               {tab.label}
             </Link>

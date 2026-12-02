@@ -22,11 +22,11 @@ import { useDragSensors } from "@/components/ui/use-drag-sensors";
 import { RowMenu, moveItems, type RowMenuItem } from "@/components/ui/row-menu";
 
 const SMART_VIEWS = [
-  { view: "today", label: "Today" },
-  { view: "scheduled", label: "Scheduled" },
-  { view: "flagged", label: "Flagged" },
-  { view: "all", label: "All" },
-  { view: "mine", label: "Assigned to me" },
+  { view: "today", label: "Today", icon: "M12 4v2m0 12v2M4 12h2m12 0h2M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" },
+  { view: "scheduled", label: "Scheduled", icon: "M4 6h16v14H4V6Zm0 4h16M8.5 3.5v4M15.5 3.5v4" },
+  { view: "flagged", label: "Flagged", icon: "M6 4v16M6 5h11l-2 4 2 4H6" },
+  { view: "all", label: "All", icon: "M9 6.5h11M9 12h11M9 17.5h11M4 6.5h.01M4 12h.01M4 17.5h.01" },
+  { view: "mine", label: "Assigned to me", icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8c.6-3.4 3.2-5.5 7-5.5s6.4 2.1 7 5.5" },
 ] as const;
 
 /**
@@ -102,15 +102,18 @@ export function ListsSidebar({
   return (
     <nav aria-label="Lists" className="card w-full shrink-0 space-y-4 p-3 sm:w-60 sm:self-start">
       <div className="space-y-0.5">
-        {SMART_VIEWS.map(({ view, label }) => (
+        {SMART_VIEWS.map(({ view, label, icon }) => (
           <Link
             key={view}
             href={`/lists?view=${view}`}
             aria-current={activeView === view ? "page" : undefined}
-            className={`block rounded-[10px] px-3 py-2 text-sm transition-colors duration-150 ${
+            className={`flex items-center gap-3 rounded-[10px] px-3 py-2 text-sm transition-colors duration-150 ${
               activeView === view ? "bg-app-fill font-medium text-app-ink" : "text-app-ink hover:bg-app-fill/50"
             }`}
           >
+            <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" className="h-[18px] w-[18px] shrink-0 text-app-muted">
+              <path d={icon} />
+            </svg>
             {label}
           </Link>
         ))}

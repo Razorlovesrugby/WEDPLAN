@@ -108,12 +108,12 @@ export function StylesPanel() {
           + New style
         </button>
       </div>
-      <p className="text-sm text-muted">
+      <p className="text-sm text-app-muted">
         What is on each place and in the middle of a table. Tables share a style; change it once and every table using it follows. Open a table to see it drawn.
       </p>
 
       {shouldOfferKidsStyle(seatedChildren, data.styles) ? (
-        <div className="flex flex-wrap items-center gap-2 rounded border border-line bg-paper/60 px-3 py-2 text-sm" role="status">
+        <div className="flex flex-wrap items-center gap-2 rounded border border-app-line bg-app-panel/60 px-3 py-2 text-sm" role="status">
           <span className="flex-1">A child is seated. Add a Kids style (plastic cups, no charger, an activity pack)? You can change or delete it like any other.</span>
           <button type="button" className="btn py-1" disabled={pending} onClick={() => run("Added the Kids style", () => saveTableStyle(eventId, kidsStarterStyle()))}>
             Add the Kids style
@@ -121,12 +121,12 @@ export function StylesPanel() {
         </div>
       ) : null}
 
-      {data.styles.length === 0 && !draft ? <p className="text-sm text-muted">No styles yet.</p> : null}
+      {data.styles.length === 0 && !draft ? <p className="text-sm text-app-muted">No styles yet.</p> : null}
       <ul className="space-y-1.5">
         {data.styles.map((s) => (
-          <li key={s.id} className="flex flex-wrap items-center gap-2 rounded border border-line px-3 py-1.5 text-sm">
+          <li key={s.id} className="flex flex-wrap items-center gap-2 rounded border border-app-line px-3 py-1.5 text-sm">
             <strong>{s.name}</strong>
-            <span className="text-xs text-muted">{usedBy(s.id) === 0 ? "not used" : `${usedBy(s.id)} ${usedBy(s.id) === 1 ? "table" : "tables"}`}</span>
+            <span className="text-xs text-app-muted">{usedBy(s.id) === 0 ? "not used" : `${usedBy(s.id)} ${usedBy(s.id) === 1 ? "table" : "tables"}`}</span>
             <button type="button" className="ml-auto text-xs underline" onClick={() => setDraft({ id: s.id, name: s.name, place: s.place, centre: s.centre, item_rules: s.item_rules ?? [] })}>
               Edit
             </button>
@@ -156,7 +156,7 @@ export function StylesPanel() {
         <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-semibold">Which table has which style</h3>
-            <label className="flex items-center gap-2 text-xs text-muted">
+            <label className="flex items-center gap-2 text-xs text-app-muted">
               All tables
               <select
                 className="field w-auto py-1"
@@ -183,7 +183,7 @@ export function StylesPanel() {
               <li key={t.id} className="flex items-center justify-between gap-2 text-sm">
                 <span className="truncate">
                   {t.label}
-                  {t.style_changes ? <span className="ml-1 text-xs text-muted">(changed)</span> : null}
+                  {t.style_changes ? <span className="ml-1 text-xs text-app-muted">(changed)</span> : null}
                 </span>
                 <select
                   className="field w-40 py-1"
@@ -215,12 +215,12 @@ export function StylesPanel() {
           ) : null}
         </div>
         {lines.length === 0 ? (
-          <p className="text-sm text-muted">Give a table a style, or place some décor in the room, and the counts appear here.</p>
+          <p className="text-sm text-app-muted">Give a table a style, or place some décor in the room, and the counts appear here.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-xs text-muted">
+                <tr className="text-left text-xs text-app-muted">
                   <th className="py-1 pr-2 font-normal">Item</th>
                   <th className="px-2 text-right font-normal" title="Every chair gets one">By chairs</th>
                   <th className="px-2 text-right font-normal" title="Seated guests, plus reserved seats">By guests</th>
@@ -229,20 +229,20 @@ export function StylesPanel() {
               </thead>
               <tbody>
                 {lines.map((l) => (
-                  <tr key={l.key} className="border-t border-line align-top">
+                  <tr key={l.key} className="border-t border-app-line align-top">
                     <td className="py-1.5 pr-2">
                       {l.label}
-                      {l.notes.length > 0 ? <span className="block text-xs text-muted">{l.notes.join(" · ")}</span> : null}
+                      {l.notes.length > 0 ? <span className="block text-xs text-app-muted">{l.notes.join(" · ")}</span> : null}
                       {l.status === "changed" ? <span className="block text-xs text-amber-800">Seating changed since you set this</span> : null}
                       <details className="mt-0.5 text-xs">
-                        <summary className="cursor-pointer text-muted">
+                        <summary className="cursor-pointer text-app-muted">
                           {l.vendorId || l.budgetItemId
                             ? `${l.vendorId ? (data.vendors.find((v) => v.id === l.vendorId)?.name ?? "A supplier") : ""}${l.vendorId && l.budgetItemId ? " · " : ""}${l.budgetItemId ? `follows “${data.budgetLines.find((b) => b.id === l.budgetItemId)?.label ?? "a budget line"}”` : ""}`
                             : "Supplier and budget line"}
                         </summary>
                         <div className="mt-1 grid gap-1.5">
                           <label className="flex items-center gap-1.5">
-                            <span className="w-16 text-muted">Supplier</span>
+                            <span className="w-16 text-app-muted">Supplier</span>
                             <select className="field py-0.5" value={l.vendorId ?? ""} disabled={pending} onChange={(e) => run(null, () => setItemLinks(eventId, l.key, { vendorId: e.target.value || null }, layoutId))}>
                               <option value="">None</option>
                               {data.vendors.map((v) => (
@@ -253,7 +253,7 @@ export function StylesPanel() {
                             </select>
                           </label>
                           <label className="flex items-center gap-1.5">
-                            <span className="w-16 text-muted">Budget line</span>
+                            <span className="w-16 text-app-muted">Budget line</span>
                             <select className="field py-0.5" value={l.budgetItemId ?? ""} disabled={pending} onChange={(e) => run(null, () => setItemLinks(eventId, l.key, { budgetItemId: e.target.value || null }, layoutId))}>
                               <option value="">Not linked</option>
                               {data.budgetLines.map((b) => (
@@ -263,7 +263,7 @@ export function StylesPanel() {
                               ))}
                             </select>
                           </label>
-                          <p className="text-muted">The line&rsquo;s quantity follows the final number. Only lines costed by a manual quantity are listed.</p>
+                          <p className="text-app-muted">The line&rsquo;s quantity follows the final number. Only lines costed by a manual quantity are listed.</p>
                         </div>
                       </details>
                     </td>
@@ -343,7 +343,7 @@ function StyleEditor({
 
   return (
     <form
-      className="space-y-4 rounded border border-line bg-paper/40 p-3"
+      className="space-y-4 rounded border border-app-line bg-app-panel/40 p-3"
       onSubmit={(e) => {
         e.preventDefault();
         onSave();
@@ -351,13 +351,13 @@ function StyleEditor({
     >
       {forTable ? null : (
         <label className="block text-sm">
-          <span className="mb-1 block text-xs text-muted">Name</span>
+          <span className="mb-1 block text-xs text-app-muted">Name</span>
           <input className="field" required maxLength={STYLE_LIMITS.name} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="Garden round" autoFocus />
         </label>
       )}
 
       <fieldset className="space-y-1.5">
-        <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">Each place</legend>
+        <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-app-muted">Each place</legend>
         {PLACE_ITEMS.map((k) => {
           const s = draft.place[k];
           return (
@@ -367,7 +367,7 @@ function StyleEditor({
                 {PLACE_LABEL[k]}
               </label>
               {s?.on && PER_PLACE_COUNT[k] ? (
-                <label className="flex items-center gap-1 text-xs text-muted">
+                <label className="flex items-center gap-1 text-xs text-app-muted">
                   <input type="number" min={0} max={STYLE_LIMITS.count} className="field w-16 py-0.5" value={s.count ?? ""} onChange={(e) => setPlace(k, { ...s, count: e.target.value === "" ? undefined : Number(e.target.value) })} />
                   {PER_PLACE_COUNT[k]}
                 </label>
@@ -381,7 +381,7 @@ function StyleEditor({
       </fieldset>
 
       <fieldset className="space-y-1.5">
-        <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">Centre of the table</legend>
+        <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-app-muted">Centre of the table</legend>
         {CENTRE_ITEMS.map((k) => {
           const s = draft.centre[k];
           return (
@@ -391,13 +391,13 @@ function StyleEditor({
                 {CENTRE_LABEL[k]}
               </label>
               {s?.on && k === "candles" ? (
-                <label className="flex items-center gap-1 text-xs text-muted">
+                <label className="flex items-center gap-1 text-xs text-app-muted">
                   <input type="number" min={0} max={STYLE_LIMITS.count} className="field w-16 py-0.5" value={s.count ?? ""} onChange={(e) => setCentre(k, { ...s, count: e.target.value === "" ? undefined : Number(e.target.value) })} />
                   per table
                 </label>
               ) : null}
               {s?.on && k === "arrangement" ? (
-                <label className="flex items-center gap-1 text-xs text-muted">
+                <label className="flex items-center gap-1 text-xs text-app-muted">
                   <input type="checkbox" checked={s.tall === true} onChange={(e) => setCentre(k, { ...s, tall: e.target.checked })} />
                   tall
                 </label>
@@ -427,9 +427,9 @@ function StyleEditor({
       </fieldset>
 
       {forTable ? null : (
-        <fieldset className="space-y-2 rounded border border-line p-2">
+        <fieldset className="space-y-2 rounded border border-app-line p-2">
           <legend className="px-1 text-sm font-medium">Items placed by rule</legend>
-          <p className="text-xs text-muted">
+          <p className="text-xs text-app-muted">
             For example “a platter every 3 seats” or “flowers at each end”. They follow each table&apos;s size and chair count; a table can have its own rules instead (its Décor tab).
           </p>
           <ItemRulesEditor rules={draft.item_rules ?? []} onChange={(item_rules) => setDraft({ ...draft, item_rules })} choices={choices} />
@@ -468,14 +468,14 @@ export function TableStyleSection({ table }: { table: SeatingTable }) {
   );
   if (table.shape === "rows") return null;
   return (
-    <details className="mt-4 rounded border border-line p-3" open={style !== null}>
+    <details className="mt-4 rounded border border-app-line p-3" open={style !== null}>
       <summary className="cursor-pointer text-sm font-semibold">Table style{style ? `: ${style.name}` : ""}</summary>
       <div className="mt-3 space-y-3">
         {data.styles.length === 0 ? (
-          <p className="text-sm text-muted">Make a style first, under Table styles on the seating page.</p>
+          <p className="text-sm text-app-muted">Make a style first, under Table styles on the seating page.</p>
         ) : (
           <label className="flex items-center gap-2 text-sm">
-            <span className="text-xs text-muted">Style</span>
+            <span className="text-xs text-app-muted">Style</span>
             <select
               className="field w-auto py-1"
               value={style?.id ?? ""}

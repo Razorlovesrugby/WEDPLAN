@@ -21,7 +21,7 @@ export function EmptyState({
     <div className="flex flex-col items-center justify-center gap-1 px-4 py-12 text-center">
       <p className="text-base text-app-muted">{title}</p>
       {detail ? <p className="text-sm text-app-faint">{detail}</p> : null}
-      {action ? <div className="mt-4">{action}</div> : null}
+      {action ? <div className="mt-4 max-md:w-full max-md:[&>*]:w-full">{action}</div> : null}
     </div>
   );
 }

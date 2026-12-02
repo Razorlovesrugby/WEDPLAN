@@ -46,20 +46,20 @@ export function SettingsPanel({ defaultOpen = false }: { defaultOpen?: boolean }
     <details open={defaultOpen} className="card p-3 text-sm">
       <summary className="cursor-pointer font-medium">Plan settings</summary>
       <fieldset className="mt-3 space-y-1.5">
-        <legend className="mb-1 text-xs font-medium uppercase tracking-wide text-muted">Moving around the plan, on this device</legend>
+        <legend className="mb-1 text-xs font-medium uppercase tracking-wide text-app-muted">Moving around the plan, on this device</legend>
         <label className="flex items-start gap-2">
           <input type="radio" name="nav-mode" className="mt-1" checked={navMode === "trackpad"} onChange={() => setNavMode("trackpad")} />
           <span>
-            <strong>Trackpad</strong> <span className="text-muted">(the usual): two-finger scroll or the wheel pans; pinch or ⌘/Ctrl + scroll zooms.</span>
+            <strong>Trackpad</strong> <span className="text-app-muted">(the usual): two-finger scroll or the wheel pans; pinch or ⌘/Ctrl + scroll zooms.</span>
           </span>
         </label>
         <label className="flex items-start gap-2">
           <input type="radio" name="nav-mode" className="mt-1" checked={navMode === "mouse"} onChange={() => setNavMode("mouse")} />
           <span>
-            <strong>Mouse</strong> <span className="text-muted">: the wheel zooms about the pointer; Shift + wheel pans sideways, ⌘/Ctrl + wheel up and down.</span>
+            <strong>Mouse</strong> <span className="text-app-muted">: the wheel zooms about the pointer; Shift + wheel pans sideways, ⌘/Ctrl + wheel up and down.</span>
           </span>
         </label>
-        <p className="text-xs text-muted">Never guessed from your device: it stays as you set it. Right-click the plan, or use the zoom box, to switch quickly.</p>
+        <p className="text-xs text-app-muted">Never guessed from your device: it stays as you set it. Right-click the plan, or use the zoom box, to switch quickly.</p>
       </fieldset>
       <form
         className="mt-3 space-y-4"
@@ -78,14 +78,14 @@ export function SettingsPanel({ defaultOpen = false }: { defaultOpen?: boolean }
         }}
       >
         <fieldset className="grid gap-3 sm:grid-cols-2">
-          <legend className="mb-1 text-xs font-medium uppercase tracking-wide text-muted">Walkways between tables</legend>
+          <legend className="mb-1 text-xs font-medium uppercase tracking-wide text-app-muted">Walkways between tables</legend>
           <Field label="Comfortable from (cm)" value={draft.comfortable ?? ""} placeholder={String(DEFAULT_SETTINGS.walkway.comfortable)} onChange={(v) => set("comfortable", v)} />
           <Field label="Tight from (cm)" value={draft.tight ?? ""} placeholder={String(DEFAULT_SETTINGS.walkway.tight)} onChange={(v) => set("tight", v)} />
-          <p className="text-xs text-muted sm:col-span-2">Anything narrower than “tight” is too tight. The Measure tool and the space-around-tables rings use these.</p>
+          <p className="text-xs text-app-muted sm:col-span-2">Anything narrower than “tight” is too tight. The Measure tool and the space-around-tables rings use these.</p>
         </fieldset>
 
         <fieldset className="grid gap-3 sm:grid-cols-2">
-          <legend className="mb-1 text-xs font-medium uppercase tracking-wide text-muted">Shared dishes</legend>
+          <legend className="mb-1 text-xs font-medium uppercase tracking-wide text-app-muted">Shared dishes</legend>
           <Field label="Long or banquet table narrower than (cm)" value={draft.longWidth ?? ""} placeholder={String(DEFAULT_SETTINGS.tightForShared.longWidthCm)} onChange={(v) => set("longWidth", v)} />
           <Field label="Round table under (cm across)" value={draft.roundAcross ?? ""} placeholder={String(DEFAULT_SETTINGS.tightForShared.roundCm)} onChange={(v) => set("roundAcross", v)} />
           <Field label="Tall centrepiece over (cm)" value={draft.tall ?? ""} placeholder={String(DEFAULT_SETTINGS.tallCm)} onChange={(v) => set("tall", v)} />
@@ -93,11 +93,11 @@ export function SettingsPanel({ defaultOpen = false }: { defaultOpen?: boolean }
         </fieldset>
 
         <details>
-          <summary className="cursor-pointer text-xs font-medium uppercase tracking-wide text-muted">Default sizes of library items</summary>
+          <summary className="cursor-pointer text-xs font-medium uppercase tracking-wide text-app-muted">Default sizes of library items</summary>
           <div className="mt-2 grid grid-cols-[1fr,5rem,5rem] items-center gap-x-2 gap-y-1">
-            <span className="text-xs text-muted">Item</span>
-            <span className="text-xs text-muted">Width (cm)</span>
-            <span className="text-xs text-muted">Depth (cm)</span>
+            <span className="text-xs text-app-muted">Item</span>
+            <span className="text-xs text-app-muted">Width (cm)</span>
+            <span className="text-xs text-app-muted">Depth (cm)</span>
             {FIXTURE_KINDS.map(({ kind, label }) => (
               <div key={kind} className="contents">
                 <span>{label}</span>
@@ -106,7 +106,7 @@ export function SettingsPanel({ defaultOpen = false }: { defaultOpen?: boolean }
               </div>
             ))}
           </div>
-          <p className="mt-1 text-xs text-muted">Set both sides to change one; an item placed already keeps its size.</p>
+          <p className="mt-1 text-xs text-app-muted">Set both sides to change one; an item placed already keeps its size.</p>
         </details>
 
         <div className="flex items-center gap-2">
@@ -124,7 +124,7 @@ export function SettingsPanel({ defaultOpen = false }: { defaultOpen?: boolean }
           >
             Back to the defaults
           </button>
-          {saved ? <span className="text-muted" role="status">Saved</span> : null}
+          {saved ? <span className="text-app-muted" role="status">Saved</span> : null}
         </div>
       </form>
     </details>
@@ -134,7 +134,7 @@ export function SettingsPanel({ defaultOpen = false }: { defaultOpen?: boolean }
 function Field({ label, value, placeholder, onChange }: { label: string; value: string; placeholder: string; onChange: (v: string) => void }) {
   return (
     <label>
-      <span className="mb-1 block text-xs text-muted">{label}</span>
+      <span className="mb-1 block text-xs text-app-muted">{label}</span>
       <input className="field w-full" inputMode="numeric" value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
     </label>
   );

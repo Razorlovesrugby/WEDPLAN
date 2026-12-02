@@ -23,11 +23,11 @@ export function DayActivityPanel({ activity, defaultOpen = false }: { activity: 
           : `Walk-in seated at ${a.table ?? "a table"}${a.note ? `: ${a.note}` : ""}`;
   return (
     <details open={defaultOpen} className="card p-3 text-sm">
-      <summary className="cursor-pointer font-medium">On the day <span className="font-normal text-muted">({activity.length})</span></summary>
-      <ul className="mt-2 divide-y divide-line">
+      <summary className="cursor-pointer font-medium">On the day <span className="font-normal text-app-muted">({activity.length})</span></summary>
+      <ul className="mt-2 divide-y divide-app-line">
         {activity.map((a) => (
           <li key={a.id} className="py-1.5">
-            <span className="text-muted">{time(a.at)}</span> {text(a)} <span className="text-xs text-muted">· {a.by}</span>
+            <span className="text-app-muted">{time(a.at)}</span> {text(a)} <span className="text-xs text-app-muted">· {a.by}</span>
           </li>
         ))}
       </ul>

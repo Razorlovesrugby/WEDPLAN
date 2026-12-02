@@ -31,7 +31,7 @@ export function LayersMenu() {
               aria-pressed={locks[l.id]}
               aria-label={`${locks[l.id] ? "Unlock" : "Lock"} ${l.label}`}
               title={locks[l.id] ? `${l.label} is locked: drawn, but can't be picked or moved` : `Lock ${l.label}`}
-              className={`rounded px-1.5 text-xs ${locks[l.id] ? "bg-ink text-white" : "text-muted hover:bg-line/50"}`}
+              className={`rounded px-1.5 text-xs ${locks[l.id] ? "bg-app-toggle-active text-white" : "text-app-muted hover:bg-app-fill/60"}`}
               onClick={() => setLocks({ ...locks, [l.id]: !locks[l.id] })}
             >
               {locks[l.id] ? "Locked" : "Lock"}

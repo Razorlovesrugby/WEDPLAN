@@ -38,15 +38,15 @@ export function SummaryBar() {
           <strong className="tabular-nums">{summary.seated}</strong> of{" "}
           <span className="tabular-nums">{summary.attending}</span> seated
         </span>
-        <span className="text-muted">{pluralise(summary.unseated, "still to seat", "still to seat")}</span>
-        <span className="text-muted">{pluralise(summary.emptyChairs, "empty chair")}</span>
+        <span className="text-app-muted">{pluralise(summary.unseated, "still to seat", "still to seat")}</span>
+        <span className="text-app-muted">{pluralise(summary.emptyChairs, "empty chair")}</span>
         {summary.overCapacityTables > 0 ? (
           <span className="text-red-700">{pluralise(summary.overCapacityTables, "table")} over</span>
         ) : null}
         <button
           type="button"
           className={`ml-auto rounded px-2 py-1 text-sm ${
-            problems.length > 0 ? "bg-amber-50 text-amber-900 hover:bg-amber-100" : "text-muted hover:bg-line/40"
+            problems.length > 0 ? "bg-amber-50 text-amber-900 hover:bg-amber-100" : "text-app-muted hover:bg-line/40"
           }`}
           aria-expanded={showWarnings}
           onClick={() => setShowWarnings((s) => !s)}
@@ -57,15 +57,15 @@ export function SummaryBar() {
       </div>
 
       {showWarnings && warnings.length > 0 ? (
-        <ul className="max-h-60 space-y-1 overflow-y-auto border-t border-line pt-2 text-sm">
+        <ul className="max-h-60 space-y-1 overflow-y-auto border-t border-app-line pt-2 text-sm">
           {[...problems, ...info].map((w, i) => (
             <li key={i} className="flex items-start gap-2">
-              <span aria-hidden className={w.severity === "warning" ? "text-amber-700" : "text-muted"}>
+              <span aria-hidden className={w.severity === "warning" ? "text-amber-700" : "text-app-muted"}>
                 {w.severity === "warning" ? "⚠" : "ℹ"}
               </span>
               <span className="flex-1">{w.message}</span>
               {w.tableIds[0] ? (
-                <button type="button" className="text-xs text-muted underline" onClick={() => openTable(w.tableIds[0]!)}>
+                <button type="button" className="text-xs text-app-muted underline" onClick={() => openTable(w.tableIds[0]!)}>
                   Show
                 </button>
               ) : null}
@@ -74,16 +74,16 @@ export function SummaryBar() {
         </ul>
       ) : null}
       {showWarnings ? (
-        <p className="text-xs text-muted">
+        <p className="text-xs text-app-muted">
           Warnings never stop you — some rules you&rsquo;ll break on purpose. They&rsquo;re here so you don&rsquo;t have to
           remember them.
         </p>
       ) : null}
 
-      {hereCount > 0 ? <p className="text-sm text-muted" aria-live="polite">{hereCount} of {seatedGuests.length} here</p> : null}
+      {hereCount > 0 ? <p className="text-sm text-app-muted" aria-live="polite">{hereCount} of {seatedGuests.length} here</p> : null}
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <label className="flex items-center gap-2">
-          <span className="text-xs text-muted">Colour by</span>
+          <span className="text-xs text-app-muted">Colour by</span>
           <select
             className="field w-auto py-1"
             value={serialiseColourBy(colourBy)}
@@ -112,7 +112,7 @@ export function SummaryBar() {
           </select>
         </label>
         {legend.length > 0 ? (
-          <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
+          <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-app-muted">
             {legend.map((e) => (
               <li key={e.label} className="flex items-center gap-1">
                 <span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: e.colour }} />
@@ -122,7 +122,7 @@ export function SummaryBar() {
             ))}
           </ul>
         ) : data.colour.questions.length === 0 ? (
-          <span className="text-xs text-muted">
+          <span className="text-xs text-app-muted">
             Ask a single-choice question on the RSVP (a meal choice, say) to colour by its answers.
           </span>
         ) : null}

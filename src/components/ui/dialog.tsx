@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { useSheetSwipe } from "./use-sheet-swipe";
 
 /**
  * A dialog for a small, quick edit (spec 62 §5.12); a big edit stays in the
@@ -32,6 +33,7 @@ export function Dialog({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const swipe = useSheetSwipe(ref, onClose);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -51,14 +53,17 @@ export function Dialog({
       onClick={(event) => {
         if (event.target === ref.current) onClose();
       }}
-      className="app-dialog m-auto w-full max-w-full rounded-t-2xl border-0 bg-app-surface p-0 text-app-ink shadow-[var(--app-shadow-float)] backdrop:bg-black/40 max-md:mb-0 max-md:max-h-[90dvh] md:rounded-2xl"
+      className="app-dialog m-auto w-full max-w-full overflow-y-auto rounded-t-2xl border-0 bg-app-surface p-0 text-app-ink shadow-[var(--app-shadow-float)] backdrop:bg-black/40 max-md:mb-0 max-md:max-h-[90dvh] max-md:!max-w-none md:rounded-2xl"
       style={{ maxWidth: `min(${width}px, 100%)` }}
     >
       {open ? (
         <>
-          <div className="flex items-start justify-between gap-4 px-6 pt-6">
+          {/* On a phone the dialog is a bottom sheet: a grabber, and a swipe down on this header closes it (spec 68 A3). */}
+          <div {...swipe} className="touch-none md:contents">
+            <div aria-hidden className="mx-auto mt-2 h-1.5 w-10 rounded-full bg-app-faint/40 md:hidden" />
+          <div className="flex items-start justify-between gap-4 px-6 pt-4 md:pt-6">
             <div className="min-w-0">
-              <h2 id="app-dialog-title" className="text-xl font-semibold">
+              <h2 id="app-dialog-title" className="text-[17px] font-semibold md:text-xl">
                 {title}
               </h2>
               {subtitle ? <p className="mt-0.5 text-sm text-app-muted">{subtitle}</p> : null}
@@ -74,8 +79,13 @@ export function Dialog({
               </svg>
             </button>
           </div>
+          </div>
           <div className="px-6 py-6">{children}</div>
-          {footer ? <div className="flex items-center justify-between gap-3 border-t border-app-line px-6 py-4">{footer}</div> : null}
+          {footer ? (
+            <div className="flex items-center justify-between gap-3 border-t border-app-line px-6 py-4 max-md:sticky max-md:bottom-0 max-md:bg-app-surface max-md:pb-[calc(1rem+env(safe-area-inset-bottom,0px))] max-md:[&>*]:flex-1">
+              {footer}
+            </div>
+          ) : null}
         </>
       ) : null}
     </dialog>

@@ -1,6 +1,6 @@
 # Feature spec: The Folia look — Guest list
 
-**Status: all questions answered (2026-11-30), not built.** No migration. No server action or query changes.
+**Status: built, not yet tried on live data.** No migration. No server action or query changes.
 
 **Visual and layout only, plus shorter ways in.** The look and the layout change. No feature,
 data, server action, query or route is added, removed or changed. Every button, menu, filter,
@@ -199,3 +199,9 @@ the search field, the Filters button, and the ⋯ holding exports and import.
 
 No open questions. Folia's couple banner, Wedding Party switch, Sort control and pager are
 features WEDPLAN doesn't have, so they are not part of this visual change.
+
+## Build status
+
+Built on branch `claude/magical-franklin-bjmxvi` (session 67). Verified: typecheck, unit tests, `npm run build`, the public-page sweep (no differences), and headless Chromium on scratch pages with stub data. Not verified: a signed-in planner page on live data, a real phone, Safari.
+
+Built: header, gear panel (`?panel=settings`), summary capsules, toolbar (Filters, Search, Columns, Export), table restyle, floating bulk bar, empty states. Differs from the spec: tags keep their own colour (purple only as a fallback); the search placeholder stays "Name, email, household" because search doesn't cover phone or address; the reply cell keeps the shaped marks with the word and a chevron beside them. Not built: the name-over-email guest cell.
