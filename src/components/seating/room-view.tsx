@@ -1486,8 +1486,8 @@ export function RoomView({ focus = false, onLeaveFocus }: { focus?: boolean; onL
 
   const unplacedChips =
     unplaced.length > 0 ? (
-      <div className={focus ? "flex shrink-0 flex-wrap items-center gap-2 border-b border-line bg-white px-2 py-1 text-sm" : "card flex flex-wrap items-center gap-2 p-2 text-sm"}>
-        <span className="text-xs text-muted">Not in the room yet:</span>
+      <div className={focus ? "flex shrink-0 flex-wrap items-center gap-2 border-b border-app-line bg-app-surface px-2 py-1 text-sm" : "card flex flex-wrap items-center gap-2 p-2 text-sm"}>
+        <span className="text-xs text-app-muted">Not in the room yet:</span>
         {unplaced.map((t) => (
           <button
             key={t.id}
@@ -1816,13 +1816,13 @@ export function RoomView({ focus = false, onLeaveFocus }: { focus?: boolean; onL
           multi={multi}
         />
         {panelsHidden ? null : (
-          <p className="max-w-full rounded bg-white/90 px-2 py-0.5 text-center text-xs text-muted shadow-sm" role="status" aria-live="polite">
+          <p className="max-w-full rounded bg-app-surface/90 px-2 py-0.5 text-center text-xs text-app-muted shadow-sm" role="status" aria-live="polite">
             {hint}
           </p>
         )}
         {tool.kind === "place" && !panelsHidden ? (
           // How far apart a Shift+drag line stamps: the item's width and 20 cm by default, typed here to change it.
-          <label className="pointer-events-auto flex items-center gap-1.5 rounded bg-white/90 px-2 py-0.5 text-xs text-muted shadow-sm">
+          <label className="pointer-events-auto flex items-center gap-1.5 rounded bg-app-surface/90 px-2 py-0.5 text-xs text-app-muted shadow-sm">
             Shift+drag stamps every
             <input
               type="number"
@@ -1841,7 +1841,7 @@ export function RoomView({ focus = false, onLeaveFocus }: { focus?: boolean; onL
         ) : null}
         {tool.kind === "place" && !panelsHidden && touchy && editable ? (
           // A finger has no Shift: with Line on, a drag stamps along it (spec 60 B.2).
-          <button type="button" aria-pressed={lineSwitch} className={`pointer-events-auto rounded border px-2.5 py-1 text-xs shadow-sm ${lineSwitch ? "border-ink bg-ink text-white" : "border-line bg-white/90"}`} onClick={() => setLineSwitch((on) => !on)}>
+          <button type="button" aria-pressed={lineSwitch} className={`pointer-events-auto rounded border px-2.5 py-1 text-xs shadow-sm ${lineSwitch ? "border-ink bg-ink text-white" : "border-app-line bg-app-surface/90"}`} onClick={() => setLineSwitch((on) => !on)}>
             Line: {lineSwitch ? "on, drag to stamp along it" : "off"}
           </button>
         ) : null}
@@ -1853,7 +1853,7 @@ export function RoomView({ focus = false, onLeaveFocus }: { focus?: boolean; onL
     return (
       <div className="flex h-full min-h-0 w-full">
         <div className="flex min-w-0 flex-1 flex-col">
-          {panelsHidden ? null : <div className="shrink-0 border-b border-line bg-white px-2 py-1">{strip}</div>}
+          {panelsHidden ? null : <div className="shrink-0 border-b border-app-line bg-app-surface px-2 py-1">{strip}</div>}
           {panelsHidden ? null : unplacedChips}
           {/* Filled absolutely: a percentage height doesn't resolve inside a flex item, and the plan must fit the window exactly. */}
           <div className="relative min-h-0 flex-1 overflow-hidden">
@@ -1861,7 +1861,7 @@ export function RoomView({ focus = false, onLeaveFocus }: { focus?: boolean; onL
           </div>
         </div>
         {hasInspector && !panelsHidden ? (
-          <aside aria-label="Inspector" className="w-80 shrink-0 space-y-2 overflow-y-auto border-l border-line bg-paper p-2">
+          <aside aria-label="Inspector" className="w-80 shrink-0 space-y-2 overflow-y-auto border-l border-app-line bg-app-panel p-2">
             {inspector}
           </aside>
         ) : null}
@@ -1893,7 +1893,7 @@ function LockRow({ allLocked, anyFixture, editable, onLock, onFront, onBack }: {
     <div className="card flex flex-wrap items-center gap-2 p-2 text-sm">
       <label className="flex items-center gap-1.5">
         <input type="checkbox" checked={allLocked} disabled={!editable} onChange={(e) => onLock(e.target.checked)} />
-        Lock item <span className="text-xs text-muted">holds it still, for everyone</span>
+        Lock item <span className="text-xs text-app-muted">holds it still, for everyone</span>
       </label>
       {anyFixture ? (
         <span className="flex gap-1">
@@ -1987,37 +1987,37 @@ function CanvasLegend() {
   // One small chip until asked for (spec 59 A.2): the key is rarely the thing being looked at.
   return (
     <div className="absolute right-2 top-2 z-10 flex flex-col items-end gap-1">
-      <button type="button" aria-expanded={open} className="rounded border border-line bg-white/90 px-2 py-0.5 text-[0.7rem] shadow-sm hover:bg-white" onClick={() => setOpen((o) => !o)}>
+      <button type="button" aria-expanded={open} className="rounded border border-app-line bg-app-surface/90 px-2 py-0.5 text-[0.7rem] shadow-sm hover:bg-app-surface" onClick={() => setOpen((o) => !o)}>
         Key {open ? "▴" : "▾"}
       </button>
       {open ? (
-        <div className="pointer-events-none max-w-[14rem] space-y-0.5 rounded border border-line bg-white/90 px-2 py-1.5 text-[0.7rem] leading-snug shadow-sm" aria-label="Legend">
+        <div className="pointer-events-none max-w-[14rem] space-y-0.5 rounded border border-app-line bg-app-surface/90 px-2 py-1.5 text-[0.7rem] leading-snug shadow-sm" aria-label="Legend">
           {rows.map((r) => (
             <div key={r.label} className="flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: r.colour }} />
               <span className="truncate">{r.label}</span>
-              <span className="ml-auto text-muted">{r.count}</span>
+              <span className="ml-auto text-app-muted">{r.count}</span>
             </div>
           ))}
           {declined > 0 ? (
             <div className="flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 shrink-0 rounded-full border-2 border-dashed border-orange-600" />
               <span>Declined, in a seat</span>
-              <span className="ml-auto text-muted">{declined}</span>
+              <span className="ml-auto text-app-muted">{declined}</span>
             </div>
           ) : null}
           {allergy > 0 ? (
             <div className="flex items-center gap-1.5">
               <span className="h-2 w-2 shrink-0 rounded-full bg-[#c81e1e]" />
               <span>Allergy</span>
-              <span className="ml-auto text-muted">{allergy}</span>
+              <span className="ml-auto text-app-muted">{allergy}</span>
             </div>
           ) : null}
           {preference > 0 ? (
             <div className="flex items-center gap-1.5">
               <span className="h-2 w-2 shrink-0 rounded-full bg-[#d97706]" />
               <span>Dietary preference</span>
-              <span className="ml-auto text-muted">{preference}</span>
+              <span className="ml-auto text-app-muted">{preference}</span>
             </div>
           ) : null}
         </div>
@@ -2085,7 +2085,7 @@ function TableShapeBase({
   const byChair = new Map(
     assignments.filter((a) => a.tableId === table.id && a.seatIndex !== null).map((a) => [a.seatIndex!, a.guestId]),
   );
-  const stroke = selected ? "#1a1a1a" : hovered ? "#b0532b" : warn ? "#b45309" : isOver ? "#7c5c3e" : "#8a8580";
+  const stroke = selected ? "#1a1a1a" : hovered ? "#b0532b" : warn ? "#b45309" : isOver ? "#7c5c3e" : "#A1A1AA";
   // Big enough to read zoomed out, never wider than the table it names.
   const fs = Math.min(fontSize, Math.max(length, width) / (0.62 * Math.max(4, table.label.length)));
 
@@ -2121,7 +2121,7 @@ function TableShapeBase({
       {table.shape === "rows" ? (
         <g>
           {rowBlocks(table).map((b, i) => (
-            <rect key={i} x={b.x} y={b.y} width={b.w} height={b.h} fill={isOver ? "#efe6da" : "#f3efe8"} stroke={stroke} strokeWidth={selected ? 5 : 3} />
+            <rect key={i} x={b.x} y={b.y} width={b.w} height={b.h} fill={isOver ? "#ECECF0" : "#FFFFFF"} stroke={stroke} strokeWidth={selected ? 5 : 3} />
           ))}
           {/* An invisible box over the whole block, so it is one thing to pick up. */}
           <rect x={-length / 2} y={-width / 2} width={length} height={width} fill="transparent" />
@@ -2130,7 +2130,8 @@ function TableShapeBase({
       {seats.map((p, i) => {
         const gid = byChair.get(i);
         const g = gid ? guestById.get(gid) : undefined;
-        const c = g ? guestColour(g, colourBy, data.colour)?.colour ?? "#6b6560" : "#ffffff";
+        // Spec 65 §3.7: a seated chair is dark green unless Colour by gives it a colour; an empty one is a white circle with a +.
+        const c = g ? guestColour(g, colourBy, data.colour)?.colour ?? "#1F6B4F" : "#ffffff";
         const marks = g ? chairMarks(g) : null;
         const reach = Math.hypot(p.x, p.y) || 1;
         return (
@@ -2140,10 +2141,23 @@ function TableShapeBase({
               cy={p.y}
               r={20}
               fill={c}
-              stroke={marks?.declined ? "#c2410c" : "#8a8580"}
+              stroke={marks?.declined ? "#c2410c" : g ? "#8a8580" : "#D4D4D8"}
               strokeWidth={marks?.declined ? 3 : 2}
               strokeDasharray={marks?.declined ? "6 4" : undefined}
             />
+            {!g && detail !== "dot" ? (
+              <text
+                transform={`translate(${p.x} ${p.y}) rotate(${-table.rotation_deg})`}
+                textAnchor="middle"
+                dominantBaseline="central"
+                fontSize={16}
+                fill="#A1A1AA"
+                style={{ pointerEvents: "none" }}
+                aria-hidden
+              >
+                +
+              </text>
+            ) : null}
             {g && detail !== "dot" ? (
               <g transform={`translate(${p.x} ${p.y}) rotate(${-table.rotation_deg})`} style={{ pointerEvents: "none" }}>
                 <text textAnchor="middle" dominantBaseline="central" fontSize={15} fontWeight={600} fill={readableText(c)}>
@@ -2173,19 +2187,19 @@ function TableShapeBase({
       {table.shape === "rows" ? null : table.shape === "banquet" ? (
         <g>
           {banquetPieces(table.segments, table.capacity).map((poly, i) => (
-            <polygon key={i} points={poly.map((p) => `${p.x},${p.y}`).join(" ")} fill={isOver ? "#efe6da" : "#f3efe8"} stroke={stroke} strokeWidth={selected ? 5 : 3} />
+            <polygon key={i} points={poly.map((p) => `${p.x},${p.y}`).join(" ")} fill={isOver ? "#ECECF0" : "#FFFFFF"} stroke={stroke} strokeWidth={selected ? 5 : 3} />
           ))}
         </g>
       ) : table.shape === "round" ? (
-        <circle r={length / 2} fill={isOver ? "#efe6da" : "#f3efe8"} stroke={stroke} strokeWidth={selected ? 6 : 4} />
+        <circle r={length / 2} fill={isOver ? "#ECECF0" : "#FFFFFF"} stroke={stroke} strokeWidth={selected ? 6 : 4} />
       ) : table.shape === "serpentine" ? (
-        <path d={serpentinePath(length / 2, width / 2)} fill={isOver ? "#efe6da" : "#f3efe8"} stroke={stroke} strokeWidth={selected ? 6 : 4} />
+        <path d={serpentinePath(length / 2, width / 2)} fill={isOver ? "#ECECF0" : "#FFFFFF"} stroke={stroke} strokeWidth={selected ? 6 : 4} />
       ) : table.shape === "oval" ? (
-        <ellipse rx={length / 2} ry={width / 2} fill={isOver ? "#efe6da" : "#f3efe8"} stroke={stroke} strokeWidth={selected ? 6 : 4} />
+        <ellipse rx={length / 2} ry={width / 2} fill={isOver ? "#ECECF0" : "#FFFFFF"} stroke={stroke} strokeWidth={selected ? 6 : 4} />
       ) : table.shape === "half_moon" ? (
         <path
           d={`M ${-length / 2} ${width / 2} A ${length / 2} ${length / 2} 0 0 1 ${length / 2} ${width / 2} Z`}
-          fill={isOver ? "#efe6da" : "#f3efe8"}
+          fill={isOver ? "#ECECF0" : "#FFFFFF"}
           stroke={stroke}
           strokeWidth={selected ? 6 : 4}
         />
@@ -2195,7 +2209,7 @@ function TableShapeBase({
           y={-width / 2}
           width={length}
           height={width}
-          fill={isOver ? "#efe6da" : "#f3efe8"}
+          fill={isOver ? "#ECECF0" : "#FFFFFF"}
           stroke={stroke}
           strokeWidth={selected ? 6 : 4}
         />
@@ -2209,7 +2223,7 @@ function TableShapeBase({
         </g>
       ) : null}
       <g transform={`rotate(${-table.rotation_deg})`} style={{ pointerEvents: "none" }}>
-        <text textAnchor="middle" y={-fs * 0.15} fontSize={fs} fill="#1a1a1a">
+        <text textAnchor="middle" y={-fs * 0.15} fontSize={fs} fontWeight={600} fill="#1a1a1a">
           {table.label}
         </text>
         <text
@@ -2435,11 +2449,11 @@ function RoomStrip({
         <input type="checkbox" checked={rings} onChange={(e) => setRings(e.target.checked)} /> Space around tables
       </label>
       {data.plan?.background_path ? (
-        <button type="button" className={`btn py-1 ${calibrating ? "ring-2 ring-accent" : ""}`} onClick={() => setCalibrating(!calibrating)}>
+        <button type="button" className={`btn py-1 ${calibrating ? "ring-2 ring-app-primary" : ""}`} onClick={() => setCalibrating(!calibrating)}>
           {calibrating ? "Cancel measuring" : data.plan.calibrated ? "Re-measure the plan" : "Set the scale"}
         </button>
       ) : null}
-      <span className="ml-auto text-xs text-muted">
+      <span className="ml-auto text-xs text-app-muted">
         Room {(roomW / 100).toLocaleString("en-NZ")} × {(roomD / 100).toLocaleString("en-NZ")} m
         {data.plan?.background_path ? (data.plan.calibrated ? " · to scale" : " · by eye") : ""}
       </span>
@@ -2453,7 +2467,7 @@ function SelectedTablePanel({ table, onUnplace, editable, onRepeat }: { table: S
   return (
     <div className="card flex flex-wrap items-center gap-2 p-2 text-sm">
       <strong>{table.label}</strong>
-      <span className="text-muted">Turned {table.rotation_deg}°. Arrow keys nudge it, R turns it.</span>
+      <span className="text-app-muted">Turned {table.rotation_deg}°. Arrow keys nudge it, R turns it.</span>
       <button type="button" className="btn ml-auto py-1" onClick={() => openTable(table.id)}>
         Open table
       </button>
@@ -2484,17 +2498,17 @@ function RepeatForm({ onRepeat }: { onRepeat: (count: number, gap: number, dir: 
   const [dir, setDir] = useState<"across" | "down">("across");
   const num = (v: string, fallback: number) => (Number.isFinite(Number(v.replace(",", "."))) && v.trim() !== "" ? Number(v.replace(",", ".")) : fallback);
   return (
-    <div className="flex w-full flex-wrap items-end gap-2 border-t border-line pt-2" role="group" aria-label="Repeat">
+    <div className="flex w-full flex-wrap items-end gap-2 border-t border-app-line pt-2" role="group" aria-label="Repeat">
       <label>
-        <span className="mb-1 block text-xs text-muted">Repeat it</span>
+        <span className="mb-1 block text-xs text-app-muted">Repeat it</span>
         <input className="field w-16" inputMode="numeric" value={count} onChange={(e) => setCount(e.target.value)} aria-label="How many more" />
       </label>
       <label>
-        <span className="mb-1 block text-xs text-muted">Gap (cm)</span>
+        <span className="mb-1 block text-xs text-app-muted">Gap (cm)</span>
         <input className="field w-16" inputMode="numeric" value={gap} onChange={(e) => setGap(e.target.value)} />
       </label>
       <label>
-        <span className="mb-1 block text-xs text-muted">Direction</span>
+        <span className="mb-1 block text-xs text-app-muted">Direction</span>
         <select className="field" value={dir} onChange={(e) => setDir(e.target.value as "across" | "down")}>
           <option value="across">Across</option>
           <option value="down">Down</option>
@@ -2540,7 +2554,7 @@ function SelectedFixturePanel({ fixture, onDone, editable, onRepeat }: { fixture
       }}
     >
       <label>
-        <span className="mb-1 block text-xs text-muted">Label</span>
+        <span className="mb-1 block text-xs text-app-muted">Label</span>
         <input
           className="field"
           value={label}
@@ -2550,21 +2564,21 @@ function SelectedFixturePanel({ fixture, onDone, editable, onRepeat }: { fixture
         />
       </label>
       <label>
-        <span className="mb-1 block text-xs text-muted">Width (cm)</span>
+        <span className="mb-1 block text-xs text-app-muted">Width (cm)</span>
         <input className="field w-24" type="number" min={20} max={5000} value={w} onChange={(e) => setW(Number(e.target.value))} />
       </label>
       <label>
-        <span className="mb-1 block text-xs text-muted">Depth (cm)</span>
+        <span className="mb-1 block text-xs text-app-muted">Depth (cm)</span>
         <input className="field w-24" type="number" min={20} max={5000} value={d} onChange={(e) => setD(Number(e.target.value))} />
       </label>
       {decor ? (
         <>
           <label>
-            <span className="mb-1 block text-xs text-muted">Quantity</span>
+            <span className="mb-1 block text-xs text-app-muted">Quantity</span>
             <input className="field w-20" type="number" min={1} max={9999} value={quantity} onChange={(e) => setQuantity(Math.max(1, Number(e.target.value)))} />
           </label>
           <label>
-            <span className="mb-1 block text-xs text-muted">Supplier</span>
+            <span className="mb-1 block text-xs text-app-muted">Supplier</span>
             <select className="field" value={vendor} onChange={(e) => setVendor(e.target.value)}>
               <option value="">None</option>
               {data.vendors.map((v) => (
@@ -2627,7 +2641,7 @@ function AddFixture({ view, roomW, roomD }: { view: View; roomW: number; roomD: 
       }}
     >
       <label>
-        <span className="mb-1 block text-xs text-muted">Add to the room</span>
+        <span className="mb-1 block text-xs text-app-muted">Add to the room</span>
         <select className="field" value={kind} onChange={(e) => setKind(e.target.value as SeatingFixtureKind)}>
           {Object.entries(FIXTURE_DEFAULTS).map(([k, v]) => (
             <option key={k} value={k}>
@@ -2676,11 +2690,11 @@ export function RoomSettings() {
         }}
       >
         <label>
-          <span className="mb-1 block text-xs text-muted">Width (m)</span>
+          <span className="mb-1 block text-xs text-app-muted">Width (m)</span>
           <input className="field w-24" inputMode="decimal" value={w} onChange={(e) => setW(e.target.value)} />
         </label>
         <label>
-          <span className="mb-1 block text-xs text-muted">Depth (m)</span>
+          <span className="mb-1 block text-xs text-app-muted">Depth (m)</span>
           <input className="field w-24" inputMode="decimal" value={d} onChange={(e) => setD(e.target.value)} />
         </label>
         <button type="submit" className="btn">
@@ -2718,9 +2732,9 @@ export function RoomSettings() {
             Remove it
           </button>
         ) : null}
-        {busy ? <span className="text-muted">{busy}</span> : null}
+        {busy ? <span className="text-app-muted">{busy}</span> : null}
       </div>
-      <p className="mt-2 text-xs text-muted">
+      <p className="mt-2 text-xs text-app-muted">
         A photo or screenshot of the venue&rsquo;s plan works. Then &ldquo;Set the scale&rdquo; above: tap two points and say
         how far apart they are, and tables are drawn at their real size against it.
       </p>

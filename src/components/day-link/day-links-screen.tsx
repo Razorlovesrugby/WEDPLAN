@@ -99,7 +99,7 @@ export function DayLinksScreen({ overview, timeZone }: { overview: DayLinksOverv
           </p>
         ) : null}
         {overview.people.map((p) => (
-          <div key={`${p.type}:${p.id}`} className="space-y-2 p-4">
+          <div key={`${p.type}:${p.id}`} id={`link-${p.type}:${p.id}`} className="scroll-mt-20 space-y-2 p-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <div>
                 <span className="font-medium">{p.name}</span>{" "}

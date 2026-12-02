@@ -15,6 +15,7 @@ import {
 } from "@/lib/questions/tally";
 import { getAnswersOverview } from "@/server/queries/questions";
 import { requireWedding } from "@/server/queries/wedding";
+import { PageHeader } from "@/components/ui/page-header";
 
 type Params = { params: Promise<{ id: string }>; searchParams: Promise<{ answer?: string }> };
 
@@ -94,11 +95,8 @@ export default async function QuestionAnswersPage({ params, searchParams }: Para
         <Link href="/questions" className="text-sm text-muted hover:underline">
           ← RSVP questions
         </Link>
-        <h1 className="mt-1 font-serif text-2xl">{question.label}</h1>
-        <p className="mt-1 text-sm text-muted">
-          {question.scope === "guest" ? "Asked once per guest" : "Asked once per household"}
-          {" · "}counted for everyone invited to at least one event.
-        </p>
+        <PageHeader title={question.label} description={<>{question.scope === "guest" ? "Asked once per guest" : "Asked once per household"}
+          {" · "}counted for everyone invited to at least one event.</>} />
         <AnswerSummary questionId={question.id} type={question.type} tally={tally} />
       </div>
 

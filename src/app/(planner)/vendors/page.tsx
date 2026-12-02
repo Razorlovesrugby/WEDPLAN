@@ -13,6 +13,7 @@ import {
 import { VendorList } from "@/components/vendors/vendor-list";
 import { VendorDetail } from "@/components/vendors/vendor-detail";
 import { InspectorPortal } from "@/components/shell/inspector";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata = { title: "Vendors" };
 
@@ -54,19 +55,11 @@ export default async function VendorsPage({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div>
-          <h1 className="font-serif text-2xl">Vendors</h1>
-          <p className="mt-1 max-w-2xl text-sm text-muted">
-            {showMoney
+      <PageHeader title="Vendors" description={<>{showMoney
               ? "Who they are, how to reach them, what was said, and which budget lines they are responsible for. Every figure here is read from the budget — nothing about money is stored twice."
-              : "Who they are, how to reach them, and what was said."}
-          </p>
-        </div>
-        <Link href="/vendors/contact-sheet" className="btn">
+              : "Who they are, how to reach them, and what was said."}</>} actions={<><Link href="/vendors/contact-sheet" className="btn">
           Contact sheet
-        </Link>
-      </div>
+        </Link></>} />
 
       <VendorList
         vendors={vendors}

@@ -4,8 +4,7 @@ import { notFound } from "next/navigation";
 import { ListsSidebar } from "@/components/lists/lists-sidebar";
 import { NewListForm } from "@/components/lists/new-list-form";
 import { SmartView } from "@/components/lists/smart-view";
-import { SubTabs } from "@/components/sub-tabs";
-import { TASKS_TABS } from "@/lib/nav-tabs";
+import { TasksViewSwitcher } from "@/components/lists/tasks-view-switcher";
 import { WhoFilter } from "@/components/lists/who-filter";
 import { filterByAssignee } from "@/lib/lists/by-person";
 import { assigneeOptions, parseAssignee } from "@/lib/people";
@@ -26,6 +25,7 @@ import {
   type ListItemWithList,
 } from "@/server/queries/lists";
 import { getCollaborators, getPlannerPersonId, getSessionUser, getViewerKind, requireWedding } from "@/server/queries/wedding";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata = { title: "Tasks" };
 
@@ -105,7 +105,28 @@ export default async function ListsPage({
 
   return (
     <div className="space-y-4">
-      <SubTabs tabs={TASKS_TABS} />
+      <PageHeader
+        title="Tasks"
+        description="Track your wedding planning tasks and stay organised"
+        tabs={<TasksViewSwitcher />}
+        tabsAlign="end"
+        actions={
+          <>
+            {/* Spec 64 §3.1: the 175-task countdown's own page, one click away. */}
+            <Link href="/setup/plan" className="btn">
+              Use the countdown
+            </Link>
+            <Link href="/api/export/tasks" className="btn" prefetch={false}>
+              Export CSV
+            </Link>
+            <NewListForm templates={templates} />
+            <MoreMenu
+              label="More for Tasks"
+              items={isCouple ? [{ href: panelHref, label: "List appearance" }] : []}
+            />
+          </>
+        }
+      />
       {showAppearance ? (
         // In the side panel (spec 44); ?panel= stays the address, so older links work.
         <InspectorPortal inspectKey="panel:appearance" title="List appearance" closeHref={viewHref}>
@@ -115,19 +136,10 @@ export default async function ListsPage({
       <div className="flex flex-col gap-6 sm:flex-row">
         <ListsSidebar lists={lists} openCounts={openCounts} />
         <div className="min-w-0 flex-1 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h1 className="font-serif text-2xl">{TITLES[view]}</h1>
-            <div className="flex flex-wrap items-center gap-2">
-              {view === "all" ? <WhoFilter value={who} options={whoOptions} /> : null}
-              <Link href="/api/export/tasks" className="btn" prefetch={false}>
-                Export CSV
-              </Link>
-              <NewListForm templates={templates} />
-              <MoreMenu
-                label="More for Tasks"
-                items={isCouple ? [{ href: panelHref, label: "List appearance" }] : []}
-              />
-            </div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-base font-semibold text-app-ink">{TITLES[view]}</h2>
+            {/* Who filter, All only (spec 56 §7). */}
+            {view === "all" ? <WhoFilter value={who} options={whoOptions} /> : null}
           </div>
           <SmartView view={view} items={shownItems} emptyText={who ? "Nothing is assigned to them." : undefined} overdueItems={overdueItems} collaborators={collaborators} people={people} currentUserId={user?.id} timezone={wedding.timezone} />
         </div>

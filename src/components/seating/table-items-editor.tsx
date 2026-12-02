@@ -257,7 +257,7 @@ export function TableItemsEditor({ table }: { table: SeatingTable }) {
     setMessage(`Pasted ${heldDecor.items.length} items on ${table.label}`);
   };
 
-  if (!hasTabletop(table.shape)) return <p className="text-sm text-muted">Ceremony rows are chairs only: there is no tabletop to set.</p>;
+  if (!hasTabletop(table.shape)) return <p className="text-sm text-app-muted">Ceremony rows are chairs only: there is no tabletop to set.</p>;
 
   const dragDx = drag?.moved && !drag.copy ? drag.d.dx : 0;
   const dragDy = drag?.moved && !drag.copy ? drag.d.dy : 0;
@@ -333,14 +333,14 @@ export function TableItemsEditor({ table }: { table: SeatingTable }) {
         />
       </ZoomPlan>
 
-      <p className="text-xs text-muted" role="status" aria-live="polite">
+      <p className="text-xs text-app-muted" role="status" aria-live="polite">
         {hint}
       </p>
       <p className="sr-only" role="status" aria-live="polite">
         {message}
       </p>
 
-      <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
+      <div className="flex flex-wrap items-center gap-1.5 text-xs text-app-muted">
         <span>
           {items.length} placed{ruled.length > 0 ? ` · ${ruled.length} by rule` : ""}
         </span>
@@ -362,13 +362,13 @@ export function TableItemsEditor({ table }: { table: SeatingTable }) {
         ) : null}
       </div>
 
-      <details className="rounded border border-line" open={own !== null}>
+      <details className="rounded border border-app-line" open={own !== null}>
         <summary className="cursor-pointer px-2 py-1 text-sm font-medium">Rules for this table</summary>
         <div className="space-y-2 p-2">
           {own === null ? (
-            <p className="text-xs text-muted">{style ? `From the style “${style.name}”. Changing them here changes only this table.` : "This table has no style, so no rules."}</p>
+            <p className="text-xs text-app-muted">{style ? `From the style “${style.name}”. Changing them here changes only this table.` : "This table has no style, so no rules."}</p>
           ) : (
-            <p className="text-xs text-muted">This table has its own rules, in place of its style&apos;s.</p>
+            <p className="text-xs text-app-muted">This table has its own rules, in place of its style&apos;s.</p>
           )}
           <ItemRulesEditor
             rules={[...rules]}

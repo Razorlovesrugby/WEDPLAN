@@ -60,10 +60,10 @@ export function LayoutTabs({
                 aria-selected={selected}
                 href={hrefFor(l.id, l.isLive)}
                 scroll={false}
-                className={`rounded border px-3 py-1.5 text-sm ${selected ? "border-ink bg-ink text-white" : "border-line text-muted hover:bg-line/50"}`}
+                className={`rounded border px-3 py-1.5 text-sm ${selected ? "border-ink bg-app-toggle-active text-white" : "border-app-line text-app-muted hover:bg-app-fill/60"}`}
               >
                 {l.name}
-                {l.isLive ? <span className={`ml-1.5 text-xs ${selected ? "text-white/80" : "text-green-700"}`}>Live</span> : <span className={`ml-1.5 text-xs ${selected ? "text-white/80" : "text-muted"}`}>Draft</span>}
+                {l.isLive ? <span className={`ml-1.5 text-xs ${selected ? "text-white/80" : "text-green-700"}`}>Live</span> : <span className={`ml-1.5 text-xs ${selected ? "text-white/80" : "text-app-muted"}`}>Draft</span>}
                 {l.lockedAt ? <span className="ml-1.5 text-xs" title="The room is locked">🔒</span> : null}
               </Link>
             );
@@ -93,7 +93,7 @@ export function LayoutTabs({
           </button>
         ) : null}
         {current?.lockedAt ? (
-          <span className="text-xs text-muted">
+          <span className="text-xs text-app-muted">
             Locked
             {(() => {
               const c = collaborators.find((x) => x.user_id === current.lockedBy);
@@ -109,11 +109,11 @@ export function LayoutTabs({
             <summary className="btn cursor-pointer list-none py-1" aria-label="This draft">
               This draft ⋯
             </summary>
-            <ul className="absolute left-0 z-30 mt-1 w-56 rounded border border-line bg-white py-1 text-sm shadow-lg">
+            <ul className="absolute left-0 z-30 mt-1 w-56 rounded border border-app-line bg-app-surface py-1 text-sm shadow-lg">
               <li>
                 <button
                   type="button"
-                  className="block w-full px-3 py-1.5 text-left hover:bg-paper"
+                  className="block w-full px-3 py-1.5 text-left hover:bg-app-panel"
                   onClick={() => {
                     setName(current.name);
                     setMode("rename");
@@ -123,14 +123,14 @@ export function LayoutTabs({
                 </button>
               </li>
               <li>
-                <button type="button" className="block w-full px-3 py-1.5 text-left hover:bg-paper" onClick={() => setMode("swap")}>
+                <button type="button" className="block w-full px-3 py-1.5 text-left hover:bg-app-panel" onClick={() => setMode("swap")}>
                   Make this the live layout…
                 </button>
               </li>
-              <li className="border-t border-line">
+              <li className="border-t border-app-line">
                 <button
                   type="button"
-                  className="block w-full px-3 py-1.5 text-left text-red-700 hover:bg-paper"
+                  className="block w-full px-3 py-1.5 text-left text-red-700 hover:bg-app-panel"
                   onClick={() => {
                     if (!window.confirm(`Delete "${current.name}"? It stays in Recently deleted for 30 days.`)) return;
                     run(
@@ -167,7 +167,7 @@ export function LayoutTabs({
           }}
         >
           <label className="min-w-[14rem] flex-1">
-            <span className="mb-1 block text-xs text-muted">
+            <span className="mb-1 block text-xs text-app-muted">
               {mode === "try" ? `Copy "${current?.name ?? "this layout"}", seating and all, into a draft called` : "Name"}
             </span>
             <input className="field w-full" value={name} maxLength={60} autoFocus onChange={(e) => setName(e.target.value)} />
@@ -199,7 +199,7 @@ export function LayoutTabs({
               <p className="font-medium text-amber-800">
                 {pluralise(report.unseatedComing.length, "guest")} coming {report.unseatedComing.length === 1 ? "has" : "have"} no seat in this draft
               </p>
-              <p className="text-muted">{report.unseatedComing.slice(0, 12).map((g) => guestName(g)).join(", ")}{report.unseatedComing.length > 12 ? ` and ${report.unseatedComing.length - 12} more` : ""}</p>
+              <p className="text-app-muted">{report.unseatedComing.slice(0, 12).map((g) => guestName(g)).join(", ")}{report.unseatedComing.length > 12 ? ` and ${report.unseatedComing.length - 12} more` : ""}</p>
             </div>
           ) : null}
           {report.seatedNotComing.length > 0 ? (
@@ -207,10 +207,10 @@ export function LayoutTabs({
               <p className="font-medium text-amber-800">
                 {pluralise(report.seatedNotComing.length, "guest")} seated in this draft {report.seatedNotComing.length === 1 ? "is" : "are"} no longer coming
               </p>
-              <p className="text-muted">{report.seatedNotComing.slice(0, 12).map((g) => guestName(g)).join(", ")}{report.seatedNotComing.length > 12 ? ` and ${report.seatedNotComing.length - 12} more` : ""}</p>
+              <p className="text-app-muted">{report.seatedNotComing.slice(0, 12).map((g) => guestName(g)).join(", ")}{report.seatedNotComing.length > 12 ? ` and ${report.seatedNotComing.length - 12} more` : ""}</p>
             </div>
           ) : null}
-          {report.unseatedComing.length === 0 && report.seatedNotComing.length === 0 ? <p className="text-muted">Everyone coming has a seat in it.</p> : null}
+          {report.unseatedComing.length === 0 && report.seatedNotComing.length === 0 ? <p className="text-app-muted">Everyone coming has a seat in it.</p> : null}
           <div className="flex gap-2">
             <button
               type="button"
@@ -237,12 +237,12 @@ export function LayoutTabs({
 
       {deleted.length > 0 ? (
         <details className="text-sm">
-          <summary className="cursor-pointer text-muted">Recently deleted ({deleted.length})</summary>
-          <ul className="mt-1 divide-y divide-line rounded border border-line">
+          <summary className="cursor-pointer text-app-muted">Recently deleted ({deleted.length})</summary>
+          <ul className="mt-1 divide-y divide-app-line rounded border border-app-line">
             {deleted.map((l) => (
               <li key={l.id} className="flex items-center gap-2 px-3 py-1.5">
                 <span className="flex-1 truncate">{l.name}</span>
-                <span className="text-xs text-muted">{pluralise(l.tables, "table")}</span>
+                <span className="text-xs text-app-muted">{pluralise(l.tables, "table")}</span>
                 <button type="button" className="btn py-0.5" disabled={pending} onClick={() => run(() => restoreLayoutDraft(eventId, l.id))}>
                   Restore
                 </button>

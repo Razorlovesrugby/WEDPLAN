@@ -91,7 +91,7 @@ export function ShortcutSheet({ onClose }: { onClose: () => void }) {
   }, [onClose]);
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label="Shortcuts for the plan" className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-lg bg-white p-5 shadow-xl">
+      <div role="dialog" aria-modal="true" aria-label="Shortcuts for the plan" className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-lg bg-app-surface p-5 shadow-xl">
         <div className="mb-3 flex items-center">
           <h2 className="text-lg font-semibold">Shortcuts for the plan</h2>
           <button ref={close} type="button" className="btn ml-auto py-1" onClick={onClose}>
@@ -101,12 +101,12 @@ export function ShortcutSheet({ onClose }: { onClose: () => void }) {
         <div className="grid gap-5 sm:grid-cols-2">
           {SECTIONS.map((s) => (
             <section key={s.title}>
-              <h3 className="mb-1 text-xs font-medium uppercase tracking-wide text-muted">{s.title}</h3>
+              <h3 className="mb-1 text-xs font-medium uppercase tracking-wide text-app-muted">{s.title}</h3>
               <dl className="space-y-1.5 text-sm">
                 {s.rows.map(([keys, what]) => (
                   <div key={keys}>
                     <dt className="font-medium">{keys}</dt>
-                    <dd className="text-muted">{what}</dd>
+                    <dd className="text-app-muted">{what}</dd>
                   </div>
                 ))}
               </dl>
@@ -135,18 +135,18 @@ export function FirstVisitTips() {
   const tip = TIPS[i]!;
   const last = i === TIPS.length - 1;
   return (
-    <div role="status" className="pointer-events-auto absolute left-3 top-3 z-20 w-64 rounded-lg border border-line bg-white p-3 text-sm shadow-lg">
-      <p className="text-[0.7rem] font-medium uppercase tracking-wide text-muted">
+    <div role="status" className="pointer-events-auto absolute left-3 top-3 z-20 w-64 rounded-lg border border-app-line bg-app-surface p-3 text-sm shadow-lg">
+      <p className="text-[0.7rem] font-medium uppercase tracking-wide text-app-muted">
         Tip {i + 1} of {TIPS.length}
       </p>
       <p className="mt-0.5 font-medium">{tip.title}</p>
-      <p className="mt-1 text-muted">{tip.body}</p>
+      <p className="mt-1 text-app-muted">{tip.body}</p>
       <div className="mt-2 flex items-center gap-2">
         <button type="button" className="btn py-1" onClick={() => (last ? setSeen(true) : setI(i + 1))}>
           {last ? "Got it" : "Next"}
         </button>
         {!last ? (
-          <button type="button" className="text-xs underline text-muted" onClick={() => setSeen(true)}>
+          <button type="button" className="text-xs underline text-app-muted" onClick={() => setSeen(true)}>
             Skip
           </button>
         ) : null}

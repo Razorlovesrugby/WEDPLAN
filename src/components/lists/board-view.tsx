@@ -1,17 +1,23 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { DndContext, useDraggable, useDroppable, type DragEndEvent } from "@dnd-kit/core";
 import { setStatus } from "@/server/actions/lists";
-import { listAccentBorderColor } from "@/lib/list-colors";
-import type { ListItemStatus } from "@/lib/types/database";
+import { DEFAULT_LIST_COLOR } from "@/lib/list-colors";
+import { formatDate } from "@/lib/format";
+import { assigneeLabel } from "@/lib/people";
+import { Popover } from "@/components/ui/popover";
+import { TaskPreviewPopup } from "./task-preview-popup";
+import type { CollaboratorRow, ListItemStatus, PersonRow, TimelineItemView } from "@/lib/types/database";
 import type { ItemWithList } from "./item-row";
 import { stopDrag, useDragSensors } from "@/components/ui/use-drag-sensors";
 
-const COLUMNS: { status: ListItemStatus; label: string }[] = [
-  { status: "not_started", label: "Not started" },
-  { status: "in_progress", label: "In progress" },
-  { status: "done", label: "Done" },
+/** Dot colours and empty-column lines are Folia's (spec 64 §3.3); the names stay WEDPLAN's. */
+const COLUMNS: { status: ListItemStatus; label: string; dot: string; empty: string }[] = [
+  { status: "not_started", label: "Not started", dot: "bg-status-grey", empty: "No tasks yet" },
+  { status: "in_progress", label: "In progress", dot: "bg-status-blue", empty: "Drag a task here to start it" },
+  { status: "done", label: "Done", dot: "bg-status-green", empty: "Drag here to mark complete" },
 ];
 
 /**
@@ -21,7 +27,29 @@ const COLUMNS: { status: ListItemStatus; label: string }[] = [
  * database's auto-derivation (spec 1, section 5a) will overwrite it again
  * the next time one of its sub-items' completion changes.
  */
-export function BoardView({ items: initialItems }: { items: ItemWithList[] }) {
+export function BoardView({
+  items: initialItems,
+  lists,
+  listId,
+  collaborators,
+  people,
+  currentUserId,
+  timezone,
+  today,
+}: {
+  items: ItemWithList[];
+  /** For the "All lists" select. */
+  lists: { id: string; title: string }[];
+  listId?: string;
+  collaborators: CollaboratorRow[];
+  people: PersonRow[];
+  currentUserId?: string;
+  timezone: string;
+  /** Today in the wedding's timezone, "YYYY-MM-DD", for the overdue colour. */
+  today: string;
+}) {
+  const router = useRouter();
+  const [preview, setPreview] = useState<ItemWithList | null>(null);
   const [items, setItems] = useState(initialItems);
   const [error, setError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
@@ -72,97 +100,202 @@ export function BoardView({ items: initialItems }: { items: ItemWithList[] }) {
         <p className="rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>
       ) : null}
 
-      <DndContext sensors={sensors} onDragEnd={onDragEnd}>
-        <div className="grid gap-3 sm:grid-cols-3">
-          {COLUMNS.map((column) => (
-            <BoardColumn
-              key={column.status}
-              status={column.status}
-              label={column.label}
-              items={byStatus.get(column.status) ?? []}
-              onMoveTo={moveTo}
-            />
-          ))}
-        </div>
-      </DndContext>
+      <div className="card p-4 sm:p-6">
+        {/* The old "Every list / per-list" chips, as one select (spec 64 §3.3). Same choices, same addresses. */}
+        <label className="mb-6 inline-flex items-center">
+          <span className="sr-only">Show tasks from</span>
+          <select
+            value={listId ?? ""}
+            onChange={(e) => router.push(e.target.value ? `/board?list=${e.target.value}` : "/board")}
+            className="field !w-auto !rounded-full !px-4"
+          >
+            <option value="">All lists</option>
+            {lists.map((list) => (
+              <option key={list.id} value={list.id}>
+                {list.title}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <DndContext sensors={sensors} onDragEnd={onDragEnd}>
+          <div className="grid gap-4 sm:grid-cols-3 sm:gap-6">
+            {COLUMNS.map((column) => (
+              <BoardColumn
+                key={column.status}
+                column={column}
+                items={byStatus.get(column.status) ?? []}
+                onMoveTo={moveTo}
+                onPreview={setPreview}
+                collaborators={collaborators}
+                people={people}
+                currentUserId={currentUserId}
+                timezone={timezone}
+                today={today}
+              />
+            ))}
+          </div>
+        </DndContext>
+      </div>
+      {/* Clicking a card (or ⋯ → Open preview) shows the task preview the calendar and timeline have (spec 64 §3.3). */}
+      <TaskPreviewPopup item={preview ? toPreview(preview) : null} timezone={timezone} open={preview !== null} onClose={() => setPreview(null)} />
     </div>
   );
 }
 
+/** A board item in the shape the preview popup reads. */
+function toPreview(item: ItemWithList): TimelineItemView {
+  return {
+    ...item,
+    list_id: item.list_id,
+    list_title: item.lists?.title ?? "",
+    list_color: item.lists?.color ?? null,
+    list_icon: item.lists?.icon ?? null,
+  } as unknown as TimelineItemView;
+}
+
 function BoardColumn({
-  status,
-  label,
+  column,
   items,
   onMoveTo,
+  onPreview,
+  collaborators,
+  people,
+  currentUserId,
+  timezone,
+  today,
 }: {
-  status: ListItemStatus;
-  label: string;
+  column: (typeof COLUMNS)[number];
   items: ItemWithList[];
   onMoveTo: (itemId: string, status: ListItemStatus) => void;
+  onPreview: (item: ItemWithList) => void;
+  collaborators: CollaboratorRow[];
+  people: PersonRow[];
+  currentUserId?: string;
+  timezone: string;
+  today: string;
 }) {
-  const { setNodeRef, isOver } = useDroppable({ id: status });
+  const { setNodeRef, isOver } = useDroppable({ id: column.status });
 
   return (
-    <div
+    <section
       ref={setNodeRef}
-      className={`min-h-[16rem] rounded-lg border p-2 ${isOver ? "border-accent bg-accent/5" : "border-line bg-white"}`}
+      aria-label={column.label}
+      className={`card min-h-[16rem] transition-colors duration-150 ${isOver ? "!border-app-primary" : ""}`}
     >
-      <p className="mb-2 px-1 text-xs font-medium uppercase tracking-wide text-muted">
-        {label} <span className="text-muted/70">· {items.length}</span>
-      </p>
-      <div className="space-y-1.5">
+      <div className="flex h-12 items-center gap-2 border-b border-app-line px-4">
+        <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${column.dot}`} />
+        <h2 className="truncate text-base font-semibold text-app-ink">{column.label}</h2>
+        <span className="text-sm text-app-muted">({items.length})</span>
+      </div>
+      <div className="space-y-2 p-3">
+        {items.length === 0 ? <p className="py-8 text-center text-sm text-app-faint">{column.empty}</p> : null}
         {items.map((item) => (
-          <BoardCard key={item.id} item={item} onMoveTo={onMoveTo} />
+          <BoardCard
+            key={item.id}
+            item={item}
+            onMoveTo={onMoveTo}
+            onPreview={onPreview}
+            assignee={assigneeLabel(item, collaborators, people, currentUserId)}
+            timezone={timezone}
+            today={today}
+          />
         ))}
       </div>
-    </div>
+    </section>
   );
+}
+
+function initials(name: string): string {
+  const words = name.trim().split(/\s+/);
+  return ((words[0]?.[0] ?? "") + (words.length > 1 ? (words[words.length - 1]?.[0] ?? "") : "")).toUpperCase();
 }
 
 function BoardCard({
   item,
   onMoveTo,
+  onPreview,
+  assignee,
+  timezone,
+  today,
 }: {
   item: ItemWithList;
   onMoveTo: (itemId: string, status: ListItemStatus) => void;
+  onPreview: (item: ItemWithList) => void;
+  assignee: string | null;
+  timezone: string;
+  today: string;
 }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: item.id });
+  const overdue = item.due_date !== null && item.status !== "done" && item.due_date < today;
 
   return (
     <div
       ref={setNodeRef}
-      style={{
-        transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined,
-        borderLeftColor: listAccentBorderColor(item.lists?.color ?? null, item.lists?.icon ?? null),
-      }}
-      className={`rounded border border-l-4 bg-white px-2 py-1.5 text-xs shadow-sm
-        ${isDragging ? "relative z-10 opacity-80 shadow-md" : ""}`}
+      style={{ transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined }}
+      className={`relative rounded-[10px] border border-app-line bg-app-surface p-3 transition-shadow duration-150
+        ${isDragging ? "z-10 scale-[1.02] shadow-[var(--app-shadow-float)]" : ""}`}
     >
-      <div {...attributes} {...listeners} className="cursor-grab active:cursor-grabbing">
-        <p className="truncate font-medium">{item.title}</p>
-        <p className="truncate text-muted">
-          {item.lists?.icon ? <span aria-hidden>{item.lists.icon} </span> : null}
-          {item.lists?.title}
-          {item.due_date ? ` · ${item.due_date}` : ""}
-          {item.flagged ? " · ⚑" : ""}
+      <div {...attributes} {...listeners} onClick={() => onPreview(item)} className="cursor-grab pr-7 active:cursor-grabbing">
+        <p className="text-sm font-medium text-app-ink">
+          {item.title}
+          {item.flagged ? <span aria-label="Flagged"> ⚑</span> : null}
+        </p>
+        <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-app-muted">
+          <span className="inline-flex items-center gap-1.5">
+            <span
+              aria-hidden
+              className="h-2 w-2 shrink-0 rounded-full"
+              style={{ backgroundColor: item.lists?.color ?? DEFAULT_LIST_COLOR }}
+            />
+            {item.lists?.icon ? <span aria-hidden>{item.lists.icon}</span> : null}
+            {item.lists?.title}
+          </span>
+          {item.due_date ? (
+            <span className={overdue ? "text-red-600" : ""}>
+              Due {formatDate(item.due_date, timezone, { day: "numeric", month: "short" })}
+            </span>
+          ) : null}
+          {assignee ? (
+            <span
+              title={assignee}
+              aria-label={`Assigned to ${assignee}`}
+              className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-app-fill text-[10px] font-medium text-app-ink"
+            >
+              {initials(assignee)}
+            </span>
+          ) : null}
         </p>
       </div>
-      {/* Touch-friendly "move to…" fallback for drag-between-columns
-          (spec 03 section 7, decision 6) — a destination picker, not
-          adjacent-swap buttons, since there's no "next" column. */}
-      <select
-        value={item.status}
-        aria-label={`Move "${item.title}" to a different column`}
-        {...stopDrag}
-        onChange={(e) => onMoveTo(item.id, e.target.value as ListItemStatus)}
-        className="mt-1 w-full rounded border border-line bg-white px-1 py-0.5 text-[11px] text-muted"
-      >
-        {COLUMNS.map((c) => (
-          <option key={c.status} value={c.status}>
-            {c.label}
-          </option>
-        ))}
-      </select>
+      {/* The touch and keyboard way to change column (spec 03 section 7, decision 6; spec 45): the same three
+          choices the select under each card had, now behind the card's ⋯. */}
+      <div className="absolute right-2 top-2" {...stopDrag}>
+        <Popover
+          label={`Move "${item.title}" to a different column`}
+          align="right"
+          buttonClassName="flex h-7 w-7 items-center justify-center rounded-full text-app-muted hover:bg-app-fill/60 hover:text-app-ink"
+          panelClassName="w-44 !p-1"
+          trigger={<span aria-hidden>⋯</span>}
+        >
+          <button type="button" onClick={() => onPreview(item)} className="flex w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-app-fill/60">
+            Open preview
+          </button>
+          <p className="px-3 py-1.5 text-xs text-app-muted">Move to…</p>
+          {COLUMNS.map((c) => (
+            <button
+              key={c.status}
+              type="button"
+              disabled={c.status === item.status}
+              aria-current={c.status === item.status ? "true" : undefined}
+              onClick={() => onMoveTo(item.id, c.status)}
+              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-app-fill/60 disabled:cursor-default disabled:font-medium disabled:hover:bg-transparent"
+            >
+              <span aria-hidden className={`h-2 w-2 rounded-full ${c.dot}`} />
+              {c.label}
+            </button>
+          ))}
+        </Popover>
+      </div>
     </div>
   );
 }

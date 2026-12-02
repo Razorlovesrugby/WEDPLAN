@@ -1,5 +1,5 @@
 import { RunSheetView } from "@/components/run-sheet/run-sheet-view";
-import { SubTabs } from "@/components/sub-tabs";
+import { UnderlineTabs } from "@/components/ui/sliding-tabs";
 import { RUN_SHEET_TABS } from "@/lib/nav-tabs";
 import { parseRunSheetParams } from "@/lib/run-sheet/view-params";
 import { getRunSheet } from "@/server/queries/run-sheet";
@@ -24,8 +24,6 @@ export default async function RunSheetPeoplePage({
 
   return (
     <div className="space-y-4">
-      <SubTabs tabs={RUN_SHEET_TABS} />
-      <h1 className="font-serif text-2xl">Who&rsquo;s doing what</h1>
       <RunSheetView
         mode="people"
         params={params}
@@ -38,6 +36,7 @@ export default async function RunSheetPeoplePage({
         timeZone={wedding.timezone}
         weddingDate={wedding.wedding_date}
         canAddPeople={kind !== "planner"}
+        tabs={<UnderlineTabs tabs={RUN_SHEET_TABS} />}
       />
     </div>
   );

@@ -2,6 +2,7 @@ import { DesignFrame } from "@/components/design/design-frame";
 import { getPreviewHouseholds } from "@/server/queries/design";
 import Link from "next/link";
 import { requireWedding } from "@/server/queries/wedding";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata = { title: "Extras · Website" };
 
@@ -22,7 +23,7 @@ export default async function SiteExtrasPage() {
   const households = await getPreviewHouseholds(wedding.id);
   return (
     <DesignFrame preview={{ households }}>
-      <h1 className="font-serif text-2xl">Extras</h1>
+      <PageHeader title="Extras" description="Optional extras for your guests' pages." />
       <ul className="card max-w-2xl divide-y divide-line">
         {EXTRAS.map((extra) => (
           <li key={extra.href}>

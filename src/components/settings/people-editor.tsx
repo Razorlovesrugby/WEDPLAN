@@ -20,6 +20,7 @@ export function PeopleEditor({
   emails = {},
   loads = {},
   canGrantAccess = false,
+  focusNew = false,
 }: {
   people: PersonRow[];
   /** Email of each person who has a login, keyed by person id. */
@@ -28,6 +29,8 @@ export function PeopleEditor({
   loads?: Record<string, PersonLoad>;
   /** Only the couple may give or take away a login. */
   canGrantAccess?: boolean;
+  /** Put the cursor in the new-person box on open (the run sheet's People | +). */
+  focusNew?: boolean;
 }) {
   const router = useRouter();
   const [name, setName] = useState("");
@@ -111,6 +114,7 @@ export function PeopleEditor({
           placeholder="Add a person, e.g. Pat (planner)"
           aria-label="New person's name"
           maxLength={80}
+          autoFocus={focusNew}
         />
         <button type="submit" className="btn" disabled={pending || name.trim() === ""}>
           Add
@@ -147,6 +151,14 @@ function PersonLoadLinks({ id, load }: { id: string; load?: PersonLoad }) {
         <Link href={`/run-sheet/people?who=person:${id}`} className="underline">
           {load.jobs} {load.jobs === 1 ? "job" : "jobs"} on the day
         </Link>
+      ) : null}
+      {load.jobs > 0 ? (
+        <>
+          {" · "}
+          <Link href={`/run-sheet/links#link-person:${id}`} className="underline">
+            Day link
+          </Link>
+        </>
       ) : null}
       {load.jobs > 0 && load.tasks > 0 ? " · " : null}
       {load.tasks > 0 ? (

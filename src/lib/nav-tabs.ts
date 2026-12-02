@@ -6,14 +6,14 @@
 export type SubTab = { href: string; label: string; matchPrefixes?: readonly string[] };
 
 export const GUESTS_TABS: readonly SubTab[] = [
-  { href: "/guests", label: "Households" },
+  { href: "/guests", label: "Guest list" },
   { href: "/guests/rank", label: "Ranking" },
 ];
 
 export const TASKS_TABS: readonly SubTab[] = [
+  { href: "/board", label: "Board" },
   { href: "/lists", label: "List" },
   { href: "/calendar", label: "Calendar" },
-  { href: "/board", label: "Board" },
   { href: "/timeline", label: "Timeline" },
 ];
 

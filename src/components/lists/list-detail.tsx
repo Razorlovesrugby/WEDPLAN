@@ -465,7 +465,7 @@ function SectionGroup({
     <section>
       {section ? (
         <div className="mb-2 flex items-center gap-1">
-          <h2 className="text-sm font-medium uppercase tracking-wide text-muted">
+          <h2 className="text-[13px] font-semibold text-app-muted">
             <InlineText
               value={section.title}
               ariaLabel="Section title"
@@ -508,7 +508,7 @@ function SectionGroup({
       {section ? <SectionNotes sectionId={section.id} notes={section.notes} /> : null}
       <div
         ref={setNodeRef}
-        className={`card divide-y divide-line/60 px-3 ${isOver ? "outline outline-2 outline-accent/50" : ""}`}
+        className={`card divide-y divide-app-line px-3 ${isOver ? "outline outline-2 outline-accent/50" : ""}`}
       >
         <SortableContext items={visibleOrder} strategy={verticalListSortingStrategy}>
           {visibleOrder.map((id, index) => {

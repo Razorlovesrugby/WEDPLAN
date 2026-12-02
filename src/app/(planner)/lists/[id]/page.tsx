@@ -3,8 +3,9 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { ListsSidebar } from "@/components/lists/lists-sidebar";
 import { ListDetail } from "@/components/lists/list-detail";
-import { SubTabs } from "@/components/sub-tabs";
-import { TASKS_TABS } from "@/lib/nav-tabs";
+import { TasksViewSwitcher } from "@/components/lists/tasks-view-switcher";
+import { PageHeader } from "@/components/ui/page-header";
+import { BreadcrumbTitle } from "@/components/shell/shell-frame";
 import { getListDetail, getLists, getOpenItemCounts } from "@/server/queries/lists";
 import { getBudgetLinksForLists, getBudgetLinksForSections } from "@/server/queries/budget-links";
 import { getCollaborators, getSessionUser, requireWedding } from "@/server/queries/wedding";
@@ -50,7 +51,13 @@ export default async function ListDetailPage({ params }: { params: Promise<{ id:
 
   return (
     <div className="space-y-4">
-      <SubTabs tabs={TASKS_TABS} />
+      <BreadcrumbTitle title={detail.list.title} />
+      <PageHeader
+        title="Tasks"
+        description="Track your wedding planning tasks and stay organised"
+        tabs={<TasksViewSwitcher />}
+        tabsAlign="end"
+      />
       <div className="flex flex-col gap-6 sm:flex-row">
         <ListsSidebar lists={lists} openCounts={openCounts} />
         <div className="min-w-0 flex-1">

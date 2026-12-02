@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ThemeEditor } from "@/components/site/editor/theme-editor";
 import { requireWedding } from "@/server/queries/wedding";
 import { getSiteTheme } from "@/server/queries/site";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata = { title: "How the site looks" };
 
@@ -24,12 +25,7 @@ export default async function SiteThemePage() {
 
   return (
     <DesignFrame preview={{ households }}>
-      <div>
-        <h1 className="font-serif text-2xl">How the site looks</h1>
-        <p className="mt-1 max-w-2xl text-sm text-muted">
-          One theme, one set of colours, one choice about the top of the page.
-        </p>
-      </div>
+      <PageHeader title="How the site looks" description="One theme, one set of colours, one choice about the top of the page." />
 
       <ThemeEditor theme={theme} />
     </DesignFrame>

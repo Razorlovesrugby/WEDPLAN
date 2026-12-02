@@ -59,7 +59,7 @@ export function FocusShell({
   onLeave: () => void;
   children: ReactNode;
 }) {
-  const { eventId, error, setError, held, hold } = useSeating();
+  const { eventId, error, setError, held, hold, tables, summary } = useSeating();
   const [rail, setRail] = useRail();
 
   // Nothing scrolls but the panels: the page behind stays where it is.
@@ -101,11 +101,11 @@ export function FocusShell({
   ) : null;
 
   return (
-    <div className="fixed inset-0 z-40 flex flex-col bg-paper" role="region" aria-label="Seating plan, full window">
+    <div className="fixed inset-0 z-40 flex flex-col bg-app-panel" role="region" aria-label="Seating plan, full window">
       <TopBar eventName={eventName} timeZone={timeZone} shareLinks={shareLinks} collaborators={collaborators} printHref={printHref} unseated={unseated} onLeave={onLeave} hidden={rail.hidden} onShow={() => setRail({ hidden: false })} onHide={() => setRail({ hidden: true })} />
       <div className="relative flex min-h-0 flex-1">
         {!rail.hidden ? (
-          <nav aria-label="Panels" className="flex w-12 shrink-0 flex-col items-stretch gap-0.5 overflow-y-auto border-r border-line bg-white py-1">
+          <nav aria-label="Panels" className="z-20 m-4 flex w-12 shrink-0 flex-col items-stretch gap-0.5 self-start overflow-y-auto rounded-3xl border border-app-line bg-app-surface py-1.5 shadow-[var(--app-shadow-float)]">
             {RAIL_PANELS.filter((p) => canEdit || p.id !== "library").map((p) => (
               <button
                 key={p.id}
@@ -113,7 +113,7 @@ export function FocusShell({
                 aria-pressed={rail.panel === p.id}
                 aria-label={p.label}
                 title={p.label}
-                className={`mx-0.5 rounded px-0.5 py-2 text-center text-[0.62rem] leading-tight ${rail.panel === p.id ? "bg-ink text-white" : "text-muted hover:bg-line/50 hover:text-ink"}`}
+                className={`mx-0.5 rounded-2xl px-0.5 py-2.5 text-center text-[0.62rem] leading-tight transition-colors duration-150 ${rail.panel === p.id ? "bg-app-fill font-semibold text-app-ink" : "text-app-muted hover:bg-app-fill/60 hover:text-app-ink"}`}
                 onClick={() => open(p.id)}
               >
                 {p.label}
@@ -126,7 +126,7 @@ export function FocusShell({
           {error || held ? (
             <div className="pointer-events-none absolute inset-x-0 top-2 z-30 flex flex-col items-center gap-1.5 px-3">
               {error ? (
-                <p role="alert" className="pointer-events-auto flex max-w-xl items-start gap-2 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 shadow">
+                <p role="alert" className="pointer-events-auto flex max-w-xl items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800 shadow-[var(--app-shadow-float)]">
                   <span className="flex-1">{error}</span>
                   <button type="button" className="underline" onClick={() => setError(null)}>
                     Dismiss
@@ -134,7 +134,7 @@ export function FocusShell({
                 </p>
               ) : null}
               {held ? (
-                <div className="pointer-events-auto flex items-center gap-2 rounded border border-ink bg-ink px-3 py-2 text-sm text-white shadow">
+                <div className="pointer-events-auto flex items-center gap-2 rounded-xl bg-app-toggle-active px-4 py-2.5 text-sm text-white shadow-[var(--app-shadow-float)]">
                   <span>
                     Holding <strong>{held.label}</strong> — tap a table or chair to seat them.
                   </span>
@@ -146,8 +146,17 @@ export function FocusShell({
             </div>
           ) : null}
           {children}
+          {/* Spec 65 §3.5: the plan's totals as a read-only pill, bottom left. */}
+          {rail.hidden ? null : (
+            <p
+              aria-label="Plan summary"
+              className="pointer-events-none absolute bottom-[5.75rem] left-4 z-20 rounded-full border border-app-line bg-app-surface px-4 py-1.5 text-[13px] tabular-nums text-app-ink shadow-[var(--app-shadow-float)]"
+            >
+              {tables.length} {tables.length === 1 ? "table" : "tables"} · {summary.seated + summary.emptyChairs} chairs · {summary.seated} seated
+            </p>
+          )}
         </main>
-        {panel && !rail.pinned ? <div className="absolute inset-y-0 left-12 z-30 flex">{panel}</div> : null}
+        {panel && !rail.pinned ? <div className="absolute inset-y-0 left-[5rem] z-30 flex">{panel}</div> : null}
       </div>
       <span className="sr-only">Event {eventId}</span>
     </div>
@@ -184,11 +193,11 @@ function TopBar({
   const current = data.layouts.find((l) => l.id === data.layoutId) ?? null;
   const space = data.spaces.find((s) => s.id === data.spaceId) ?? data.spaces[0] ?? null;
   return (
-    <header className="flex h-11 shrink-0 items-center gap-2 border-b border-line bg-white px-2 text-sm">
+    <header className="flex h-12 shrink-0 items-center gap-2 border-b border-app-line bg-app-surface px-3 text-sm">
       <button type="button" className="btn py-1" onClick={onLeave} title="Back to the seating page (Esc)">
         ← Seating
       </button>
-      <strong className="hidden max-w-[12rem] truncate md:inline" title={eventName}>
+      <strong className="hidden max-w-[12rem] truncate text-[15px] font-semibold text-app-ink md:inline" title={eventName}>
         {eventName}
       </strong>
       <Popover label={`${current?.name ?? "Layout"}${current && !current.isLive ? " (draft)" : ""}${current?.lockedAt ? " 🔒" : ""}`} title="Layouts: the live one, and drafts to try">
@@ -206,7 +215,7 @@ function TopBar({
         <button type="button" className="btn py-1" disabled={!canRedo} onClick={redo} title="Redo (Shift Ctrl or ⌘ Z)" aria-label="Redo">
           ↷
         </button>
-        <span className="hidden max-w-[14rem] truncate text-xs text-muted lg:inline" aria-live="polite">
+        <span className="hidden max-w-[14rem] truncate text-xs text-app-muted lg:inline" aria-live="polite">
           {saving ? "Saving…" : undoLabel ?? (redoLabel ? `Undone: ${redoLabel}` : "All changes saved")}
         </span>
       </div>
@@ -265,10 +274,10 @@ function Popover({ label, title, children }: { label: string; title: string; chi
   }, [open]);
   return (
     <div ref={box} className="relative">
-      <button type="button" className="btn max-w-[12rem] truncate py-1" aria-expanded={open} aria-haspopup="dialog" title={title} onClick={() => setOpen((o) => !o)}>
+      <button type="button" className="inline-flex max-w-[12rem] items-center gap-1 truncate rounded-b-lg border-t-2 border-app-primary px-3 py-2.5 text-[15px] font-medium text-app-ink hover:bg-app-fill/50" aria-expanded={open} aria-haspopup="dialog" title={title} onClick={() => setOpen((o) => !o)}>
         {label} <span aria-hidden>▾</span>
       </button>
-      {open ? <div className="absolute left-0 top-full z-50 mt-1 max-h-[80vh] w-[min(38rem,92vw)] overflow-y-auto rounded border border-line bg-white p-3 shadow-xl">{children}</div> : null}
+      {open ? <div className="absolute left-0 top-full z-50 mt-1 max-h-[80vh] w-[min(38rem,92vw)] overflow-y-auto rounded-xl border border-app-line bg-app-surface p-3 shadow-[var(--app-shadow-float)]">{children}</div> : null}
     </div>
   );
 }
@@ -294,13 +303,13 @@ function PanelHost({
 }) {
   const label = RAIL_PANELS.find((p) => p.id === id)!.label;
   return (
-    <aside aria-label={label} className={`flex w-80 shrink-0 flex-col border-r border-line bg-paper ${pinned ? "" : "shadow-xl"}`}>
-      <div className="flex h-9 shrink-0 items-center gap-1 border-b border-line px-3 text-sm">
-        <h2 className="font-medium">{label}</h2>
-        <button type="button" className={`ml-auto rounded px-1.5 text-xs ${pinned ? "bg-ink text-white" : "text-muted hover:bg-line/50"}`} aria-pressed={pinned} onClick={onPin} title={pinned ? "Unpin: float over the plan" : "Pin: keep beside the plan"}>
+    <aside aria-label={label} className={`my-4 mr-0 flex max-h-[calc(100%-2rem)] w-80 shrink-0 flex-col self-start overflow-hidden rounded-xl border border-app-line bg-app-surface ${pinned ? "" : "shadow-[var(--app-shadow-float)]"}`}>
+      <div className="flex h-11 shrink-0 items-center gap-1 border-b border-app-line px-3 text-sm">
+        <h2 className="text-base font-semibold text-app-ink">{label}</h2>
+        <button type="button" className={`ml-auto rounded px-1.5 text-xs ${pinned ? "bg-app-toggle-active text-white" : "text-app-muted hover:bg-app-fill/60"}`} aria-pressed={pinned} onClick={onPin} title={pinned ? "Unpin: float over the plan" : "Pin: keep beside the plan"}>
           {pinned ? "Pinned" : "Pin"}
         </button>
-        <button type="button" className="rounded px-1.5 text-muted hover:bg-line/50" onClick={onClose} aria-label={`Close ${label}`}>
+        <button type="button" className="rounded px-1.5 text-app-muted hover:bg-app-fill/60" onClick={onClose} aria-label={`Close ${label}`}>
           ✕
         </button>
       </div>
@@ -315,7 +324,7 @@ function PanelHost({
           canEdit ? (
             <LibraryPanel />
           ) : (
-            <p className="p-2 text-sm text-muted">The Library is for placing things, which needs a laptop or tablet and a room that isn&rsquo;t locked.</p>
+            <p className="p-2 text-sm text-app-muted">The Library is for placing things, which needs a laptop or tablet and a room that isn&rsquo;t locked.</p>
           )
         ) : id === "venue" ? (
           <>

@@ -32,7 +32,7 @@ export const PICKABLE_SHAPES = ["round", "long", "square", "head", "sweetheart",
 /** A small drawing of the shape, for the card header. */
 export function ShapeIcon({ shape }: { shape: SeatingTableShape }) {
   return (
-    <svg viewBox="0 0 20 20" className="h-4 w-4 shrink-0 text-muted" aria-hidden>
+    <svg viewBox="0 0 20 20" className="h-4 w-4 shrink-0 text-app-muted" aria-hidden>
       {shape === "round" ? <circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" strokeWidth="1.5" /> : null}
       {shape === "square" ? <rect x="3" y="3" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5" /> : null}
       {shape === "long" ? <rect x="1.5" y="6" width="17" height="8" fill="none" stroke="currentColor" strokeWidth="1.5" /> : null}
@@ -62,7 +62,7 @@ export function TablesGrid() {
   return (
     <div className="space-y-3">
       {tables.length === 0 ? (
-        <p className="card p-8 text-center text-sm text-muted">No tables yet — add your first one.</p>
+        <p className="card p-8 text-center text-sm text-app-muted">No tables yet — add your first one.</p>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {tables.map((t) => (
@@ -98,24 +98,24 @@ function TableCard({ table }: { table: SeatingTable }) {
           hold(null);
         }
       }}
-      className={`card flex min-h-32 flex-col gap-2 p-3 ${isOver ? "ring-2 ring-accent" : ""} ${
-        held ? "cursor-copy hover:ring-2 hover:ring-accent/60" : ""
+      className={`card flex min-h-32 flex-col gap-2 p-3 ${isOver ? "ring-2 ring-app-primary" : ""} ${
+        held ? "cursor-copy hover:ring-2 hover:ring-app-primary/60" : ""
       } ${warnings.length > 0 ? "border-amber-300" : ""}`}
     >
       <header className="flex items-center gap-2">
         <ShapeIcon shape={table.shape} />
         <h3 className="min-w-0 flex-1 truncate font-medium">{table.label}</h3>
         {table.accessible ? (
-          <span className="shrink-0 text-xs text-muted" title="Accessible table" aria-label="Accessible table">
+          <span className="shrink-0 text-xs text-app-muted" title="Accessible table" aria-label="Accessible table">
             ♿
           </span>
         ) : null}
-        <span className={`shrink-0 text-sm tabular-nums ${over ? "font-semibold text-red-700" : "text-muted"}`}>
+        <span className={`shrink-0 text-sm tabular-nums ${over ? "font-semibold text-red-700" : "text-app-muted"}`}>
           {occ.chairsTaken} / {table.capacity}
         </span>
         <button
           type="button"
-          className="rounded px-1.5 py-0.5 text-xs text-muted hover:bg-line/50 hover:text-ink"
+          className="rounded px-1.5 py-0.5 text-xs text-app-muted hover:bg-app-fill/60 hover:text-ink"
           onClick={(e) => {
             e.stopPropagation();
             openTable(table.id);
@@ -126,14 +126,14 @@ function TableCard({ table }: { table: SeatingTable }) {
       </header>
 
       {seated.length === 0 && table.reserved_seats === 0 ? (
-        <p className="flex-1 text-sm text-muted">{held ? `Tap to seat ${held.label} here` : "Drop guests here"}</p>
+        <p className="flex-1 text-sm text-app-muted">{held ? `Tap to seat ${held.label} here` : "Drop guests here"}</p>
       ) : (
         <div className="flex flex-wrap gap-1.5">
           {seated.map((a) => (
             <GuestChip key={a.guestId} guest={guestById.get(a.guestId)!} compact />
           ))}
           {table.reserved_seats > 0 ? (
-            <span className="rounded-full border border-dashed border-line px-2.5 py-0.5 text-xs text-muted">
+            <span className="rounded-full border border-dashed border-app-line px-2.5 py-0.5 text-xs text-app-muted">
               {table.reserved_seats} reserved{table.reserved_note ? ` · ${table.reserved_note}` : ""}
             </span>
           ) : null}
@@ -175,7 +175,7 @@ function AddTable() {
       }}
     >
       <label className="text-sm">
-        <span className="mb-1 block text-xs text-muted">Shape</span>
+        <span className="mb-1 block text-xs text-app-muted">Shape</span>
         <select
           value={shape}
           onChange={(e) => {
@@ -193,7 +193,7 @@ function AddTable() {
         </select>
       </label>
       <label className="text-sm">
-        <span className="mb-1 block text-xs text-muted">Seats</span>
+        <span className="mb-1 block text-xs text-app-muted">Seats</span>
         <input
           type="number"
           min={1}
@@ -204,7 +204,7 @@ function AddTable() {
         />
       </label>
       <label className="text-sm">
-        <span className="mb-1 block text-xs text-muted">How many</span>
+        <span className="mb-1 block text-xs text-app-muted">How many</span>
         <input type="number" min={1} max={40} value={count} onChange={(e) => setCount(Math.max(1, Math.min(40, Number(e.target.value) || 1)))} className="field w-20" aria-label="How many tables" />
       </label>
       <button type="submit" className="btn-primary" disabled={pending}>

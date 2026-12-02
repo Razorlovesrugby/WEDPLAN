@@ -10,15 +10,17 @@ import { ClipTokensCard } from "@/components/moodboards/clip-tokens-card";
 import { getPinterestAccount, listClipTokens } from "@/server/queries/moodboards";
 import { pinterestConfig } from "@/server/pinterest/client";
 import { restoreMoodboard } from "@/server/actions/moodboards";
+import { PageHeader } from "@/components/ui/page-header";
+import { UnderlineTabs } from "@/components/ui/sliding-tabs";
 
 export const metadata = { title: "Moodboards" };
 
 export default async function MoodboardsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ archived?: string; panel?: string }>;
+  searchParams: Promise<{ archived?: string; panel?: string; tab?: string }>;
 }) {
-  const { archived, panel } = await searchParams;
+  const { archived, panel, tab } = await searchParams;
   const showArchived = archived === "1";
   const wedding = await requireWedding();
 
@@ -29,7 +31,9 @@ export default async function MoodboardsPage({
   // only, as before: a planner has no access to either's credentials (0044).
   const isCouple = (await getViewerKind()) !== "planner";
   const showImport = isCouple && panel === "import";
-  const [clipTokens, pinterest] = showImport
+  // The Pinterest tab (spec 62 §4.6) shows the same two cards as the ⋯ panel, as the page body.
+  const showPinterest = isCouple && tab === "pinterest";
+  const [clipTokens, pinterest] = showImport || showPinterest
     ? await Promise.all([listClipTokens(wedding.id), getPinterestAccount(wedding.id)])
     : [[], null];
 
@@ -41,15 +45,20 @@ export default async function MoodboardsPage({
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="font-serif text-3xl">Moodboards</h1>
-          <p className="text-sm text-muted">
-            The vibe, in pictures — one board per audience, each shareable with a link that needs no
-            account.
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
+      <PageHeader
+        tabs={
+          isCouple ? (
+            <UnderlineTabs
+              tabs={[
+                { href: "/moodboards", label: "Boards" },
+                { href: "/moodboards?tab=pinterest", label: "Pinterest" },
+              ]}
+              activeHref={showPinterest ? "/moodboards?tab=pinterest" : "/moodboards"}
+            />
+          ) : undefined
+        }
+        title="Moodboards" description="The vibe, in pictures — one board per audience, each shareable with a link that needs no
+            account." actions={<><div className="flex items-center gap-3">
           <Link href="/moodboards/help" className="text-sm text-muted underline">
             How this works
           </Link>
@@ -58,8 +67,7 @@ export default async function MoodboardsPage({
             label="More for Moodboards"
             items={isCouple ? [{ href: "/moodboards?panel=import", label: "Pinterest & clipper" }] : []}
           />
-        </div>
-      </header>
+        </div></>} />
 
       {showImport ? (
         // In the side panel (spec 44); ?panel=import stays the address (the Pinterest callback returns there).
@@ -69,6 +77,13 @@ export default async function MoodboardsPage({
         </InspectorPortal>
       ) : null}
 
+      {showPinterest ? (
+        <div className="grid max-w-3xl gap-4">
+          <PinterestCard account={pinterest} configured={pinterestConfig() !== null} />
+          <ClipTokensCard tokens={clipTokens} boards={boards.map((board) => ({ id: board.id, title: board.title }))} />
+        </div>
+      ) : (
+        <>
       {!ready ? (
         <div className="card space-y-2 p-8 text-center text-sm">
           <p className="font-medium">Moodboards aren&rsquo;t set up on this database yet.</p>
@@ -155,6 +170,8 @@ export default async function MoodboardsPage({
           ))}
         </ul>
       ) : null}
+        </>
+      )}
     </div>
   );
 }

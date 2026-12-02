@@ -1,3 +1,4 @@
+import { DESIGN_TABS } from "./nav-tabs";
 import { PLANNER_NAV_HREFS } from "./planner-routes";
 
 /**
@@ -8,12 +9,18 @@ import { PLANNER_NAV_HREFS } from "./planner-routes";
  *
  * `matchPrefixes` are the routes an entry stays lit for. When two entries
  * claim the same path the longest prefix wins, which is how `/site/questions`
- * lights Inbox rather than Website.
+ * lights Inbox rather than Website. A star segment matches any one segment, so
+ * the Seating entry's events-star-seating prefix lights it for every event's plan.
+ *
+ * `children` are the indented sub-entries the laptop sidebar shows under an
+ * entry (spec 62 §4.5). They are not places of their own: the phone's More
+ * sheet and the command palette list the entry only.
  */
 export type NavEntry = {
   href: string;
   label: string;
   matchPrefixes: readonly string[];
+  children?: readonly { href: string; label: string; matchPrefixes?: readonly string[] }[];
 };
 
 export type NavGroup = {
@@ -48,11 +55,14 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   {
     id: "day",
     label: "The day",
-    // In the order you work: events, the day laid out, its shots, then running it (spec 56).
-    // Seating stays under Events, reached through each event (spec 41 Q3).
+    // In the order you work: events, seating, the day laid out, its links, its shots, then running it (spec 56).
+    // Seating and Day links are top-level entries as well as being reached through
+    // Events and the Run sheet tabs (spec 62 §4.5); the longer prefix lights them.
     entries: [
-      { href: "/events", label: "Events", matchPrefixes: ["/events", "/seating"] },
+      { href: "/events", label: "Events", matchPrefixes: ["/events"] },
+      { href: "/seating", label: "Seating", matchPrefixes: ["/seating", "/events/*/seating"] },
       { href: "/run-sheet", label: "Run sheet", matchPrefixes: ["/run-sheet"] },
+      { href: "/run-sheet/links", label: "Day links", matchPrefixes: ["/run-sheet/links"] },
       { href: "/shots", label: "Shot list", matchPrefixes: ["/shots"] },
       { href: "/day", label: "On the day", matchPrefixes: ["/day"] },
     ],
@@ -70,6 +80,8 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         href: "/site",
         label: "Design",
         matchPrefixes: ["/site", "/travel", "/gallery", "/invitations/save-the-date", "/questions"],
+        // Today's eight Design tabs, indented under the entry (spec 62 §4.5).
+        children: DESIGN_TABS,
       },
       { href: "/invitations", label: "Invitations", matchPrefixes: ["/invitations"] },
       // The route is /gifts, not /registry: /registry/<slug> is the PUBLIC page (spec 36 §5).
@@ -96,9 +108,14 @@ export function navGroupsFor(viewer: Viewer): NavGroup[] {
   })).filter((group) => group.entries.length > 0);
 }
 
-function matchLength(pathname: string, prefix: string): number {
+/** How much of `pathname` a prefix claims (0 for no match); a star segment matches any one segment. */
+export function matchLength(pathname: string, prefix: string): number {
   if (prefix === "/") return pathname === "/" ? 1 : 0;
-  return pathname === prefix || pathname.startsWith(`${prefix}/`) ? prefix.length : 0;
+  const want = prefix.split("/");
+  const have = pathname.split("/");
+  if (have.length < want.length) return 0;
+  for (let i = 0; i < want.length; i += 1) if (want[i] !== "*" && want[i] !== have[i]) return 0;
+  return have.slice(0, want.length).join("/").length;
 }
 
 /** The href of the entry a path belongs to (longest matching prefix), or null. */

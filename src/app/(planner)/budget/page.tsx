@@ -21,6 +21,7 @@ import { leftOutNote } from "@/lib/unable-to-attend";
 import { PaymentCalendar } from "@/components/budget/payment-calendar";
 import { formatMoney, pluralise } from "@/lib/format";
 import { sectionAllocation } from "@/lib/budget";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata = { title: "Budget" };
 
@@ -85,10 +86,7 @@ export default async function BudgetPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="font-serif text-2xl">Budget</h1>
-        <NewCategoryForm />
-      </div>
+      <PageHeader title="Budget" description="What you plan to spend, what is committed and what is paid." actions={<><NewCategoryForm /></>} />
 
       {summary ? (
         <BudgetHeader

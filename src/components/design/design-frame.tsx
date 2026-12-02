@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { SubTabs } from "@/components/sub-tabs";
+import { UnderlineTabs } from "@/components/ui/sliding-tabs";
 import { DESIGN_TABS } from "@/lib/nav-tabs";
 import type { PreviewHousehold } from "@/lib/site/preview-households";
 import { DesignPreview } from "./design-preview";
@@ -34,7 +34,7 @@ export function DesignFrame({
 }) {
   return (
     <div className="space-y-5">
-      <SubTabs tabs={DESIGN_TABS} />
+      <UnderlineTabs tabs={DESIGN_TABS} />
       {title ? (
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">

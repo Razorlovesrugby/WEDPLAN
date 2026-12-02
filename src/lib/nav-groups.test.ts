@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { describe, expect, it } from "vitest";
-import { NAV_GROUPS, activeHref, activeTabId, moreGroupsFor, navGroupsFor, tabsFor } from "./nav-groups";
+import { NAV_GROUPS, activeHref, activeTabId, matchLength, moreGroupsFor, navGroupsFor, tabsFor } from "./nav-groups";
 import { DESIGN_TABS, GUESTS_TABS, REGISTRY_TABS, RUN_SHEET_TABS, TASKS_TABS } from "./nav-tabs";
 import { PLANNER_NAV_HREFS } from "./planner-routes";
 
@@ -55,12 +55,17 @@ describe("which entry a path lights", () => {
     ["/lists/x", "/lists"],
     ["/households/x", "/guests"],
     ["/guests/rank", "/guests"],
-    ["/seating", "/events"],
+    ["/seating", "/seating"],
+    ["/events/x/seating", "/seating"],
+    ["/events/x/seating/print", "/seating"],
+    ["/events", "/events"],
+    ["/events/x", "/events"],
     ["/events/x/run-sheet", "/events"],
     ["/run-sheet", "/run-sheet"],
     ["/run-sheet/people", "/run-sheet"],
-    ["/run-sheet/links", "/run-sheet"],
-    ["/run-sheet/links/preview/x", "/run-sheet"],
+    ["/run-sheet/links", "/run-sheet/links"],
+    ["/run-sheet/links/preview/x", "/run-sheet/links"],
+    ["/run-sheet/links/print", "/run-sheet/links"],
     ["/questions", "/site"],
     ["/invitations/save-the-date", "/site"],
     ["/invitations", "/invitations"],
@@ -81,9 +86,23 @@ describe("which entry a path lights", () => {
 });
 
 describe("the day's group (spec 56)", () => {
-  it("lists Events, Run sheet, Shot list, On the day in working order", () => {
+  it("lists Events, Seating, Run sheet, Day links, Shot list, On the day in working order", () => {
     const day = NAV_GROUPS.find((group) => group.id === "day")!;
-    expect(day.entries.map((entry) => entry.label)).toEqual(["Events", "Run sheet", "Shot list", "On the day"]);
+    expect(day.entries.map((entry) => entry.label)).toEqual([
+      "Events",
+      "Seating",
+      "Run sheet",
+      "Day links",
+      "Shot list",
+      "On the day",
+    ]);
+  });
+
+  it("gives a planner Seating but not Day links (spec 62 §4.5: Day links are couple only)", () => {
+    const planner = hrefs(navGroupsFor("planner"));
+    expect(planner).toContain("/seating");
+    expect(planner).not.toContain("/run-sheet/links");
+    expect(hrefs(navGroupsFor("couple"))).toContain("/run-sheet/links");
   });
 
   it("lets a planner reach the run sheet", () => {
@@ -165,5 +184,35 @@ describe("every Design tab uses the shared Design frame (spec 42 §5.3)", () => 
   it.each(routes)("%s", (href) => {
     const file = join(PLANNER_DIR, href, "page.tsx");
     expect(readFileSync(file, "utf8"), `${href} must render inside <DesignFrame>`).toMatch(/<DesignFrame[\s>]/);
+  });
+});
+
+describe("Design's sub-entries (spec 62 §4.5)", () => {
+  const design = NAV_GROUPS.flatMap((group) => group.entries).find((entry) => entry.href === "/site")!;
+
+  it("are today's eight Design tabs, in order", () => {
+    expect(design.children?.map((child) => child.label)).toEqual([
+      "Invitation",
+      "Save the date",
+      "Registry",
+      "RSVP questions",
+      "Theme",
+      "Travel",
+      "Photos",
+      "Extras",
+    ]);
+  });
+
+  it("stay out of the phone's More list: only the Design entry is there", () => {
+    expect(hrefs(moreGroupsFor("couple"))).not.toContain("/site/theme");
+  });
+});
+
+describe("matchLength", () => {
+  it("lets a * stand for one segment", () => {
+    expect(matchLength("/events/abc/seating", "/events/*/seating")).toBe("/events/abc/seating".length);
+    expect(matchLength("/events/abc/seating/print", "/events/*/seating")).toBe("/events/abc/seating".length);
+    expect(matchLength("/events/abc/run-sheet", "/events/*/seating")).toBe(0);
+    expect(matchLength("/events/seating", "/events/*/seating")).toBe(0);
   });
 });

@@ -1,8 +1,8 @@
 import { CalendarView } from "@/components/lists/calendar-view";
-import { SubTabs } from "@/components/sub-tabs";
-import { TASKS_TABS } from "@/lib/nav-tabs";
+import { TasksViewSwitcher } from "@/components/lists/tasks-view-switcher";
 import { getTimelineItems } from "@/server/queries/lists";
 import { requireWedding } from "@/server/queries/wedding";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata = { title: "Calendar" };
 
@@ -12,8 +12,7 @@ export default async function CalendarPage() {
 
   return (
     <div className="space-y-4">
-      <SubTabs tabs={TASKS_TABS} />
-      <h1 className="font-serif text-2xl">Calendar</h1>
+      <PageHeader tabs={<TasksViewSwitcher />} title="Tasks" description="Track your wedding planning tasks and stay organised" tabsAlign="end" />
       <CalendarView items={items} windowDays={wedding.reminder_window_days} timezone={wedding.timezone} />
     </div>
   );

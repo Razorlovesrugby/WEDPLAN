@@ -6,6 +6,7 @@ import { getTravel } from "@/server/queries/travel";
 import { getArrivalPoints } from "@/server/queries/site-extras";
 import { requireWedding } from "@/server/queries/wedding";
 import { createClient } from "@/lib/supabase/server";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata = { title: "Getting there" };
 
@@ -26,17 +27,12 @@ export default async function TravelPage() {
 
   return (
     <DesignFrame preview={{ households, anchor: "travel" }}>
-      <div>
-        <h1 className="font-serif text-2xl">Getting there</h1>
-        <p className="mt-1 max-w-2xl text-sm text-muted">
-          The coach, parking, and somewhere to stay. All of it shows on every household&rsquo;s
+      <PageHeader title="Getting there" description={<>The coach, parking, and somewhere to stay. All of it shows on every household&rsquo;s
           page (
           <Link href="/site/preview" className="underline" target="_blank" rel="noreferrer">
             preview it
           </Link>
-          ); seats are reserved by each household from their own invitation link.
-        </p>
-      </div>
+          ); seats are reserved by each household from their own invitation link.</>} />
 
       <TravelEditor
         data={data}

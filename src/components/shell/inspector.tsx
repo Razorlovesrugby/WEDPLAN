@@ -109,10 +109,10 @@ function InspectorPanel({ onTarget }: { onTarget: (node: HTMLElement | null) => 
       <aside
         aria-label={active ? active.title : undefined}
         hidden={!active}
-        className="fixed inset-x-0 bottom-0 z-50 max-h-[85dvh] overflow-y-auto rounded-t-xl border-t border-line bg-white shadow-2xl lg:sticky lg:inset-auto lg:top-0 lg:z-auto lg:h-dvh lg:max-h-none lg:w-[420px] lg:shrink-0 lg:rounded-none lg:border-l lg:border-t-0 lg:shadow-none"
+        className="app-shell-inspector fixed inset-x-0 bottom-0 z-50 max-h-[85dvh] overflow-y-auto rounded-t-xl border-t border-line bg-white shadow-2xl lg:static lg:inset-auto lg:z-auto lg:h-full lg:max-h-none lg:w-[420px] lg:shrink-0 lg:rounded-none lg:border-l lg:border-t-0 lg:border-app-line lg:bg-app-surface lg:shadow-none"
         style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
       >
-        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-white px-4 py-3">
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-white px-4 py-3 lg:border-app-line lg:bg-app-surface">
           <h2 ref={heading} tabIndex={-1} className="min-w-0 truncate font-medium outline-none">
             {active?.title}
           </h2>

@@ -1,6 +1,7 @@
 import { GeneratePlanButton } from "@/components/lists/generate-plan-button";
 import { getTimelineTemplatePreview } from "@/server/queries/lists";
 import { requireWedding } from "@/server/queries/wedding";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata = { title: "Countdown" };
 
@@ -57,13 +58,10 @@ export default async function SetupPlanPage() {
 
   return (
     <div className="max-w-3xl space-y-5">
-      <h1 className="font-serif text-2xl">Countdown preview</h1>
-      <p className="text-sm text-muted">
-        {preview.items.length} tasks computed against {wedding.wedding_date}.
+      <PageHeader title="Countdown preview" description={<>{preview.items.length} tasks computed against {wedding.wedding_date}.
         {overdueCount > 0
           ? ` ${overdueCount} would land before today — they still generate, dated correctly, just flagged as overdue.`
-          : ""}
-      </p>
+          : ""}</>} />
 
       <GeneratePlanButton />
 

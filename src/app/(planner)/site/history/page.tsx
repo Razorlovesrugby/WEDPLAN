@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireWedding } from "@/server/queries/wedding";
 import { listRevisions } from "@/server/queries/site-blocks";
 import { RevisionList } from "@/components/site/editor/revision-list";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata = { title: "Site history" };
 
@@ -19,12 +20,9 @@ export default async function SiteHistoryPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="font-serif text-2xl">Published versions</h1>
-        <Link href="/site" className="btn">
+      <PageHeader title="Published versions" description="Every version of your site you have published." actions={<><Link href="/site" className="btn">
           Back to the site
-        </Link>
-      </div>
+        </Link></>} />
 
       {revisions.length === 0 ? (
         <p className="text-sm text-muted">Nothing published yet.</p>

@@ -81,11 +81,11 @@ export function Tray() {
           hold(null);
         }
       }}
-      className={`card flex flex-col gap-3 p-3 ${isOver || (held && heldIsSeated) ? "ring-2 ring-accent" : ""}`}
+      className={`card flex flex-col gap-3 p-3 ${isOver || (held && heldIsSeated) ? "ring-2 ring-app-primary" : ""}`}
     >
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="font-medium">Not yet seated</h2>
-        <span className="flex items-baseline gap-2 text-sm text-muted">
+        <span className="flex items-baseline gap-2 text-sm text-app-muted">
           {count}
           <button
             type="button"
@@ -104,8 +104,8 @@ export function Tray() {
       </div>
 
       {selectMode ? (
-        <div className="space-y-1.5 rounded bg-line/30 p-2 text-sm" onClick={(e) => e.stopPropagation()}>
-          <p className="text-xs text-muted">Tick people (Shift-click for a range), then pick a table.</p>
+        <div className="space-y-1.5 rounded bg-app-fill/50 p-2 text-sm" onClick={(e) => e.stopPropagation()}>
+          <p className="text-xs text-app-muted">Tick people (Shift-click for a range), then pick a table.</p>
           <div className="flex gap-2">
             <select className="field flex-1" aria-label="Table" value={seatAt} onChange={(e) => setSeatAt(e.target.value)}>
               <option value="">Seat {selected.size || ""} at…</option>
@@ -120,7 +120,7 @@ export function Tray() {
       ) : null}
 
       {held && heldIsSeated ? (
-        <p className="rounded bg-accent/10 px-2 py-1 text-xs text-ink">Tap here to take {held.label} off their table.</p>
+        <p className="rounded bg-app-primary/10 px-2 py-1 text-xs text-ink">Tap here to take {held.label} off their table.</p>
       ) : null}
 
       <div className="grid grid-cols-2 gap-2" onClick={(e) => e.stopPropagation()}>
@@ -160,7 +160,7 @@ export function Tray() {
       </div>
 
       {hiddenByFilter > 0 ? (
-        <p className="text-xs text-muted" onClick={(e) => e.stopPropagation()}>
+        <p className="text-xs text-app-muted" onClick={(e) => e.stopPropagation()}>
           {hiddenByFilter} hidden by the filter.{" "}
           <button type="button" className="underline" onClick={() => { setQuery(""); setTagId(""); setSide(""); }}>Show all</button>
         </p>
@@ -168,17 +168,17 @@ export function Tray() {
 
       {seatedMatches.length > 0 ? (
         <div className="space-y-1 text-sm" onClick={(e) => e.stopPropagation()}>
-          <p className="text-xs uppercase tracking-wide text-muted">Already seated</p>
+          <p className="text-xs uppercase tracking-wide text-app-muted">Already seated</p>
           {seatedMatches.map(({ guest, table }) => (
             <button key={guest.id} type="button" className="block w-full rounded px-1 text-left hover:bg-line/40" onClick={() => focusGuest(guest.id)}>
-              {guestName(guest)} <span className="text-xs text-muted">· {table}</span>
+              {guestName(guest)} <span className="text-xs text-app-muted">· {table}</span>
             </button>
           ))}
         </div>
       ) : null}
 
       {households.length === 0 ? (
-        <p className="py-4 text-center text-sm text-muted">
+        <p className="py-4 text-center text-sm text-app-muted">
           {query || tagId || side ? "Nobody unseated matches." : "Everyone coming has a seat."}
         </p>
       ) : (
@@ -203,7 +203,7 @@ function TrayHouseholdRow({ household }: { household: TrayHousehold }) {
   const isHeld = held !== null && held.guestIds.length === ids.length && held.guestIds.every((id) => ids.includes(id));
 
   return (
-    <li className="rounded border border-line/70 p-2" onClick={(e) => e.stopPropagation()}>
+    <li className="rounded border border-app-line/70 p-2" onClick={(e) => e.stopPropagation()}>
       {household.guests.length > 1 ? (
         <button
           ref={setNodeRef}
@@ -213,7 +213,7 @@ function TrayHouseholdRow({ household }: { household: TrayHousehold }) {
           onClick={() => (selectMode ? setSelected(new Set([...selected, ...ids])) : hold(isHeld ? null : { guestIds: ids, label }))}
           aria-pressed={isHeld}
           className={`mb-1.5 w-full rounded px-1 text-left text-xs font-medium uppercase tracking-wide ${
-            isHeld ? "bg-ink text-white" : "text-muted hover:bg-line/40"
+            isHeld ? "bg-app-toggle-active text-white" : "text-app-muted hover:bg-line/40"
           }`}
           title="Drag or tap to seat the whole household"
         >

@@ -6,6 +6,8 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Fragment, useMemo, useState, useTransition, type ReactNode } from "react";
 import { InlineText } from "./inline-text";
+import { GuestsToolbar } from "./guests-toolbar";
+import { EmptyState } from "@/components/ui/empty-state";
 import { HouseholdPicker } from "./household-picker";
 import { HouseholdLinks } from "./household-links";
 import { InviteCell } from "./invite-cell";
@@ -31,6 +33,7 @@ import type { GuestListItem } from "@/server/queries/guests";
 import type { SaveTheDateOpens } from "@/server/queries/save-the-date";
 import type {
   CollaboratorRow,
+  CutLineRow,
   EventRow,
   GuestEventInviteView,
   HouseholdView,
@@ -76,6 +79,7 @@ export function GuestsTable({
   weddingName,
   dateLabel,
   dietaryNeeds = {},
+  filterData,
 }: {
   /** Structured dietary needs by guest (spec 57 Part H). */
   dietaryNeeds?: Record<string, DietaryNeed[]>;
@@ -96,6 +100,8 @@ export function GuestsTable({
   /** For the WhatsApp message in each household's Links menu. */
   weddingName: string;
   dateLabel: string;
+  /** What the laptop toolbar needs beyond the table's own props. */
+  filterData: { cutLines: CutLineRow[]; activeCount: number; exportQuery: string };
 }) {
   const searchParams = useSearchParams();
   const view = parseGuestView(searchParams.get("view"));
@@ -222,11 +228,69 @@ export function GuestsTable({
     return result;
   }
 
+  // Columns and Rows, in the toolbar's Columns popover (spec 63 §3.3).
+  const viewControls = (
+    <>
+      <Segmented
+        label="Columns"
+        value={view}
+        options={GUEST_VIEWS.map((entry) => ({ value: entry.id, label: entry.label }))}
+        onChange={(next: GuestView) => setUrlParam("view", next === "rsvp" ? null : next)}
+      />
+      <Segmented
+        label="Rows"
+        value={grouped ? "households" : "people"}
+        options={[
+          { value: "households", label: "Households" },
+          { value: "people", label: "One row per person" },
+        ]}
+        onChange={(next) => setUrlParam("rows", next === "people" ? "people" : null)}
+      />
+    </>
+  );
+
   if (guests.length === 0) {
+    // The toolbar stays, so a filter that matches nobody can still be cleared (spec 63 §3.4).
+    const keep = new URLSearchParams();
+    for (const key of ["view", "rows"]) {
+      const value = searchParams.get(key);
+      if (value) keep.set(key, value);
+    }
+    const clearHref = keep.toString() ? `/guests?${keep.toString()}` : "/guests";
     return (
-      <p className="card p-8 text-center text-sm text-muted">
-        No guests match these filters.
-      </p>
+      <div className="space-y-3">
+        <GuestsToolbar
+          tags={tags}
+          events={events}
+          cutLines={filterData.cutLines}
+          collaborators={collaborators}
+          activeCount={filterData.activeCount}
+          exportQuery={filterData.exportQuery}
+          columns={viewControls}
+        />
+        <div className="card">
+          {filterData.activeCount > 0 ? (
+            <EmptyState
+              title="No guests match these filters"
+              action={
+                <Link href={clearHref} className="btn" replace scroll={false}>
+                  Clear filters
+                </Link>
+              }
+            />
+          ) : (
+            <EmptyState
+              title="No guests yet"
+              detail="Start by adding your first household."
+              action={
+                <Link href="/households/new" className="btn btn-primary">
+                  + Add household
+                </Link>
+              }
+            />
+          )}
+        </div>
+      </div>
     );
   }
 
@@ -240,7 +304,7 @@ export function GuestsTable({
 
   const td = "px-3 py-1.5 align-middle";
   const nameTd = (extra = "") =>
-    `sticky left-0 z-[1] whitespace-nowrap border-r border-line/60 px-3 py-1.5 align-middle ${extra}`;
+    `sticky left-0 z-[1] whitespace-nowrap border-r border-app-line px-3 py-1.5 align-middle ${extra}`;
 
   function tierChip(guest: GuestListItem) {
     return (
@@ -270,8 +334,9 @@ export function GuestsTable({
           return (
             <span
               key={id}
-              className="whitespace-nowrap rounded px-1.5 py-0.5 text-xs"
-              style={{ backgroundColor: `${tag.colour}22`, color: tag.colour }}
+              className="whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium"
+              // The tag's own colour, as always; Folia's purple chip when it has none (spec 63 §3.4).
+              style={{ backgroundColor: tag.colour ? `${tag.colour}22` : "#F3E8FF", color: tag.colour || "#7C3AED" }}
             >
               {tag.name}
             </span>
@@ -287,8 +352,8 @@ export function GuestsTable({
         {address}
       </span>
     ) : (
-      <Link href={`/households/${householdId}`} className="text-xs text-amber-800 hover:underline">
-        Add address
+      <Link href={`/households/${householdId}`} className="text-xs text-app-faint hover:underline">
+        Add address…
       </Link>
     );
   }
@@ -387,6 +452,8 @@ export function GuestsTable({
               </span>
             ) : null}
           </span>
+          {/* Spec 63 §3.4: the email under the name. The Contact column keeps it too. */}
+          {guest.email ? <span className="block max-w-[16rem] truncate text-[13px] text-app-muted">{guest.email}</span> : null}
           {under}
         </span>
       </span>
@@ -404,8 +471,8 @@ export function GuestsTable({
     const showHouseholdUnder =
       mode === "solo" && guest.household_name.trim().toLowerCase() !== fullName.toLowerCase();
     return (
-      <tr key={guest.id} className="group border-b border-line/60 bg-white hover:bg-paper/70">
-        <td className={nameTd(`bg-white group-hover:bg-paper ${dim ? FADED_NAME : ""}`)}>
+      <tr key={guest.id} className="group border-b border-app-line bg-app-surface hover:bg-app-fill/50">
+        <td className={nameTd(`bg-app-surface group-hover:bg-[#F5F5F7] ${dim ? FADED_NAME : ""}`)}>
           {personName(
             guest,
             showHouseholdUnder ? (
@@ -465,7 +532,7 @@ export function GuestsTable({
             <DietaryCell guestId={guest.id} name={guestName(guest)} needs={dietaryNeeds[guest.id] ?? []}>
               <InlineText
                 value={guest.dietary}
-                placeholder="None given"
+                placeholder="Add dietary needs…"
                 ariaLabel={`Dietary requirements for ${guestName(guest)}`}
                 onSave={(next) => updateGuest(guest.id, { dietary: next })}
               />
@@ -567,8 +634,8 @@ export function GuestsTable({
 
     return (
       <Fragment key={group.householdId}>
-        <tr className="group border-b border-line/60 bg-paper hover:bg-line/30">
-          <td className={nameTd(`bg-paper group-hover:bg-[rgb(244_241_237)] ${allUnable ? FADED_NAME : ""}`)}>
+        <tr className="group border-b border-app-line bg-app-panel hover:bg-app-fill/50">
+          <td className={nameTd(`bg-app-panel group-hover:bg-[#F2F2F5] ${allUnable ? FADED_NAME : ""}`)}>
             <span className="flex items-center gap-2.5">
               <input
                 type="checkbox"
@@ -607,8 +674,8 @@ export function GuestsTable({
           : group.guests.map((guest) => {
               const dim = guest.unable_to_attend_at !== null;
               return (
-                <tr key={guest.id} className="group border-b border-line/60 bg-white hover:bg-paper/70">
-                  <td className={nameTd(`bg-white pl-10 group-hover:bg-paper ${dim ? FADED_NAME : ""}`)}>
+                <tr key={guest.id} className="group border-b border-app-line bg-app-surface hover:bg-app-fill/50">
+                  <td className={nameTd(`bg-app-surface pl-10 group-hover:bg-[#F5F5F7] ${dim ? FADED_NAME : ""}`)}>
                     {personName(guest)}
                   </td>
                   {columns.map((column) => (
@@ -784,64 +851,24 @@ export function GuestsTable({
 
   return (
     <div className="space-y-3">
-      {selected.size > 0 ? (
-        <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 rounded border border-line bg-white p-2 shadow-sm">
-          <span className="text-sm font-medium">
-            {selected.size} selected
-          </span>
-          <select value={bulkTag} onChange={(e) => setBulkTag(e.target.value)} className="field w-auto">
-            <option value="">Choose a tag…</option>
-            {tags.map((tag) => (
-              <option key={tag.id} value={tag.id}>
-                {tag.name}
-              </option>
-            ))}
-          </select>
-          <button type="button" className="btn" disabled={!bulkTag || pending} onClick={() => applyBulkTag("add")}>
-            Add tag
-          </button>
-          <button type="button" className="btn" disabled={!bulkTag || pending} onClick={() => applyBulkTag("remove")}>
-            Remove tag
-          </button>
-          <span className="border-l border-line pl-2">
-            <HouseholdPicker households={households} label="Move to household…" move={moveSelection} />
-          </span>
-          <button type="button" className="btn ml-auto" onClick={() => setSelected(new Set())}>
-            Clear selection
-          </button>
-        </div>
-      ) : null}
-
       {message ? <p className="text-sm text-muted">{message}</p> : null}
 
       {phoneCards()}
 
-      <div className="card hidden md:block">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-3 py-2.5">
-          <Segmented
-            label="Columns"
-            value={view}
-            options={GUEST_VIEWS.map((entry) => ({ value: entry.id, label: entry.label }))}
-            onChange={(next: GuestView) => setUrlParam("view", next === "rsvp" ? null : next)}
-          />
-          <Segmented
-            label="Rows"
-            value={grouped ? "households" : "people"}
-            options={[
-              { value: "households", label: "Households" },
-              { value: "people", label: "One row per person" },
-            ]}
-            onChange={(next) => setUrlParam("rows", next === "people" ? "people" : null)}
-          />
-          <span className="ml-auto flex items-center gap-3 text-xs text-muted">
-            <span className="tabular-nums">
-              {householdCount} {householdCount === 1 ? "household" : "households"} · {guests.length}{" "}
-              {guests.length === 1 ? "guest" : "guests"}
-            </span>
+      <GuestsToolbar
+        tags={tags}
+        events={events}
+        cutLines={filterData.cutLines}
+        collaborators={collaborators}
+        activeCount={filterData.activeCount}
+        exportQuery={filterData.exportQuery}
+        columns={
+          <>
+            {viewControls}
             {anyCollapsible ? (
               <button
                 type="button"
-                className="rounded px-1.5 py-1 font-medium text-ink hover:bg-line/50"
+                className="btn w-full"
                 onClick={() =>
                   setCollapsed(allCollapsed ? new Set() : new Set(multiGroups.map((group) => group.householdId)))
                 }
@@ -849,17 +876,19 @@ export function GuestsTable({
                 {allCollapsed ? "Expand all" : "Collapse all"}
               </button>
             ) : null}
-          </span>
-        </div>
+          </>
+        }
+      />
 
+      <div className="card hidden md:block">
         {/* `relative` keeps the cells' absolutely positioned sr-only labels
             inside this scroller; without it they widen the whole page on a
             phone and Safari zooms out to fit. */}
         <div className="relative overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="border-b border-line text-left text-xs uppercase tracking-wide text-muted">
+            <thead className="bg-app-fill text-left text-sm font-medium text-app-ink">
               <tr>
-                <th scope="col" className={`${th} sticky left-0 z-[1] border-r border-line/60 bg-white`}>
+                <th scope="col" className={`${th} sticky left-0 z-[1] border-r border-app-line bg-app-fill`}>
                   <span className="flex items-center gap-2.5">
                     <input
                       type="checkbox"
@@ -904,6 +933,39 @@ export function GuestsTable({
         ) : null}
       </div>
 
+      <p className="hidden text-sm tabular-nums text-app-muted md:block">
+        {householdCount} {householdCount === 1 ? "household" : "households"} · {guests.length}{" "}
+        {guests.length === 1 ? "guest" : "guests"}
+      </p>
+
+      {selected.size > 0 ? (
+        <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 rounded border border-line bg-white p-2 shadow-sm md:bottom-6 md:top-auto md:mx-auto md:w-fit md:max-w-full md:rounded-full md:border-app-line md:bg-app-surface md:px-4 md:shadow-[var(--app-shadow-float)]">
+          <span className="text-sm font-medium">
+            {selected.size} selected
+          </span>
+          <select value={bulkTag} onChange={(e) => setBulkTag(e.target.value)} className="field w-auto">
+            <option value="">Choose a tag…</option>
+            {tags.map((tag) => (
+              <option key={tag.id} value={tag.id}>
+                {tag.name}
+              </option>
+            ))}
+          </select>
+          <button type="button" className="btn" disabled={!bulkTag || pending} onClick={() => applyBulkTag("add")}>
+            Add tag
+          </button>
+          <button type="button" className="btn" disabled={!bulkTag || pending} onClick={() => applyBulkTag("remove")}>
+            Remove tag
+          </button>
+          <span className="border-l border-line pl-2">
+            <HouseholdPicker households={households} label="Move to household…" move={moveSelection} />
+          </span>
+          <button type="button" className="btn ml-auto" onClick={() => setSelected(new Set())}>
+            Clear selection
+          </button>
+        </div>
+      ) : null}
+
       <p className="hidden text-xs text-muted md:block">
         Last name, email and dietary are editable here; everything else is on the guest page. Click
         an event cell to invite someone, mark their invitation as sent, or record an answer. Each
@@ -927,7 +989,7 @@ function Segmented<T extends string>({
   onChange: (next: T) => void;
 }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex max-w-full flex-wrap gap-0.5 rounded-lg border border-line bg-line/30 p-0.5">
+    <div role="group" aria-label={label} className="inline-flex max-w-full flex-wrap gap-0.5 rounded-full border border-app-line bg-app-surface p-1">
       {options.map((option) => {
         const active = option.value === value;
         return (
@@ -936,8 +998,8 @@ function Segmented<T extends string>({
             type="button"
             aria-pressed={active}
             onClick={() => onChange(option.value)}
-            className={`rounded-md px-2.5 py-1 text-xs transition-colors ${
-              active ? "bg-white font-medium text-ink shadow-sm" : "text-muted hover:text-ink"
+            className={`rounded-full px-3 py-1 text-sm transition-colors ${
+              active ? "bg-app-toggle-active font-medium text-white" : "text-app-muted hover:text-app-ink"
             }`}
           >
             {option.label}

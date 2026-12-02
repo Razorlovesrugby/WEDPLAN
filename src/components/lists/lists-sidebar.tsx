@@ -22,11 +22,11 @@ import { useDragSensors } from "@/components/ui/use-drag-sensors";
 import { RowMenu, moveItems, type RowMenuItem } from "@/components/ui/row-menu";
 
 const SMART_VIEWS = [
-  { view: "today", label: "Today" },
-  { view: "scheduled", label: "Scheduled" },
-  { view: "flagged", label: "Flagged" },
-  { view: "all", label: "All" },
-  { view: "mine", label: "Assigned to me" },
+  { view: "today", label: "Today", icon: "M12 4v2m0 12v2M4 12h2m12 0h2M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" },
+  { view: "scheduled", label: "Scheduled", icon: "M4 6h16v14H4V6Zm0 4h16M8.5 3.5v4M15.5 3.5v4" },
+  { view: "flagged", label: "Flagged", icon: "M6 4v16M6 5h11l-2 4 2 4H6" },
+  { view: "all", label: "All", icon: "M9 6.5h11M9 12h11M9 17.5h11M4 6.5h.01M4 12h.01M4 17.5h.01" },
+  { view: "mine", label: "Assigned to me", icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8c.6-3.4 3.2-5.5 7-5.5s6.4 2.1 7 5.5" },
 ] as const;
 
 /**
@@ -100,24 +100,27 @@ export function ListsSidebar({
   }
 
   return (
-    <nav aria-label="Lists" className="w-full shrink-0 space-y-4 sm:w-48">
+    <nav aria-label="Lists" className="card w-full shrink-0 space-y-4 p-3 sm:w-60 sm:self-start">
       <div className="space-y-0.5">
-        {SMART_VIEWS.map(({ view, label }) => (
+        {SMART_VIEWS.map(({ view, label, icon }) => (
           <Link
             key={view}
             href={`/lists?view=${view}`}
             aria-current={activeView === view ? "page" : undefined}
-            className={`block rounded px-2 py-1.5 text-sm ${
-              activeView === view ? "bg-ink text-white" : "text-muted hover:bg-line/50 hover:text-ink"
+            className={`flex items-center gap-3 rounded-[10px] px-3 py-2 text-sm transition-colors duration-150 ${
+              activeView === view ? "bg-app-fill font-medium text-app-ink" : "text-app-ink hover:bg-app-fill/50"
             }`}
           >
+            <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" className="h-[18px] w-[18px] shrink-0 text-app-muted">
+              <path d={icon} />
+            </svg>
             {label}
           </Link>
         ))}
       </div>
 
       <div>
-        <p className="mb-1 px-2 text-xs font-medium uppercase tracking-wide text-muted">Your tasks</p>
+        <p className="mb-1 px-3 text-[13px] text-app-muted">My lists</p>
         <DndContext
           sensors={sensors}
           collisionDetection={closestCenter}
@@ -181,8 +184,8 @@ function SortableListLink({
       <Link
         href={`/lists/${list.id}`}
         aria-current={active ? "page" : undefined}
-        className={`flex min-w-0 flex-1 items-center gap-2 rounded px-2 py-1.5 text-sm ${
-          active ? "bg-ink text-white" : "text-muted hover:bg-line/50 hover:text-ink"
+        className={`flex min-w-0 flex-1 items-center gap-2 rounded-[10px] px-3 py-2 text-sm transition-colors duration-150 ${
+          active ? "bg-app-fill font-medium text-app-ink" : "text-app-ink hover:bg-app-fill/50"
         }`}
       >
         {/* A list is either a color or an emoji, never both — icon wins when set (spec 16 §2). */}
@@ -200,7 +203,7 @@ function SortableListLink({
       {/* Spec 16 §1 dropped the Move up/down buttons; spec 45 brings the moves back as one ⋯ menu, for iPad and keyboard. */}
       <span
         className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] tabular-nums ${
-          openCount > 0 ? "bg-line/60 text-muted" : "text-muted/50"
+          openCount > 0 ? "bg-app-fill text-app-muted" : "text-app-faint"
         }`}
         title={`${openCount} outstanding ${openCount === 1 ? "task" : "tasks"}`}
       >

@@ -25,25 +25,11 @@ const MISSING_OPTIONS = [
  * is a link. That is also what makes the dashboard's click-through work: a
  * stat tile is a link carrying the filter that produced its number.
  */
-export function FilterBar({
-  tags,
-  events,
-  cutLines,
-  collaborators,
-  activeCount,
-}: {
-  tags: TagRow[];
-  events: EventRow[];
-  cutLines: CutLineRow[];
-  collaborators: CollaboratorRow[];
-  activeCount: number;
-}) {
+export function useGuestFilterParams() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [pending, startTransition] = useTransition();
   const searchDebounce = useRef<ReturnType<typeof setTimeout>>(undefined);
-  // On a phone the filters fold away behind one button (spec 48); from md: up they always show.
-  const [filtersOpen, setFiltersOpen] = useState(false);
 
   useEffect(() => () => clearTimeout(searchDebounce.current), []);
 
@@ -60,39 +46,43 @@ export function FilterBar({
     searchDebounce.current = setTimeout(() => setParam("q", value), 300);
   }
 
+  function clearAll() {
+    clearTimeout(searchDebounce.current);
+    // Clearing filters keeps the table's view and grouping (spec 47).
+    const kept = new URLSearchParams();
+    for (const key of ["view", "rows"]) {
+      const value = searchParams.get(key);
+      if (value) kept.set(key, value);
+    }
+    const query = kept.toString();
+    startTransition(() => router.replace(query ? `/guests?${query}` : "/guests", { scroll: false }));
+  }
+
   const current = (key: string) => searchParams.get(key) ?? "";
+  return { pending, setParam, setSearch, clearAll, current };
+}
 
+type FilterParams = ReturnType<typeof useGuestFilterParams>;
+
+/** Every filter field, unchanged: the phone's folded grid and the laptop's Filters popover both show these. */
+export function FilterFields({
+  tags,
+  events,
+  cutLines,
+  collaborators,
+  activeCount,
+  params,
+}: {
+  tags: TagRow[];
+  events: EventRow[];
+  cutLines: CutLineRow[];
+  collaborators: CollaboratorRow[];
+  activeCount: number;
+  params: FilterParams;
+}) {
+  const { current, setParam, clearAll } = params;
   return (
-    <div className={`flex flex-wrap items-end gap-2 ${pending ? "opacity-70" : ""}`}>
-      <div className="flex w-full items-end gap-2 md:w-auto md:flex-1 md:basis-56">
-        <label className="flex-1">
-          <span className="mb-1 block text-xs text-muted max-md:sr-only">Search</span>
-          <input
-            type="search"
-            defaultValue={current("q")}
-            placeholder="Name, email, household"
-            onChange={(e) => setSearch(e.target.value)}
-            className="field max-md:min-h-11 max-md:rounded-xl max-md:border-transparent max-md:bg-line/50"
-          />
-        </label>
-        <button
-          type="button"
-          aria-expanded={filtersOpen}
-          aria-controls="guest-filters"
-          onClick={() => setFiltersOpen((open) => !open)}
-          className={`min-h-11 shrink-0 rounded-xl px-3 text-[15px] font-medium md:hidden ${
-            filtersOpen || activeCount > 0 ? "bg-accent text-white" : "bg-line/50 text-accent"
-          }`}
-        >
-          Filters{activeCount > 0 ? ` · ${activeCount}` : ""}
-        </button>
-      </div>
-
-      <div
-        id="guest-filters"
-        className={filtersOpen ? "grid w-full grid-cols-2 gap-2 md:contents" : "hidden md:contents"}
-      >
-
+    <>
       <label>
         <span className="mb-1 block text-xs text-muted">RSVP</span>
         <select value={current("rsvp")} onChange={(e) => setParam("rsvp", e.target.value)} className="field">
@@ -182,24 +172,70 @@ export function FilterBar({
       </label>
 
       {activeCount > 0 ? (
-        <button
-          type="button"
-          className="btn"
-          onClick={() => {
-            clearTimeout(searchDebounce.current);
-            // Clearing filters keeps the table's view and grouping (spec 47).
-            const kept = new URLSearchParams();
-            for (const key of ["view", "rows"]) {
-              const value = searchParams.get(key);
-              if (value) kept.set(key, value);
-            }
-            const query = kept.toString();
-            startTransition(() => router.replace(query ? `/guests?${query}` : "/guests", { scroll: false }));
-          }}
-        >
+        <button type="button" className="btn" onClick={clearAll}>
           Clear {activeCount}
         </button>
       ) : null}
+    </>
+  );
+}
+
+export function FilterBar({
+  tags,
+  events,
+  cutLines,
+  collaborators,
+  activeCount,
+}: {
+  tags: TagRow[];
+  events: EventRow[];
+  cutLines: CutLineRow[];
+  collaborators: CollaboratorRow[];
+  activeCount: number;
+}) {
+  const params = useGuestFilterParams();
+  const { pending, setSearch, current } = params;
+  // On a phone the filters fold away behind one button (spec 48); from md: up they always show.
+  const [filtersOpen, setFiltersOpen] = useState(false);
+
+  return (
+    <div className={`flex flex-wrap items-end gap-2 ${pending ? "opacity-70" : ""}`}>
+      <div className="flex w-full items-end gap-2 md:w-auto md:flex-1 md:basis-56">
+        <label className="flex-1">
+          <span className="mb-1 block text-xs text-muted max-md:sr-only">Search</span>
+          <input
+            type="search"
+            defaultValue={current("q")}
+            placeholder="Name, email, household"
+            onChange={(e) => setSearch(e.target.value)}
+            className="field max-md:min-h-11 max-md:rounded-xl max-md:border-transparent max-md:bg-line/50"
+          />
+        </label>
+        <button
+          type="button"
+          aria-expanded={filtersOpen}
+          aria-controls="guest-filters"
+          onClick={() => setFiltersOpen((open) => !open)}
+          className={`min-h-11 shrink-0 rounded-xl px-3 text-[15px] font-medium md:hidden ${
+            filtersOpen || activeCount > 0 ? "bg-accent text-white" : "bg-line/50 text-accent"
+          }`}
+        >
+          Filters{activeCount > 0 ? ` · ${activeCount}` : ""}
+        </button>
+      </div>
+
+      <div
+        id="guest-filters"
+        className={filtersOpen ? "grid w-full grid-cols-2 gap-2 md:contents" : "hidden md:contents"}
+      >
+        <FilterFields
+          tags={tags}
+          events={events}
+          cutLines={cutLines}
+          collaborators={collaborators}
+          activeCount={activeCount}
+          params={params}
+        />
       </div>
     </div>
   );

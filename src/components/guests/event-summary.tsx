@@ -17,11 +17,14 @@ import type { ReplyCounts } from "@/lib/guest-table";
 
 type Part = "yes" | "maybe" | "no" | "pending";
 
+/** Folia's colours (spec 63 §3.2). Above this many invited the capsules become one segmented bar. */
+const CAPSULE_LIMIT = 300;
+
 const PARTS: { key: Part; label: string; short: string; bar: string; dot: string }[] = [
-  { key: "yes", label: "Coming", short: "Yes", bar: "bg-green-600", dot: "bg-green-600" },
-  { key: "maybe", label: "Maybe", short: "Maybe", bar: "bg-amber-500", dot: "bg-amber-500" },
-  { key: "no", label: "Not coming", short: "No", bar: "bg-red-500", dot: "bg-red-500" },
-  { key: "pending", label: "No answer", short: "No reply", bar: "bg-muted/35", dot: "bg-muted/35" },
+  { key: "yes", label: "Coming", short: "Yes", bar: "bg-status-green", dot: "bg-status-green" },
+  { key: "maybe", label: "Maybe", short: "Maybe", bar: "bg-status-orange", dot: "bg-status-orange" },
+  { key: "pending", label: "No answer", short: "No reply", bar: "bg-status-blue", dot: "bg-status-blue" },
+  { key: "no", label: "Not coming", short: "No", bar: "bg-status-grey", dot: "bg-status-grey" },
 ];
 
 export function EventSummary({
@@ -58,62 +61,95 @@ export function EventSummary({
     // cards (spec 48), so the guest list starts on the first screen.
     <section
       aria-label="Replies by event"
-      className="relative -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3"
+      className="relative -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-[repeat(auto-fit,minmax(20rem,1fr))] sm:overflow-visible sm:px-0 sm:pb-0"
     >
       {events.map((event) => {
         const count = counts[event.id] ?? { invited: 0, yes: 0, maybe: 0, no: 0, pending: 0, cantCome: 0 };
         return (
           <div key={event.id} className={`card shrink-0 snap-start space-y-2 px-4 py-2.5 sm:w-auto sm:space-y-2.5 sm:py-3 ${events.length > 1 ? "w-[82%]" : "w-full"}`}>
             <div className="flex items-baseline justify-between gap-3">
-              <h2 className="truncate text-sm font-medium" title={event.name}>
+              <h2 className="truncate text-[15px] font-semibold text-app-ink" title={event.name}>
                 {event.name}
               </h2>
-              {count.invited > 0 ? (
-                <p className="shrink-0 text-xs text-muted">
-                  <span className="font-serif text-lg tabular-nums text-ink sm:text-xl">{count.yes}</span> of{" "}
-                  <span className="tabular-nums">{count.invited}</span> coming
-                </p>
-              ) : null}
             </div>
 
             {count.invited === 0 ? (
               <p className="text-xs text-muted">Nobody invited yet.</p>
             ) : (
               <>
+                {count.invited > CAPSULE_LIMIT ? (
                 <div className="flex h-1.5 gap-0.5 overflow-hidden rounded-full sm:h-2.5" aria-hidden>
-                  {PARTS.filter((part) => count[part.key] > 0).map((part) => {
-                    const active = activeEvent === event.id && activeRsvp === part.key;
-                    return (
-                      <Link
-                        key={part.key}
-                        href={href(event.id, part.key, active)}
-                        replace
-                        scroll={false}
-                        tabIndex={-1}
-                        title={`${event.name}: ${count[part.key]} ${part.label.toLowerCase()}`}
-                        style={{ flexGrow: count[part.key] }}
-                        className={`min-w-1.5 basis-0 transition-opacity hover:opacity-80 ${part.bar} ${
-                          activeEvent === event.id && activeRsvp && !active ? "opacity-40" : ""
-                        }`}
+                    {PARTS.filter((part) => count[part.key] > 0).map((part) => {
+                      const active = activeEvent === event.id && activeRsvp === part.key;
+                      return (
+                        <Link
+                          key={part.key}
+                          href={href(event.id, part.key, active)}
+                          replace
+                          scroll={false}
+                          tabIndex={-1}
+                          title={`${event.name}: ${count[part.key]} ${part.label.toLowerCase()}`}
+                          style={{ flexGrow: count[part.key] }}
+                          className={`min-w-1.5 basis-0 transition-opacity hover:opacity-80 ${part.bar} ${
+                            activeEvent === event.id && activeRsvp && !active ? "opacity-40" : ""
+                          }`}
+                        />
+                      );
+                    })}
+                    {count.cantCome > 0 ? (
+                      <span
+                        title={`${event.name}: ${count.cantCome} told you they can't come`}
+                        style={{ flexGrow: count.cantCome }}
+                        className="min-w-1.5 basis-0 bg-app-line"
                       />
-                    );
-                  })}
-                  {count.cantCome > 0 ? (
-                    <span
-                      title={`${event.name}: ${count.cantCome} told you they can't come`}
-                      style={{ flexGrow: count.cantCome }}
-                      className="min-w-1.5 basis-0 bg-line"
-                    />
-                  ) : null}
-                </div>
+                    ) : null}
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap gap-[3px]" aria-hidden>
+                    {PARTS.filter((part) => count[part.key] > 0).map((part) => {
+                      const active = activeEvent === event.id && activeRsvp === part.key;
+                      return (
+                        <Link
+                          key={part.key}
+                          href={href(event.id, part.key, active)}
+                          replace
+                          scroll={false}
+                          tabIndex={-1}
+                          title={`${event.name}: ${count[part.key]} ${part.label.toLowerCase()}`}
+                          className={`flex flex-wrap gap-[3px] transition-opacity hover:opacity-80 ${
+                            activeEvent === event.id && activeRsvp && !active ? "opacity-40" : ""
+                          }`}
+                        >
+                          {Array.from({ length: count[part.key] }, (_, index) => (
+                            <span key={index} className={`h-[18px] w-1.5 rounded-full ${part.bar}`} />
+                          ))}
+                        </Link>
+                      );
+                    })}
+                    {count.cantCome > 0 ? (
+                      <span
+                        title={`${event.name}: ${count.cantCome} told you they can't come`}
+                        className="flex flex-wrap gap-[3px]"
+                      >
+                        {Array.from({ length: count.cantCome }, (_, index) => (
+                          <span key={index} className="h-[18px] w-1.5 rounded-full bg-app-line" />
+                        ))}
+                      </span>
+                    ) : null}
+                  </div>
+                )}
 
-                <ul className="flex flex-wrap gap-x-2 gap-y-1 text-xs sm:gap-x-3">
+                <p className="text-[13px] text-app-muted">
+                  <span className="tabular-nums">{count.yes}</span> / <span className="tabular-nums">{count.invited}</span> coming
+                </p>
+
+                <ul className="flex flex-wrap gap-x-2 gap-y-1 text-sm sm:gap-x-3">
                   {PARTS.map((part) => {
                     const n = count[part.key];
                     const active = activeEvent === event.id && activeRsvp === part.key;
                     const inner = (
                       <>
-                        <span aria-hidden className={`h-2 w-2 rounded-full ${part.dot}`} />
+                        <span aria-hidden className={`h-3.5 w-3.5 rounded-[3px] ${part.dot}`} />
                         <span className="sm:hidden">{part.short}</span>
                         <span className="max-sm:hidden">{part.label}</span>
                         <span className="font-medium tabular-nums text-ink">{n}</span>
@@ -144,7 +180,7 @@ export function EventSummary({
                   })}
                   {count.cantCome > 0 ? (
                     <li className="inline-flex items-center gap-1.5 px-1 py-0.5 text-muted">
-                      <span aria-hidden className="h-2 w-2 rounded-full bg-line" />
+                      <span aria-hidden className="h-3.5 w-3.5 rounded-[3px] bg-app-line" />
                       <span>Can&rsquo;t come</span>
                       <span className="font-medium tabular-nums text-ink">{count.cantCome}</span>
                     </li>

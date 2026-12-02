@@ -12,6 +12,7 @@ import { UPLOAD_CACHE_CONTROL } from "@/lib/storage-cache";
 import { formatTime } from "@/lib/format";
 import { addMinutesIso, assigneeKey, linesOf, MAX_STEPS, spanMinutes, type HelperGroup, type RunSheetAssignee, type RunSheetItem } from "@/lib/run-sheet";
 import { utcToZonedInput, zonedInputToUtc } from "@/lib/timezone";
+import { useSheetSwipe } from "@/components/ui/use-sheet-swipe";
 
 const TYPE_LABEL: Record<RunSheetAssignee["type"], string> = {
   collaborator: "Us",
@@ -57,6 +58,7 @@ export function RunSheetItemEditor({
 }) {
   const router = useRouter();
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const swipe = useSheetSwipe(dialogRef, onClose);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -283,7 +285,7 @@ export function RunSheetItemEditor({
     <dialog
       ref={dialogRef}
       onClose={onClose}
-      className="w-full max-w-lg rounded-lg p-0 backdrop:bg-black/40"
+      className="app-dialog m-auto w-full max-w-lg rounded-2xl border-0 bg-app-surface p-0 text-app-ink shadow-[var(--app-shadow-float)] backdrop:bg-black/40 max-md:mb-0 max-md:max-h-[90dvh] max-md:!max-w-none max-md:rounded-b-none"
     >
       <form
         onSubmit={(e) => {
@@ -292,7 +294,22 @@ export function RunSheetItemEditor({
         }}
         className="max-h-[90vh] space-y-3 overflow-y-auto p-5"
       >
-        <h2 className="font-serif text-lg">{item ? "Edit job" : "New job"}</h2>
+        <div {...swipe} className="-mt-3 touch-none md:mt-0">
+          <div aria-hidden className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-app-faint/40 md:hidden" />
+        <div className="flex items-start justify-between gap-3">
+          <h2 className="text-[17px] font-semibold md:text-xl">{item ? "Edit job" : "New job"}</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="-mr-2 -mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-app-muted hover:bg-app-fill/60 hover:text-app-ink"
+          >
+            <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" className="h-[18px] w-[18px]">
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </button>
+        </div>
+        </div>
 
         {!item ? (
           <label className="block text-sm">
@@ -641,9 +658,9 @@ export function RunSheetItemEditor({
           </p>
         ) : null}
 
-        <div className="flex items-center gap-2 pt-2">
+        <div className="flex items-center gap-2 border-t border-app-line pt-4 max-md:sticky max-md:bottom-0 max-md:bg-app-surface max-md:pb-[env(safe-area-inset-bottom,0px)] max-md:[&>*]:flex-1">
           {item ? (
-            <button type="button" className="btn text-red-700" onClick={remove} disabled={pending}>
+            <button type="button" className="btn btn-destructive" onClick={remove} disabled={pending}>
               Delete
             </button>
           ) : null}

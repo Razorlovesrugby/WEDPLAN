@@ -4,6 +4,7 @@ import Link from "next/link";
 import { requireWedding } from "@/server/queries/wedding";
 import { SongList } from "@/components/site/editor/song-list";
 import { getPlannerSongs } from "@/server/queries/site-extras";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata = { title: "Song requests" };
 
@@ -22,14 +23,9 @@ export default async function SongRequestsPage() {
   return (
     <DesignFrame preview={{ households, anchor: "song_requests" }}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div>
-          <h1 className="font-serif text-2xl">Song requests</h1>
-          <p className="mt-1 text-sm text-muted">
-            {rows.length === 0
+        <PageHeader title="Song requests" description={<>{rows.length === 0
               ? "Nothing yet. Add the song requests block to your site and they arrive here."
-              : `${rows.length} ${rows.length === 1 ? "request" : "requests"}, ranked the way your guests see them. The do-not-play list lives on the Song requests block.`}
-          </p>
-        </div>
+              : `${rows.length} ${rows.length === 1 ? "request" : "requests"}, ranked the way your guests see them. The do-not-play list lives on the Song requests block.`}</>} />
       </div>
 
       <SongList rows={rows} timeZone={wedding.timezone} />

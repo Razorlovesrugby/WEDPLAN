@@ -43,13 +43,13 @@ export function TaskPreviewPopup({
     <dialog
       ref={dialogRef}
       onClose={onClose}
-      className="w-full max-w-sm rounded-lg border border-line bg-white p-0 shadow-lg backdrop:bg-black/30"
+      className="app-dialog w-full max-w-sm rounded-2xl border-0 bg-app-surface p-0 text-app-ink shadow-[var(--app-shadow-float)] backdrop:bg-black/40"
     >
       {item ? (
         <div className="space-y-3 p-5">
           <div className="flex items-start justify-between gap-2">
-            <h2 className="font-serif text-lg">{item.title}</h2>
-            <button type="button" className="text-sm text-muted hover:text-ink" onClick={onClose}>
+            <h2 className="text-lg font-semibold">{item.title}</h2>
+            <button type="button" className="text-sm text-app-muted hover:text-app-ink" onClick={onClose}>
               Close
             </button>
           </div>

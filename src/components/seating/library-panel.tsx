@@ -69,16 +69,16 @@ export function LibraryPanel() {
     <div className="space-y-3 text-sm" aria-label="Library">
       <input className="field w-full" type="search" placeholder="Search the library" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search the library" />
       {placing ? (
-        <p className="rounded bg-accent/10 px-2 py-1.5 text-xs">
+        <p className="rounded bg-app-primary/10 px-2 py-1.5 text-xs">
           Stamping <strong>{placing.label}</strong>: click the plan to put one down, as many as you like. <button type="button" className="underline" onClick={() => setTool(SELECT)}>Stop (Esc)</button>
         </p>
       ) : (
-        <p className="text-xs text-muted">Drag a tile onto the plan to put one down, or click it to stamp as many as you like. ★ keeps a tile at the top.</p>
+        <p className="text-xs text-app-muted">Drag a tile onto the plan to put one down, or click it to stamp as many as you like. ★ keeps a tile at the top.</p>
       )}
 
       {favTiles.length > 0 && query.trim() === "" ? (
         <section aria-label="Favourites">
-          <h3 className="mb-1 text-xs font-medium uppercase tracking-wide text-muted">Favourites</h3>
+          <h3 className="mb-1 text-xs font-medium uppercase tracking-wide text-app-muted">Favourites</h3>
           <ul className="grid grid-cols-3 gap-1.5">
             {favTiles.map((tile, i) => (
               <li
@@ -96,10 +96,10 @@ export function LibraryPanel() {
               >
                 <TileCell tile={tile} active={isActive(tile) || setup?.id === tile.id} starred onChoose={() => choose(tile)} onStar={() => saveFavs(toggleFavourite(favs, tile.id))} />
                 <div className="absolute inset-x-0 -bottom-2 z-10 hidden justify-between px-0.5 group-focus-within:flex group-hover:flex">
-                  <button type="button" className="rounded bg-white/90 px-1 text-xs shadow-sm disabled:opacity-30" disabled={i === 0} aria-label={`Move ${tile.label} earlier`} onClick={() => saveFavs(moveFavourite(favs, tile.id, i - 1))}>
+                  <button type="button" className="rounded bg-app-surface/90 px-1 text-xs shadow-sm disabled:opacity-30" disabled={i === 0} aria-label={`Move ${tile.label} earlier`} onClick={() => saveFavs(moveFavourite(favs, tile.id, i - 1))}>
                     ‹
                   </button>
-                  <button type="button" className="rounded bg-white/90 px-1 text-xs shadow-sm disabled:opacity-30" disabled={i === favTiles.length - 1} aria-label={`Move ${tile.label} later`} onClick={() => saveFavs(moveFavourite(favs, tile.id, i + 1))}>
+                  <button type="button" className="rounded bg-app-surface/90 px-1 text-xs shadow-sm disabled:opacity-30" disabled={i === favTiles.length - 1} aria-label={`Move ${tile.label} later`} onClick={() => saveFavs(moveFavourite(favs, tile.id, i + 1))}>
                     ›
                   </button>
                 </div>
@@ -110,7 +110,7 @@ export function LibraryPanel() {
       ) : null}
       {recentTiles.length > 0 && query.trim() === "" ? (
         <section aria-label="Recent">
-          <h3 className="mb-1 text-xs font-medium uppercase tracking-wide text-muted">Recent</h3>
+          <h3 className="mb-1 text-xs font-medium uppercase tracking-wide text-app-muted">Recent</h3>
           <ul className="grid grid-cols-3 gap-1.5">
             {recentTiles.map((tile) => (
               <li key={tile.id}>
@@ -126,7 +126,7 @@ export function LibraryPanel() {
         if (inGroup.length === 0) return null;
         return (
           <section key={group} aria-label={GROUP_LABEL[group]}>
-            <h3 className="mb-1 text-xs font-medium uppercase tracking-wide text-muted">{GROUP_LABEL[group]}</h3>
+            <h3 className="mb-1 text-xs font-medium uppercase tracking-wide text-app-muted">{GROUP_LABEL[group]}</h3>
             <ul className="grid grid-cols-3 gap-1.5">
               {inGroup.map((tile) => (
                 <li key={tile.id}>
@@ -174,7 +174,7 @@ export function LibraryPanel() {
           </section>
         );
       })}
-      {tiles.length === 0 ? <p className="text-muted">Nothing in the library matches “{query}”.</p> : null}
+      {tiles.length === 0 ? <p className="text-app-muted">Nothing in the library matches “{query}”.</p> : null}
 
       {setup ? (
         <SetupForm
@@ -189,12 +189,12 @@ export function LibraryPanel() {
 
       {data.customItems.length > 0 || data.marquees.length > 0 ? (
         <details className="text-xs">
-          <summary className="cursor-pointer text-muted">Your items and marquees</summary>
-          <ul className="mt-1 divide-y divide-line rounded border border-line">
+          <summary className="cursor-pointer text-app-muted">Your items and marquees</summary>
+          <ul className="mt-1 divide-y divide-app-line rounded border border-app-line">
             {data.customItems.map((c) => (
               <li key={c.id} className="flex items-center gap-2 px-2 py-1">
                 <span className="flex-1 truncate">{c.name}</span>
-                <span className="text-muted">{c.width_cm} × {c.depth_cm} cm</span>
+                <span className="text-app-muted">{c.width_cm} × {c.depth_cm} cm</span>
                 <button type="button" className="text-red-700 underline" disabled={pending} onClick={() => startTransition(async () => { const r = await deleteCustomItem(eventId, c.id); if (!r.ok) setError(r.error); refresh(); })}>
                   Remove
                 </button>
@@ -203,7 +203,7 @@ export function LibraryPanel() {
             {data.marquees.map((m) => (
               <li key={m.id} className="flex items-center gap-2 px-2 py-1">
                 <span className="flex-1 truncate">{m.name}</span>
-                <span className="text-muted">{m.width_cm / 100} × {m.length_cm / 100} m</span>
+                <span className="text-app-muted">{m.width_cm / 100} × {m.length_cm / 100} m</span>
                 <button type="button" className="text-red-700 underline" disabled={pending} onClick={() => startTransition(async () => { const r = await deleteMarquee(eventId, m.id); if (!r.ok) setError(r.error); refresh(); })}>
                   Remove
                 </button>
@@ -226,7 +226,7 @@ function TileCell({ tile, active, starred, onChoose, onStar }: { tile: LibraryTi
         aria-pressed={starred}
         aria-label={starred ? `Take ${tile.label} off your favourites` : `Add ${tile.label} to your favourites`}
         title={starred ? "Favourite" : "Add to favourites"}
-        className={`absolute right-0.5 top-0.5 rounded px-1 text-sm leading-none ${starred ? "text-amber-600" : "text-muted/60 hover:text-amber-600"}`}
+        className={`absolute right-0.5 top-0.5 rounded px-1 text-sm leading-none ${starred ? "text-amber-600" : "text-app-muted/60 hover:text-amber-600"}`}
         onClick={onStar}
       >
         {starred ? "★" : "☆"}
@@ -249,7 +249,7 @@ function Tile({ tile, active, onChoose }: { tile: LibraryTile; active: boolean; 
       onClick={onChoose}
       aria-pressed={active}
       title={tile.label}
-      className={`flex h-[4.5rem] w-full flex-col items-center justify-between rounded border px-1 py-1.5 text-center text-[0.7rem] leading-tight ${active ? "border-ink bg-line/50" : "border-line hover:bg-line/30"}`}
+      className={`flex h-[4.5rem] w-full flex-col items-center justify-between rounded border px-1 py-1.5 text-center text-[0.7rem] leading-tight ${active ? "border-ink bg-line/50" : "border-app-line hover:bg-app-fill/50"}`}
     >
       <span className="flex h-11 items-center justify-center">
         <svg width={size.w} height={size.h} aria-hidden>
@@ -296,22 +296,22 @@ function SetupForm({ tile, onPlace, onCancel }: { tile: LibraryTile; onPlace: (i
       {tile.needsSetup === "rows" ? (
         <div className="grid grid-cols-3 gap-2">
           <label>
-            <span className="mb-1 block text-xs text-muted">Rows</span>
+            <span className="mb-1 block text-xs text-app-muted">Rows</span>
             <input className="field w-full" inputMode="numeric" value={rows} onChange={(e) => setRows(e.target.value)} />
           </label>
           <label>
-            <span className="mb-1 block text-xs text-muted">Chairs per row</span>
+            <span className="mb-1 block text-xs text-app-muted">Chairs per row</span>
             <input className="field w-full" inputMode="numeric" value={perRow} onChange={(e) => setPerRow(e.target.value)} />
           </label>
           <label>
-            <span className="mb-1 block text-xs text-muted">Aisle (m)</span>
+            <span className="mb-1 block text-xs text-app-muted">Aisle (m)</span>
             <input className="field w-full" inputMode="decimal" value={aisle} onChange={(e) => setAisle(e.target.value)} />
           </label>
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-2">
           <label>
-            <span className="mb-1 block text-xs text-muted">Shape</span>
+            <span className="mb-1 block text-xs text-app-muted">Shape</span>
             <select className="field w-full" value={kind} onChange={(e) => setKind(e.target.value as "straight" | "l" | "u")}>
               <option value="straight">Straight</option>
               <option value="l">L</option>
@@ -319,20 +319,20 @@ function SetupForm({ tile, onPlace, onCancel }: { tile: LibraryTile; onPlace: (i
             </select>
           </label>
           <label>
-            <span className="mb-1 block text-xs text-muted">Seats</span>
+            <span className="mb-1 block text-xs text-app-muted">Seats</span>
             <input className="field w-full" inputMode="numeric" value={capacity} onChange={(e) => setCapacity(e.target.value)} />
           </label>
           <label>
-            <span className="mb-1 block text-xs text-muted">Piece length (m)</span>
+            <span className="mb-1 block text-xs text-app-muted">Piece length (m)</span>
             <input className="field w-full" inputMode="decimal" value={pieceM} onChange={(e) => setPieceM(e.target.value)} />
           </label>
           {kind === "straight" ? (
             <label>
-              <span className="mb-1 block text-xs text-muted">Pieces</span>
+              <span className="mb-1 block text-xs text-app-muted">Pieces</span>
               <input className="field w-full" inputMode="numeric" value={pieces} onChange={(e) => setPieces(e.target.value)} />
             </label>
           ) : null}
-          <p className="col-span-2 text-xs text-muted">A T is two runs: a straight one with a second set across its middle.</p>
+          <p className="col-span-2 text-xs text-app-muted">A T is two runs: a straight one with a second set across its middle.</p>
         </div>
       )}
       <div className="flex gap-2">
@@ -363,33 +363,33 @@ function CustomItemForm({ vendors, pending, onSave }: { vendors: { id: string; n
       }}
     >
       <label className="block">
-        <span className="mb-1 block text-xs text-muted">Name</span>
+        <span className="mb-1 block text-xs text-app-muted">Name</span>
         <input className="field w-full" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="Neon sign, hay bales…" />
       </label>
       <div className="grid grid-cols-3 gap-2">
         <label>
-          <span className="mb-1 block text-xs text-muted">Shape</span>
+          <span className="mb-1 block text-xs text-app-muted">Shape</span>
           <select className="field w-full" value={shape} onChange={(e) => setShape(e.target.value as "rect" | "round")}>
             <option value="rect">Rectangle</option>
             <option value="round">Round</option>
           </select>
         </label>
         <label>
-          <span className="mb-1 block text-xs text-muted">Width (cm)</span>
+          <span className="mb-1 block text-xs text-app-muted">Width (cm)</span>
           <input className="field w-full" inputMode="numeric" value={w} onChange={(e) => setW(e.target.value)} />
         </label>
         <label>
-          <span className="mb-1 block text-xs text-muted">Depth (cm)</span>
+          <span className="mb-1 block text-xs text-app-muted">Depth (cm)</span>
           <input className="field w-full" inputMode="numeric" value={d} onChange={(e) => setD(e.target.value)} />
         </label>
       </div>
       <div className="grid grid-cols-[auto,1fr] items-end gap-2">
         <label>
-          <span className="mb-1 block text-xs text-muted">Colour</span>
-          <input type="color" className="h-9 w-12 rounded border border-line" value={colour} onChange={(e) => setColour(e.target.value)} />
+          <span className="mb-1 block text-xs text-app-muted">Colour</span>
+          <input type="color" className="h-9 w-12 rounded border border-app-line" value={colour} onChange={(e) => setColour(e.target.value)} />
         </label>
         <label>
-          <span className="mb-1 block text-xs text-muted">Supplier (optional)</span>
+          <span className="mb-1 block text-xs text-app-muted">Supplier (optional)</span>
           <select className="field w-full" value={vendor} onChange={(e) => setVendor(e.target.value)}>
             <option value="">None</option>
             {vendors.map((v) => (
@@ -423,22 +423,22 @@ function MarqueeForm({ pending, onSave }: { pending: boolean; onSave: (input: un
         onSave({ name, width_cm: m(width), length_cm: m(length), pole_spacing_cm: spacing.trim() ? m(spacing) : null, middle_poles: middle, rounded_ends: rounded });
       }}
     >
-      <p className="text-xs text-muted">Enter the marquee the hire company is bringing.</p>
+      <p className="text-xs text-app-muted">Enter the marquee the hire company is bringing.</p>
       <label className="block">
-        <span className="mb-1 block text-xs text-muted">Name</span>
+        <span className="mb-1 block text-xs text-app-muted">Name</span>
         <input className="field w-full" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="The 6 × 12 m" />
       </label>
       <div className="grid grid-cols-3 gap-2">
         <label>
-          <span className="mb-1 block text-xs text-muted">Width (m)</span>
+          <span className="mb-1 block text-xs text-app-muted">Width (m)</span>
           <input className="field w-full" inputMode="decimal" value={width} onChange={(e) => setWidth(e.target.value)} />
         </label>
         <label>
-          <span className="mb-1 block text-xs text-muted">Length (m)</span>
+          <span className="mb-1 block text-xs text-app-muted">Length (m)</span>
           <input className="field w-full" inputMode="decimal" value={length} onChange={(e) => setLength(e.target.value)} />
         </label>
         <label>
-          <span className="mb-1 block text-xs text-muted">Poles every (m)</span>
+          <span className="mb-1 block text-xs text-app-muted">Poles every (m)</span>
           <input className="field w-full" inputMode="decimal" value={spacing} onChange={(e) => setSpacing(e.target.value)} placeholder="none" />
         </label>
       </div>

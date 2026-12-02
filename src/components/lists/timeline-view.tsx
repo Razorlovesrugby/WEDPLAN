@@ -84,7 +84,7 @@ export function TimelineView({
   }
 
   return (
-    <div className="space-y-3">
+    <div className="card space-y-3 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex gap-1" role="group" aria-label="Zoom">
           {(["week", "month", "quarter"] as const).map((z) => (
@@ -93,7 +93,7 @@ export function TimelineView({
               type="button"
               onClick={() => setZoom(z)}
               aria-pressed={zoom === z}
-              className={`btn px-3 py-1 text-xs capitalize ${zoom === z ? "bg-ink text-white" : ""}`}
+              className={`btn px-3 py-1 text-xs capitalize ${zoom === z ? "!border-transparent !bg-app-toggle-active !text-white" : ""}`}
             >
               {z}
             </button>
@@ -183,7 +183,7 @@ function TimelineColumn({
   return (
     <div
       ref={setNodeRef}
-      className={`w-56 shrink-0 rounded-lg border p-2 ${isOver ? "border-accent bg-accent/5" : "border-line bg-white"}`}
+      className={`w-56 shrink-0 rounded-lg border p-2 ${isOver ? "border-app-primary bg-app-primary/5" : "border-app-line bg-app-panel"}`}
     >
       <p className="mb-2 px-1 text-xs font-medium text-muted">
         {bucket.label} <span className="text-muted/70">· {bucket.items.length}</span>
@@ -231,7 +231,7 @@ function TimelineCard({
         transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined,
         borderLeftColor: listAccentBorderColor(item.list_color, item.list_icon),
       }}
-      className={`cursor-grab rounded border border-l-4 bg-white px-2 py-1.5 text-xs shadow-sm active:cursor-grabbing
+      className={`cursor-grab rounded-lg border border-l-4 border-app-line bg-app-surface px-2 py-1.5 text-xs active:cursor-grabbing
         ${isDragging ? "relative z-10 opacity-80 shadow-md" : ""}
         ${item.status === "done" ? "line-through opacity-60" : ""}
         ${highlighted ? "ring-2 ring-accent" : ""}`}

@@ -1,6 +1,6 @@
 # Feature spec: The Folia look — the phone and tablet-portrait layout
 
-**Status: all questions answered (2026-11-30), not built.** No migration. No server action or query changes.
+**Status: built, not yet tried on live data.** No migration. No server action or query changes.
 
 **Visual and layout only, plus shorter ways in.** The look and the layout change. No feature,
 data, server action, query or route is added, removed or changed. Every button, menu, filter,
@@ -173,3 +173,9 @@ Steps 1–4 ship with spec 62. Step 5 ships with each screen spec.
 | --- | --- | --- |
 | 1 | Phone title bar | **Keep the wedding name and countdown** on top-level pages. |
 | 2 | Tablet portrait sidebar | **Slide-over drawer** (A5). |
+
+## Build status
+
+Built on branch `claude/magical-franklin-bjmxvi` (session 67). Verified: typecheck, unit tests, `npm run build`, the public-page sweep (no differences), and headless Chromium on scratch pages with stub data. Not verified: a signed-in planner page on live data, a real phone, Safari.
+
+Built: the phone title bar with a collapsing large title and back chevron, the More sheet (Design's pages, wedding and account at the bottom), bottom-sheet dialogs with swipe down, shared-part phone variants, the tablet-portrait drawer, the run sheet's Filters button. Not built: a round + title-bar action on every page (only Guests has it), the phone details of the Guest list, List view and Seating.

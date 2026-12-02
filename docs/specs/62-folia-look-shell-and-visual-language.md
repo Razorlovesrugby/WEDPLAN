@@ -1,6 +1,6 @@
 # Feature spec: The Folia look — the shell and the visual language
 
-**Status: all questions answered (2026-11-30), not built.** No migration. No server action or query changes.
+**Status: built, not yet tried on live data.** No migration. No server action or query changes.
 
 **Depends on:** spec 41 (the shell and `src/lib/nav-groups.ts`), spec 44 (the inspector),
 spec 46 (the command palette), spec 48 (the phone tab bar).
@@ -483,3 +483,9 @@ Build waits for "build it".
 | 9 | Design's sub-entries: open by default, or only on Design pages? | **Only on Design pages**, then remembered. |
 
 No open questions.
+
+## Build status
+
+Built on branch `claude/magical-franklin-bjmxvi` (session 67). Verified: typecheck, unit tests, `npm run build`, the public-page sweep (no differences), and headless Chromium on scratch pages with stub data. Not verified: a signed-in planner page on live data, a real phone, Safari.
+
+Steps 0–6 built: the sweep script (`scripts/screenshot-sweep.mjs`), planner tokens and fonts, button states and densities, the sidebar and content panel, `src/components/ui/` parts, `PageHeader` on every planner page, loading skeletons, the Moodboards Pinterest tab. Not built: the §8 test plan as written (the unit tests for the breadcrumb, nav entries, day stepping and tab matching exist). The print pages, contact sheet and Design pages keep their old header position (Design's tabs sit above its title).

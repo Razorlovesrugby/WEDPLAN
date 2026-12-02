@@ -53,7 +53,7 @@ export function SpaceTabs({ editable }: { editable: boolean }) {
                 aria-selected={selected}
                 href={hrefFor(s.id)}
                 scroll={false}
-                className={`rounded px-3 py-1 text-sm ${selected ? "bg-ink text-white" : "text-muted hover:bg-line/50"}`}
+                className={`rounded px-3 py-1 text-sm ${selected ? "bg-app-toggle-active text-white" : "text-app-muted hover:bg-app-fill/60"}`}
               >
                 {s.name}
               </Link>
@@ -78,11 +78,11 @@ export function SpaceTabs({ editable }: { editable: boolean }) {
                 <summary className="btn cursor-pointer list-none py-1" aria-label={`${current.name} options`}>
                   {current.name} ⋯
                 </summary>
-                <ul className="absolute left-0 z-30 mt-1 w-56 rounded border border-line bg-white py-1 text-sm shadow-lg">
+                <ul className="absolute left-0 z-30 mt-1 w-56 rounded border border-app-line bg-app-surface py-1 text-sm shadow-lg">
                   <li>
                     <button
                       type="button"
-                      className="block w-full px-3 py-1.5 text-left hover:bg-paper"
+                      className="block w-full px-3 py-1.5 text-left hover:bg-app-panel"
                       onClick={() => {
                         setName(current.name);
                         setMode("rename");
@@ -92,10 +92,10 @@ export function SpaceTabs({ editable }: { editable: boolean }) {
                     </button>
                   </li>
                   {data.spaces.length > 1 ? (
-                    <li className="border-t border-line">
+                    <li className="border-t border-app-line">
                       <button
                         type="button"
-                        className="block w-full px-3 py-1.5 text-left text-red-700 hover:bg-paper"
+                        className="block w-full px-3 py-1.5 text-left text-red-700 hover:bg-app-panel"
                         onClick={() => {
                           if (!window.confirm(`Delete "${current.name}"? Its tables move to another space, off the floor and still seated. Its furniture and décor are deleted.`)) return;
                           run(
@@ -113,7 +113,7 @@ export function SpaceTabs({ editable }: { editable: boolean }) {
             ) : null}
           </>
         ) : null}
-        <span className="ml-auto text-xs text-muted" aria-label="Counts for the whole event">
+        <span className="ml-auto text-xs text-app-muted" aria-label="Counts for the whole event">
           {pluralise(coming, "guest")} coming · {assignments.length} seated
           {declinedInSeat > 0 ? <span className="text-orange-700"> · {declinedInSeat} declined in a seat</span> : null}
         </span>
@@ -139,7 +139,7 @@ export function SpaceTabs({ editable }: { editable: boolean }) {
           }}
         >
           <label className="min-w-[14rem] flex-1">
-            <span className="mb-1 block text-xs text-muted">{mode === "add" ? "A new space: the terrace, the marquee, the ceremony lawn" : "Name"}</span>
+            <span className="mb-1 block text-xs text-app-muted">{mode === "add" ? "A new space: the terrace, the marquee, the ceremony lawn" : "Name"}</span>
             <input className="field w-full" value={name} maxLength={60} autoFocus onChange={(e) => setName(e.target.value)} />
           </label>
           <button type="submit" className="btn-primary" disabled={pending || !name.trim()}>

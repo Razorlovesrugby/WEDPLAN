@@ -32,20 +32,20 @@ export function TableInspector({ table, seats, openTab }: { table: SeatingTable;
   const occ = occupancy.get(table.id);
   return (
     <div className="card overflow-hidden text-sm" aria-label={`${table.label}`}>
-      <div className="flex items-baseline gap-2 border-b border-line px-3 pt-2">
+      <div className="flex items-baseline gap-2 border-b border-app-line px-3 pt-2">
         <strong className="truncate">{table.label}</strong>
-        <span className="text-xs text-muted">
+        <span className="text-xs text-app-muted">
           {occ ? `${occ.chairsTaken} of ${table.capacity} seated` : `${table.capacity} seats`}
         </span>
       </div>
-      <div role="tablist" aria-label="Table" className="flex gap-1 border-b border-line px-2 pt-1">
+      <div role="tablist" aria-label="Table" className="flex gap-1 border-b border-app-line px-2 pt-1">
         {TABS.map((t) => (
           <button
             key={t.id}
             type="button"
             role="tab"
             aria-selected={tab === t.id}
-            className={`-mb-px rounded-t border-b-2 px-3 py-1 ${tab === t.id ? "border-ink font-medium" : "border-transparent text-muted hover:text-ink"}`}
+            className={`-mb-px rounded-t border-b-2 px-3 py-1 ${tab === t.id ? "border-ink font-medium" : "border-transparent text-app-muted hover:text-ink"}`}
             onClick={() => setTab(t.id)}
           >
             {t.label}
@@ -95,7 +95,7 @@ function TableNotes({ table }: { table: SeatingTable }) {
       }}
     >
       <label className="block">
-        <span className="mb-1 block text-xs text-muted">A note for this table</span>
+        <span className="mb-1 block text-xs text-app-muted">A note for this table</span>
         <textarea className="field min-h-[5rem] w-full" maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Near the door; the grandparents' table" />
       </label>
       <button type="submit" className="btn py-1" disabled={!dirty || pending}>

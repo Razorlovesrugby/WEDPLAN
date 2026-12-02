@@ -9,6 +9,7 @@ import {
 } from "@/lib/inbox";
 import { getInboxItems } from "@/server/queries/inbox";
 import { requireWedding } from "@/server/queries/wedding";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata = { title: "Inbox" };
 
@@ -31,13 +32,8 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="max-w-4xl space-y-5">
-      <div>
-        <h1 className="font-serif text-2xl">Inbox</h1>
-        <p className="mt-1 text-sm text-muted">
-          What guests have sent you: questions, song requests, guestbook notes, registry claims, and
-          anyone who&rsquo;s said they can&rsquo;t come in the last 14 days.
-        </p>
-      </div>
+      <PageHeader title="Inbox" description={<>What guests have sent you: questions, song requests, guestbook notes, registry claims, and
+          anyone who&rsquo;s said they can&rsquo;t come in the last 14 days.</>} />
 
       <nav aria-label="Filter" className="inline-flex max-w-full flex-wrap gap-0.5 rounded-lg border border-line bg-line/30 p-0.5">
         {INBOX_FILTERS.map((candidate) => {

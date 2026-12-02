@@ -10,6 +10,7 @@ import { todayIso } from "@/lib/lists/generate";
 import { getInboxNeedsYouCount } from "@/server/queries/inbox";
 import { listInvitations } from "@/server/queries/invitations";
 import { nextUp } from "@/lib/today";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata = { title: "Today" };
 
@@ -64,7 +65,7 @@ export default async function DashboardPage() {
   return (
     <div className="space-y-8">
       <section aria-labelledby="next-up" className="space-y-3">
-        <h1 className="font-serif text-2xl">Today</h1>
+        <PageHeader title="Today" description="What needs you today, and what is coming up." />
         <h2 id="next-up" className="text-sm font-medium uppercase tracking-wide text-muted">
           Next up
         </h2>

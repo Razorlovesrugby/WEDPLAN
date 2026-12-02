@@ -60,7 +60,7 @@ export function SmartView({
       {overdueItems.length > 0 ? (
         <section className="space-y-1">
           <h2 className="text-sm font-medium text-red-700">Overdue · {overdueItems.length}</h2>
-          <div className="card divide-y divide-line/60 border-red-200 px-3">
+          <div className="card divide-y divide-app-line border-red-200 px-3">
             {overdueItems.map((item) => (
               <ItemRow
                 key={item.id}
@@ -83,7 +83,7 @@ export function SmartView({
           <div className="flex justify-end">
             <HideCompletedToggle checked={hideCompleted} onChange={setHideCompleted} />
           </div>
-          <div className="card divide-y divide-line/60 px-3">
+          <div className="card divide-y divide-app-line px-3">
             {visibleItems.map((item) => (
               <ItemRow
                 key={item.id}

@@ -1,10 +1,10 @@
 import { Suspense } from "react";
 import { TimelineView } from "@/components/lists/timeline-view";
-import { SubTabs } from "@/components/sub-tabs";
-import { TASKS_TABS } from "@/lib/nav-tabs";
+import { TasksViewSwitcher } from "@/components/lists/tasks-view-switcher";
 import { getLists, getTimelineItems } from "@/server/queries/lists";
 import { getBudgetLinksForLists } from "@/server/queries/budget-links";
 import { requireWedding } from "@/server/queries/wedding";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata = { title: "Timeline" };
 
@@ -26,8 +26,7 @@ export default async function TimelinePage() {
 
   return (
     <div className="space-y-4">
-      <SubTabs tabs={TASKS_TABS} />
-      <h1 className="font-serif text-2xl">Timeline</h1>
+      <PageHeader tabs={<TasksViewSwitcher />} title="Tasks" description="Track your wedding planning tasks and stay organised" tabsAlign="end" />
       <Suspense>
         <TimelineView items={items} budgetLinksByItem={budgetLinksByItem} timezone={wedding.timezone} />
       </Suspense>

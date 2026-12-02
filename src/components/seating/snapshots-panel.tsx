@@ -42,9 +42,9 @@ export function SnapshotsPanel({
   return (
     <details open={defaultOpen} className="card p-3 text-sm">
       <summary className="cursor-pointer font-medium">
-        History <span className="font-normal text-muted">({snapshots.length})</span>
+        History <span className="font-normal text-app-muted">({snapshots.length})</span>
       </summary>
-      <p className="mt-2 text-xs text-muted">
+      <p className="mt-2 text-xs text-app-muted">
         The plan keeps a version before the first change after half an hour of quiet (the newest 30 are kept). Named versions are kept until you delete them. Restoring replaces the plan for everyone, and can be undone.
       </p>
       <form
@@ -73,21 +73,21 @@ export function SnapshotsPanel({
           Save this version…
         </button>
       </form>
-      {notice ? <p className="mt-2 text-muted">{notice}</p> : null}
+      {notice ? <p className="mt-2 text-app-muted">{notice}</p> : null}
 
       {snapshots.length > 0 ? (
-        <ul className="mt-3 divide-y divide-line">
+        <ul className="mt-3 divide-y divide-app-line">
           {snapshots.map((s, index) => (
             <li key={s.id} className="flex flex-wrap items-center gap-2 py-2">
               {dayOf(s.createdAt) !== (index > 0 ? dayOf(snapshots[index - 1]!.createdAt) : null) ? (
-                <p className="w-full text-xs font-medium uppercase tracking-wide text-muted">{dayOf(s.createdAt)}</p>
+                <p className="w-full text-xs font-medium uppercase tracking-wide text-app-muted">{dayOf(s.createdAt)}</p>
               ) : null}
               <div className="min-w-0 flex-1">
                 <p className="truncate">
                   {s.name}
-                  {s.automatic ? <span className="ml-1 text-xs text-muted">(automatic)</span> : null}
+                  {s.automatic ? <span className="ml-1 text-xs text-app-muted">(automatic)</span> : null}
                 </p>
-                <p className="text-xs text-muted">
+                <p className="text-xs text-app-muted">
                   {when(s.createdAt)}
                   {who(s.createdBy) ? ` · ${who(s.createdBy)}` : ""} · {pluralise(s.tables, "table")},{" "}
                   {s.seated} seated
@@ -117,7 +117,7 @@ export function SnapshotsPanel({
               </button>
               <button
                 type="button"
-                className="text-xs text-muted underline"
+                className="text-xs text-app-muted underline"
                 onClick={() => {
                   const next = window.prompt("Rename this copy", s.name);
                   if (!next?.trim()) return;
@@ -164,11 +164,11 @@ export function RevealPanel({ defaultOpen = false }: { defaultOpen?: boolean } =
     <details open={defaultOpen} className="card p-3 text-sm">
       <summary className="cursor-pointer font-medium">
         Showing guests their table{" "}
-        <span className="font-normal text-muted">
+        <span className="font-normal text-app-muted">
           ({data.plan?.reveal_at ? (revealed ? "showing now" : `from ${current.replace("T", " ")}`) : "not shown"})
         </span>
       </summary>
-      <p className="mt-2 text-muted">
+      <p className="mt-2 text-app-muted">
         Add a &ldquo;Your table&rdquo; section to your site, and from this date each household&rsquo;s own page shows
         where they&rsquo;re sitting. Nobody can look anyone else up. Changes after this date show straight away.
       </p>
@@ -184,7 +184,7 @@ export function RevealPanel({ defaultOpen = false }: { defaultOpen?: boolean } =
         }}
       >
         <label>
-          <span className="mb-1 block text-xs text-muted">Show from ({timeZone})</span>
+          <span className="mb-1 block text-xs text-app-muted">Show from ({timeZone})</span>
           <input className="field" type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} />
         </label>
         <button type="submit" className="btn" disabled={pending}>

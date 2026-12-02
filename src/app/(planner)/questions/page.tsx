@@ -5,6 +5,7 @@ import { QuestionsEditor } from "@/components/questions/questions-editor";
 import { requireWedding } from "@/server/queries/wedding";
 import { getAnswersOverview } from "@/server/queries/questions";
 import { scopeIds, tallyQuestion, type Tally } from "@/lib/questions/tally";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata = { title: "RSVP questions" };
 
@@ -28,17 +29,12 @@ export default async function QuestionsPage() {
 
   return (
     <DesignFrame preview={{ households, anchor: "rsvp" }}>
-      <div>
-        <h1 className="font-serif text-2xl">RSVP questions</h1>
-        <p className="mt-1 max-w-2xl text-sm text-muted">
-          Extra questions on the RSVP form, on top of dietary requirements and access needs, which
+      <PageHeader title="RSVP questions" description={<>Extra questions on the RSVP form, on top of dietary requirements and access needs, which
           everyone is always asked. Per guest for anything about the person; per household for
           anything a family answers once.{" "}
           <Link href="/invitations" className="underline">
             See who&rsquo;s been sent one →
-          </Link>
-        </p>
-      </div>
+          </Link></>} />
 
       <QuestionsEditor questions={overview.questions} tallies={tallies} />
     </DesignFrame>

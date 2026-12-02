@@ -65,10 +65,10 @@ export function CanvasMenu({ at, items, onClose }: { at: { x: number; y: number 
     };
   }, [onClose]);
 
-  const row = "flex w-full items-center justify-between gap-6 px-3 py-1.5 text-left hover:bg-paper focus:bg-paper focus:outline-none disabled:text-muted/60 disabled:hover:bg-transparent";
+  const row = "flex w-full items-center justify-between gap-6 px-3 py-1.5 text-left hover:bg-app-panel focus:bg-app-panel focus:outline-none disabled:text-app-muted/60 disabled:hover:bg-transparent";
   const render = (list: MenuItem[], depth = 0): React.ReactNode =>
     list.map((item, i) => {
-      if (item === "sep") return <div key={`s${depth}-${i}`} role="separator" className="my-1 border-t border-line" />;
+      if (item === "sep") return <div key={`s${depth}-${i}`} role="separator" className="my-1 border-t border-app-line" />;
       const id = `${depth}:${item.label}`;
       if (item.children) {
         return (
@@ -77,7 +77,7 @@ export function CanvasMenu({ at, items, onClose }: { at: { x: number; y: number 
               {item.label}
               <span aria-hidden>{open === id ? "▾" : "▸"}</span>
             </button>
-            {open === id ? <div className="border-y border-line/60 bg-paper/60 pl-3">{render(item.children, depth + 1)}</div> : null}
+            {open === id ? <div className="border-y border-app-line/60 bg-app-panel/60 pl-3">{render(item.children, depth + 1)}</div> : null}
           </div>
         );
       }
@@ -98,13 +98,13 @@ export function CanvasMenu({ at, items, onClose }: { at: { x: number; y: number 
             {item.checked === undefined ? "" : <span aria-hidden className="mr-1.5 inline-block w-3">{item.checked ? "✓" : ""}</span>}
             {item.label}
           </span>
-          {item.keys ? <kbd className="font-sans text-[10px] text-muted">{item.keys}</kbd> : null}
+          {item.keys ? <kbd className="font-sans text-[10px] text-app-muted">{item.keys}</kbd> : null}
         </button>
       );
     });
 
   return (
-    <div ref={box} role="menu" aria-label="Plan actions" className="fixed z-50 max-h-[calc(100vh-1rem)] w-60 overflow-y-auto rounded border border-line bg-white py-1 text-sm shadow-xl" style={{ left: pos.x, top: pos.y }} onContextMenu={(e) => e.preventDefault()}>
+    <div ref={box} role="menu" aria-label="Plan actions" className="fixed z-50 max-h-[calc(100vh-1rem)] w-60 overflow-y-auto rounded border border-app-line bg-app-surface py-1 text-sm shadow-xl" style={{ left: pos.x, top: pos.y }} onContextMenu={(e) => e.preventDefault()}>
       {render(items)}
     </div>
   );

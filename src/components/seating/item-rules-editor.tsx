@@ -36,13 +36,13 @@ export function ItemRulesEditor({
   const field = "field py-1 text-sm";
   return (
     <div className="space-y-2">
-      {rules.length === 0 ? <p className="text-xs text-muted">No items are placed by rule.</p> : null}
+      {rules.length === 0 ? <p className="text-xs text-app-muted">No items are placed by rule.</p> : null}
       {rules.map((r) => {
         const here = table ? rulePositions(table, r) : null;
         const serves = here && here.length > 0 && here[0]!.serves !== undefined ? here.map((p) => p.serves) : null;
         return (
-          <div key={r.id} className="flex flex-wrap items-end gap-1.5 rounded border border-line bg-paper px-2 py-1.5">
-            <label className="text-xs text-muted">
+          <div key={r.id} className="flex flex-wrap items-end gap-1.5 rounded border border-app-line bg-app-panel px-2 py-1.5">
+            <label className="text-xs text-app-muted">
               Place
               <select className={`${field} block`} disabled={readOnly} value={whatValue(r)} onChange={(e) => pickWhat(r.id, e.target.value)} aria-label="What to place">
                 {TABLE_ITEM_KINDS.filter((k) => k !== "dish" && k !== "custom").map((k) => (
@@ -70,7 +70,7 @@ export function ItemRulesEditor({
                 ) : null}
               </select>
             </label>
-            <label className="text-xs text-muted">
+            <label className="text-xs text-app-muted">
               Rule
               <select className={`${field} block`} disabled={readOnly} value={r.rule} onChange={(e) => set(r.id, { rule: e.target.value as RuleKind, n: e.target.value === "every_n_seats" || e.target.value === "n_per_table" ? (r.n ?? 3) : undefined, end: e.target.value === "one_end" ? (r.end ?? "head") : undefined })} aria-label="Rule">
                 {RULE_KINDS.map((k) => (
@@ -81,13 +81,13 @@ export function ItemRulesEditor({
               </select>
             </label>
             {r.rule === "every_n_seats" || r.rule === "n_per_table" ? (
-              <label className="text-xs text-muted">
+              <label className="text-xs text-app-muted">
                 N
                 <input className={`${field} block w-14`} type="number" min={1} max={60} disabled={readOnly} value={r.n ?? 3} onChange={(e) => set(r.id, { n: Math.max(1, Math.min(60, Number(e.target.value) || 1)) })} aria-label="N" />
               </label>
             ) : null}
             {r.rule === "one_end" ? (
-              <label className="text-xs text-muted">
+              <label className="text-xs text-app-muted">
                 Which end
                 <select className={`${field} block`} disabled={readOnly} value={r.end ?? "head"} onChange={(e) => set(r.id, { end: e.target.value as "head" | "foot" })} aria-label="Which end">
                   <option value="head">Head (right)</option>
@@ -96,7 +96,7 @@ export function ItemRulesEditor({
               </label>
             ) : null}
             {here ? (
-              <span className="text-xs text-muted" aria-live="polite">
+              <span className="text-xs text-app-muted" aria-live="polite">
                 {here.length} {here.length === 1 ? "place" : "places"}
                 {serves ? ` · serves ${[...new Set(serves)].join(" or ")} each` : ""}
               </span>

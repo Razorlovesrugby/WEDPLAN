@@ -4,6 +4,7 @@ import { ImportWizard } from "@/components/moodboards/import-wizard";
 import { getMoodboard, getPinterestAccount, listImportedPinIds, listShares } from "@/server/queries/moodboards";
 import { requireWedding } from "@/server/queries/wedding";
 import { shareIsLive } from "@/lib/moodboards";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata = { title: "Import from Pinterest" };
 
@@ -30,10 +31,7 @@ export default async function ImportPage({ params }: { params: Promise<{ id: str
         ← {board.title}
       </Link>
 
-      <header>
-        <h1 className="font-serif text-3xl">Import from Pinterest</h1>
-        <p className="text-sm text-muted">Into “{board.title}”. Pins already here are ticked and skipped.</p>
-      </header>
+      <PageHeader title="Import from Pinterest" description={<>Into “{board.title}”. Pins already here are ticked and skipped.</>} />
 
       {/* Rehosting somebody else's photographs privately and publishing them
           are different acts. Warn, rather than quietly doing the second. */}
