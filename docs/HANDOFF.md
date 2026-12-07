@@ -24,6 +24,17 @@
 
 ## Recent sessions
 
+**Session 69 (spec 71: seating moves refused as stale, fixed; no migration):** on branch `claude/optimistic-hopper-ip48a2`.
+The planner reported that Library items can't be added, nothing can be moved, and a wall can't be added.
+
+- **Fixed:** `commitMoves` read each item's starting point after the save had queued, when the screen already showed the new
+  place, so every drag, Align, Space evenly, Grid and menu turn was refused by `seating_apply_items` as stale (spec 71 §3).
+- **Not reproduced:** adding walls and Library items reaches the server action correctly with a mouse and iPad taps. The live
+  failure is in the save; the planner's error message and whether `0062` is applied are asked in spec 71 §4. Walls are the
+  **Walls** tool on the bottom toolbar, not a Library tile.
+- **Verified:** typecheck, 2052 unit tests, `npm run build`, headless Chromium on the real `SeatingScreen` with stubbed actions,
+  idle Room view 0 ms script. **Not verified:** live, any database write, a real iPad.
+
 **Session 68 (spec 70: the Folia freeze and four smaller faults fixed; no migration):** on branch
 `claude/elegant-knuth-rpep8u`. The planner reported "the buttons don't work" and that after clicking a guest nothing
 else could be clicked.

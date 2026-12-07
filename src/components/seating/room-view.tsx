@@ -366,18 +366,15 @@ export function RoomView({ focus = false, onLeaveFocus }: { focus?: boolean; onL
       if (moves.length === 0) return;
       // Each item says where the screen last saw it: if the server's copy is anywhere else (another person moved it since), the
       // whole write is refused (spec 60 E.2). Unless told, that is where it is on screen as this is called, before the move shows.
+      // Read now, in the same tick as the caller's applyMoves: inside the transition the write waits behind the queue, and by
+      // then the screen shows the new place, so every move was sent "from" where it was going and refused as stale.
       const startOf = (key: string): Start | undefined => {
         const b = bodiesRef.current.find((x) => x.key === key);
         return from?.get(key) ?? (b ? { x: b.x, y: b.y, rotation: b.rotation } : undefined);
       };
+      const items = moves.map((m) => ({ ...kindOf(m.key), x: m.x, y: m.y, rotation: m.rotation, from: startOf(m.key) }));
       startTransition(async () => {
-        const r = await track(label, () =>
-          moveSeatingItems(
-            eventId,
-            layoutId,
-            moves.map((m) => ({ ...kindOf(m.key), x: m.x, y: m.y, rotation: m.rotation, from: startOf(m.key) })),
-          ),
-        );
+        const r = await track(label, () => moveSeatingItems(eventId, layoutId, items));
         if (!r.ok) setError(r.error);
         refresh();
       });
