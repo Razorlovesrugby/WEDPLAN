@@ -403,6 +403,25 @@ export function seatPositions(t: TableGeometryInput): Point[] | null {
   });
 }
 
+/**
+ * The chair under room point `p` (spec 70 F3): the nearest chair whose centre is
+ * within `reach` cm, or null for a tap on the table itself or an unplaced table.
+ */
+export function chairAt(t: TableGeometryInput, p: Point, reach: number): number | null {
+  const seats = seatPositions(t);
+  if (!seats) return null;
+  let best: number | null = null;
+  let bestDist = reach;
+  seats.forEach((s, i) => {
+    const d = Math.hypot(s.x - p.x, s.y - p.y);
+    if (d <= bestDist) {
+      best = i;
+      bestDist = d;
+    }
+  });
+  return best;
+}
+
 /** A rotated rectangle's corners, clockwise from top-left. */
 export function rectCorners(cx: number, cy: number, length: number, width: number, deg: number): Point[] {
   const hl = length / 2;

@@ -49,8 +49,11 @@ else could be clicked.
   iPad (Chrome, trackpad) the table didn't scroll sideways at all. `useWideTableWheel` handles wheel events over the
   table itself: sideways moves the table, vertical the page (spec 70 build status). **The iPad is unverified.** Invitations, journey and event-grid tables
   have the same scroller and are not changed yet.
-- **Not built:** spec 70 F3 (seat on the chair tapped), F4 (Budget jump-to menu), the seeded browser harness and the
-  full audit (§4–§8).
+- **F3 built:** a held guest goes on the chair tapped in the Room view (a taken chair swaps; reserved and blocked chairs
+  refuse with a message); a table with Lock item now seats a held guest too. Checked on the real `SeatingScreen` in
+  headless Chromium with sample data (spec 70 build status). Harness trap: chairs off the bottom of an unstyled
+  page can't be clicked; use a tall window.
+- **Not built:** spec 70 F4 (Budget jump-to menu), the seeded browser harness and the full audit (§4–§8).
 - **Learnings (also in §6 Traps and CLAUDE.md):** an effect must never depend on a context value that its own
   `set…` call changes; depend on the setter. Context values must be memoised. Loops like this show nothing on screen
   and throw nothing, so only an idle-time measurement in a real browser finds them.

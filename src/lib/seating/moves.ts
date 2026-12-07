@@ -36,3 +36,19 @@ export function applyMove(
     }),
   ];
 }
+
+/**
+ * Why a guest in hand can't go on chair `index` (spec 70 F3), or null if they
+ * can. A taken chair is fine: `applyMove` swaps the two, as the table panel does.
+ * Reserved chairs are the last `reservedSeats` of the table, as the panel draws them.
+ */
+export function chairRefusal(
+  index: number,
+  capacity: number,
+  reservedSeats: number,
+  blocked: ReadonlySet<number>,
+): string | null {
+  if (index >= capacity - reservedSeats) return "That chair is reserved. Tap another chair, or the table to seat them at the next free chair.";
+  if (blocked.has(index)) return "That chair is blocked. Unblock it in the table's panel, or tap another chair.";
+  return null;
+}

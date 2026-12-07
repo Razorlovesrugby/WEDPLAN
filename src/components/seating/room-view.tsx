@@ -23,11 +23,13 @@ import {
   rowBlocks,
   normaliseDegrees,
   seatPositions,
+  chairAt,
   serpentinePath,
   snap,
   tableSize,
   type Point,
 } from "@/lib/seating/geometry";
+import { chairRefusal } from "@/lib/seating/moves";
 import {
   LAYERS,
   alignBodies,
@@ -92,6 +94,8 @@ import { setDesignerHandler } from "./designer-bridge";
 const GRID_CM = 25;
 /** How close, on screen, a dragged outline must come to a neighbour's edge or centre before it snaps (spec 59 A.5). */
 const SNAP_PX = 8;
+/** How far from a chair's centre a tap still means that chair: the drawn chair's 20 cm radius, plus a little slack (spec 70 F3). */
+const CHAIR_REACH_CM = 24;
 const WALKWAY_COLOUR = { comfortable: "#2f7d4f", tight: "#c27c0e", too_tight: "#b91c1c" } as const;
 
 /** What Copy last took, with where the group's centre was, so Paste puts that centre at the pointer. Held for this visit, not stored. */
@@ -802,6 +806,26 @@ export function RoomView({ focus = false, onLeaveFocus }: { focus?: boolean; onL
     setPanning(true);
   };
 
+  /**
+   * Put the guests in hand down on table `tableId`, tapped at room point `at`: one guest on the chair tapped
+   * (a taken chair swaps the two, as the table panel does), else at the table's next free chair (spec 70 F3).
+   */
+  const seatHeld = (tableId: string, at: Point) => {
+    if (!held) return;
+    const t = tables.find((x) => x.id === tableId);
+    if (!t) return;
+    const chair = held.guestIds.length === 1 ? chairAt(t, at, CHAIR_REACH_CM) : null;
+    if (chair === null) {
+      move(held.guestIds, tableId);
+    } else {
+      const blocked = new Set(data.blocked.filter((b) => b.tableId === tableId).map((b) => b.seatIndex));
+      const refusal = chairRefusal(chair, t.capacity, t.reserved_seats, blocked);
+      if (refusal) return setError(refusal); // Still in hand, to try another chair.
+      move(held.guestIds, tableId, chair);
+    }
+    hold(null);
+  };
+
   const onItemPointerDown = (e: RPointerEvent, key: string) => {
     if (calibrating || isDrawing(tool) || tool.kind === "place") return;
     if (e.button === 1) return startPan(e);
@@ -832,6 +856,8 @@ export function RoomView({ focus = false, onLeaveFocus }: { focus?: boolean; onL
       }
     } else keys = [key];
     const movable = keys.map((k) => bodyByKey.get(k)).filter((b): b is Body => Boolean(b) && pickable(b!));
+    // A table held still (Lock item) can't be picked up, but guests can still be seated at it.
+    if (held && movable.length === 0 && body.kind === "table" && clickable(body)) return seatHeld(body.id, toRoom(e.clientX, e.clientY));
     if (movable.length === 0) {
       // Only held things under the finger: a plain click on one of several picks just that one.
       if (wasSelected && !toggle && sel.size > 1) setSelection(new Set([key]));
@@ -1098,8 +1124,7 @@ export function RoomView({ focus = false, onLeaveFocus }: { focus?: boolean; onL
           commitMoves(moves, moveLabel(d.keys));
         }
       } else if (held && d.origins.get(d.primary)?.kind === "table") {
-        move(held.guestIds, d.origins.get(d.primary)!.id);
-        hold(null);
+        seatHeld(d.origins.get(d.primary)!.id, d.start);
       } else if (d.wasSelected && !d.shift && sel.size > 1) {
         // A plain click on one of several picks just that one.
         setSelection(new Set([d.clicked]));
@@ -1450,7 +1475,9 @@ export function RoomView({ focus = false, onLeaveFocus }: { focus?: boolean; onL
   const hint = calibrating
     ? `Click two points on the floor plan whose real distance you know — two walls, a doorway.${calibrating.length === 1 ? " Now the second." : ""}`
     : held
-      ? `Tap a table to seat ${held.label}.`
+      ? held.guestIds.length === 1
+        ? `Tap a chair to seat ${held.label} there, or a table for its next free chair.`
+        : `Tap a table to seat ${held.label}.`
       : navNote
         ? navMode === "trackpad"
           ? "Trackpad mode: two-finger scroll pans, pinch or ⌘/Ctrl+scroll zooms. On a mouse, switch to Mouse mode in the zoom box or by right-clicking the plan."
