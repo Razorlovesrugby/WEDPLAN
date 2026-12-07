@@ -4,7 +4,8 @@ import { DietaryCell } from "./dietary-cell";
 import type { DietaryNeed } from "@/lib/dietary";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Fragment, useMemo, useState, useTransition, type ReactNode } from "react";
+import { Fragment, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
+import { useWideTableWheel } from "@/components/ui/use-wide-table-wheel";
 import { InlineText } from "./inline-text";
 import { GuestsToolbar } from "./guests-toolbar";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -109,6 +110,9 @@ export function GuestsTable({
   const columns = columnsFor(view);
 
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  // Wheel and trackpad swipes over the wide table move it sideways or the page down (spec 70 F2).
+  const tableScroller = useRef<HTMLDivElement>(null);
+  useWideTableWheel(tableScroller);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [bulkTag, setBulkTag] = useState("");
   const [message, setMessage] = useState<string | null>(null);
@@ -884,7 +888,7 @@ export function GuestsTable({
         {/* `relative` keeps the cells' absolutely positioned sr-only labels
             inside this scroller; without it they widen the whole page on a
             phone and Safari zooms out to fit. */}
-        <div className="relative overflow-x-auto overflow-y-hidden">
+        <div ref={tableScroller} className="relative overflow-x-auto overflow-y-hidden">
           <table className="w-full text-sm">
             <thead className="bg-app-fill text-left text-sm font-medium text-app-ink">
               <tr>

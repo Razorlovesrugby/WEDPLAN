@@ -44,7 +44,11 @@ else could be clicked.
   breadcrumb still names the page; the sidebar button and ⌘⇧S still toggle. **Not verified:** any signed-in page on
   real data, a real trackpad, Safari. **The guest-list scroll report (R3/R4) is still not reproduced**: the
   `overflow-y-hidden` change removes one plausible cause; if scrolling still fails after this deploy, it needs the
-  planner's browser and device.
+  planner's browser and device. **Second pass: reproduced and fixed.** A trackpad swipe drifts sideways, and the browser
+  gives the whole gesture to the table's sideways scroller once the table is wider than its card; and on the planner's
+  iPad (Chrome, trackpad) the table didn't scroll sideways at all. `useWideTableWheel` handles wheel events over the
+  table itself: sideways moves the table, vertical the page (spec 70 build status). **The iPad is unverified.** Invitations, journey and event-grid tables
+  have the same scroller and are not changed yet.
 - **Not built:** spec 70 F3 (seat on the chair tapped), F4 (Budget jump-to menu), the seeded browser harness and the
   full audit (§4–§8).
 - **Learnings (also in §6 Traps and CLAUDE.md):** an effect must never depend on a context value that its own
