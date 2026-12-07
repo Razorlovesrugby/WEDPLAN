@@ -21,10 +21,13 @@ export function HouseholdPicker({
   excludeIds = [],
   label,
   move,
+  upOnDesktop = false,
 }: {
   households: HouseholdOption[];
   excludeIds?: string[];
   label: string;
+  /** Open the list upwards from md: up, for the bulk bar pinned to the panel's bottom (spec 70). */
+  upOnDesktop?: boolean;
   move: (targetHouseholdId: string) => Promise<ActionResult<unknown>>;
 }) {
   const router = useRouter();
@@ -110,7 +113,7 @@ export function HouseholdPicker({
         }}
         className="field w-56 text-sm"
       />
-      <span className="absolute left-0 top-full z-20 mt-1 w-64 rounded border border-line bg-white shadow-md">
+      <span className={`absolute left-0 top-full z-20 mt-1 w-64 ${upOnDesktop ? "md:bottom-full md:top-auto md:mb-1 md:mt-0" : ""} rounded border border-line bg-white shadow-md`}>
         <ul className="max-h-56 overflow-y-auto py-1 text-sm">
           {options.map((h) => (
             <li key={h.id}>

@@ -6,6 +6,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -67,8 +68,14 @@ export function InspectorProvider({ children }: { children: ReactNode }) {
     setOpenKey(null);
   }, []);
 
+  // Every task and budget row reads this context: a new object on each shell
+  // render re-rendered all of them (spec 70).
+  const value = useMemo(
+    () => ({ target, active, setActive, openKey, openInspector, closeInspector }),
+    [target, active, openKey, openInspector, closeInspector],
+  );
   return (
-    <InspectorContext.Provider value={{ target, active, setActive, openKey, openInspector, closeInspector }}>
+    <InspectorContext.Provider value={value}>
       {children}
       <InspectorPanel onTarget={setTarget} />
     </InspectorContext.Provider>

@@ -92,8 +92,11 @@ export function UnderlineTabs({
   const active = activeHref ?? activeTabHref(tabs, pathname);
   const { row, box } = useActiveBox(active);
   // On a phone the row scrolls sideways; bring the current tab into view (spec 68 A3).
+  // Scroll the row alone: `scrollIntoView` also scrolls every scrolling ancestor,
+  // which moved the whole content panel (spec 70).
   useEffect(() => {
-    row.current?.querySelector<HTMLElement>("[aria-current='page']")?.scrollIntoView({ inline: "center", block: "nearest" });
+    const el = row.current?.querySelector<HTMLElement>("[aria-current='page']");
+    if (row.current && el) row.current.scrollLeft = el.offsetLeft - (row.current.clientWidth - el.offsetWidth) / 2;
   }, [active, row]);
   return (
     <nav aria-label={label} className="mb-4 border-b border-app-line">

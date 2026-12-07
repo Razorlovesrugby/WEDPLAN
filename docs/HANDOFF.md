@@ -24,6 +24,33 @@
 
 ## Recent sessions
 
+**Session 68 (spec 70: the Folia freeze and four smaller faults fixed; no migration):** on branch
+`claude/elegant-knuth-rpep8u`. The planner reported "the buttons don't work" and that after clicking a guest nothing
+else could be clicked.
+
+- **Cause (spec 70 F1):** `BreadcrumbTitle` depended on the whole shell context; setting a title made a new context
+  value, so the effect cleared and set the title forever. Every page that names itself froze: a guest, a household,
+  a list, **and seating** (spec 70 missed seating). `FullBleed` had the same pattern. Both now depend on the stable
+  setter only.
+- **Also fixed:** the inspector context value is memoised (every task and budget row re-rendered on any shell
+  render: ~2 million row renders in 3 s during the loop); the shortcut listener is no longer re-added every render
+  (`toggle` is a stable callback); the sliding tabs scroll their own row, not every ancestor (`scrollIntoView` moved
+  the content panel); the guest table's sideways scroller is `overflow-y-hidden`, so it can never take a vertical
+  wheel or trackpad scroll from the panel; the bulk bar's "Move to household…" list opens upwards from `md:` (the bar
+  is pinned to the panel's bottom, so the list opened off screen).
+- **Verified:** typecheck, 2039 unit tests, `npm run build`, and headless Chromium on the **real** `ShellFrame` and
+  `InspectorProvider` bundled with esbuild (router, links, fonts and server actions stubbed; the harness lived in the
+  scratchpad and is gone): before the fix an idle page with a title spent 2.5 s of every 3 s in script, after it 0 ms;
+  breadcrumb still names the page; the sidebar button and ⌘⇧S still toggle. **Not verified:** any signed-in page on
+  real data, a real trackpad, Safari. **The guest-list scroll report (R3/R4) is still not reproduced**: the
+  `overflow-y-hidden` change removes one plausible cause; if scrolling still fails after this deploy, it needs the
+  planner's browser and device.
+- **Not built:** spec 70 F3 (seat on the chair tapped), F4 (Budget jump-to menu), the seeded browser harness and the
+  full audit (§4–§8).
+- **Learnings (also in §6 Traps and CLAUDE.md):** an effect must never depend on a context value that its own
+  `set…` call changes; depend on the setter. Context values must be memoised. Loops like this show nothing on screen
+  and throw nothing, so only an idle-time measurement in a real browser finds them.
+
 **Session 67 (the Folia look, specs 62–66 and 68, built; no migration):** on branch `claude/magical-franklin-bjmxvi`. Specs 62–64 are pushed;
 66, 68 and 65 were committed locally only if the commit step succeeded (check `git log`).
 
@@ -74,59 +101,6 @@ was pushed** (the planner said commit, don't push).
 - **Verified:** typecheck, 1897 unit tests, `npm run build`. **Not verified:** a browser, a phone, live. The planner checked
   live: no guest has saved a tag, so nothing was cleared. The editor's three RSVP style props are unused and left in.
 - **Trap:** the Supabase connector in a session shows an unrelated project; never query it for this app.
-
-**Session 65 (spec 59, Parts A to C built, no migration):** on branch `claude/awesome-mendel-bdg1ak`, asked to "build the newest
-spec". The planner's Q8 order is Parts A to C first (no migration), then D and E with `0062`; this session built **A, B (most)
-and C**. **No migration.** Merged to `main` as PR #114.
-
-- **Built:** the Room view opens **full-window** (a fixed overlay, `focus-shell.tsx`) with a left rail, a pinned or floating
-  panel, the inspector on the right, and a floating tool bar with a zoom box; **design-tool navigation** (`canvas.ts`:
-  Trackpad or Mouse mode per device, pinch, Space or Hand to pan, 10% to 800%), a **selection box and multi-select** (one write
-  and one undo step for a whole selection: `src/server/actions/seating-items.ts`), snap guides, lockable layers, the
-  right-click menu, the `?` sheet and ⌘K commands; **Stamp** that stays on, favourites (in the plan's settings), recent items,
-  keys 1 to 9, Shift+drag along a line, Repeat. `RoomView` was rewritten around a `Set` of picked items; its shapes are
-  memoised so a drag redraws only what moved.
-- **Verified:** typecheck, 1897 unit tests (69 new), `npm run build`, and a real headless Chromium (wheel, zoom, box, drags,
-  keyboard, menus, locks, guides, touch, focus mode, Stamp, favourites, line, Repeat) against the real components with the
-  **server actions stubbed**. **Not verified:** any of the new server actions against a database (typechecked only; their
-  compensation paths have never run), a real trackpad or mouse, Safari's pinch gesture events, a real iPad. The SQL suite wasn't
-  run (no migration).
-- **Not built:** Part D (table items and rules, the close-up, `0062`), Part E (notes for vendors), **Lock item** (needs
-  `seating_fixtures.locked`, so `0062`), **Bring to front / Send to back** (no column to keep an order in). The spec's **Build
-  status** has the rest, including the two places this deviates (the "one transaction" is check-then-write with a put-back;
-  Alt before a drag copies, Alt during one turns snapping off).
-- **Traps:** the venue's layer is **locked by default per device**, so a click on a wall picks nothing until the Venue panel is
-  open or a drawing tool is in hand (that is the design, A.5). `saveSeatingSettings` now keeps the stored favourites, because the
-  thresholds form never sends them. Anything that reads `data.plan.settings` must go through `parseSettings`. A new `?`
-  handler on the plan stops the shell's own `?` sheet; keep that if you move the key handling.
-
-**Session 64 (spec 57, the rest built):** on branch `claude/nifty-fermi-rel802`, asked to continue spec 57 and
-"build it all". Migrations **`0055` to `0061` are applied to live** (the planner applied them by hand; on 2026-11-27
-`supabase/checks/verify_migrations_applied.sql` reported 63 applied, 0 missing, 1 not checkable (`0028`)). The next free
-number is `0062`. The app code is on `main` through PR #110, and PR #111 fixes a crash found right after: the seating
-query asked `vendors` for a `deleted_at` column it doesn't have, so every seating page showed "Something went wrong"
-(typecheck can't catch a wrong column name in `.is()` / `.eq()`). Still never run by a person on live data past that:
-a real iPad, a printer, `/p/<token>`.
-
-- **Built, each as its own commit:** drafts (`0059`: one seat per guest per layout, `v_live_*` views for everything
-  outside the designer, state / hash / restore / History per layout, try a layout and make it live, the Layout tabs);
-  structured dietary needs (guest page, guest table, table drawer; the RSVP picker was removed, spec 61); spaces and the Library; the venue
-  drawing tools and PDF plans; per-table changes, the Kids style, supplier and budget links; food service (menu,
-  platters, own plates, kids' meals, kitchen summary); Lock room and the settings sheet; the caterer, venue, florist
-  and hire exports, PNG, the share link (`0061`) and its public page, and the entrance board in A2 to A0. `0060`
-  lets rows and banquet runs seat up to 400.
-- **Verified:** typecheck, 1828 unit tests, SQL suite (1067 assertions; in this container it needs
-  `LC_ALL=C.UTF-8` or test 06's accents fail), the single-transaction check, `npm run build`. In headless Chromium with
-  the real components and the server actions stubbed: the Room view and every drawing tool, the library, the Food
-  panel, the phone view, a PDF turned into a plan page, and the caterer, florist and shared pages as static HTML.
-  **Not verified:** any of it against live Supabase, on a real iPad or phone, through a print dialog, or `/p/<token>`
-  under Next with a database; the budget line following a final number; the backfill on a copy of live data.
-- **The spec's Build status lists what is still missing** (no event tabs or right panel, no whole-wall drag, a T run is
-  two runs, deleted drafts are never purged, share addresses can't be copied again after they are made).
-- **Traps:** `seating_plans`' room columns are now unused (the space owns the room): a later migration can drop them
-  once live is checked. Anything new that reads tables, fixtures or seats outside the designer must use
-  `v_live_seat_assignments` / `v_live_seating_tables` or name a layout, or a draft will reach a guest. `pdfjs-dist` is
-  pinned at `3.11.174` and `next.config.mjs` aliases its optional `canvas` import away; the build fails without that.
 
 ---
 
@@ -501,6 +475,14 @@ check.
 ---
 
 ## 6. Traps that have already cost time
+
+**An effect that changes its own dependency loops forever, silently (spec 70, session 68).** `BreadcrumbTitle` read
+the shell's whole context value and set a title in it; the new title made a new value, which re-ran the effect.
+No error, the screen looked right, and every click on the page waited behind the loop. Rules: a component that
+writes to a context depends on the **setter** (`useCallback`/`useState` setters are stable), never on the context
+object; a provider's `value` is `useMemo`'d; and a UI change is checked in a real browser by letting the page sit
+idle and reading the script time (Chrome DevTools Protocol `Performance.getMetrics` → `ScriptDuration`). Stub-prop
+renders and screenshots cannot see it.
 
 **Supabase package version drift.** `@supabase/ssr` 0.5.2 passed
 `SupabaseClient`'s generics in the order supabase-js used at 2.43; by 2.116
