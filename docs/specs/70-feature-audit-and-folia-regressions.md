@@ -1,7 +1,8 @@
 # Feature spec: A full feature audit, and the regressions the Folia look introduced
 
-**Status: proposed, not built. Spec only.** No migration. Nothing here is to be built until the
-planner says "build it". Open questions are in §9, each with a recommendation.
+**Status: F1 built (session 68, on "build it"), plus four smaller faults found by a code read (see
+Build status at the end). F2 changed but not reproduced; F3, F4, the harness and the audit not built.**
+No migration. Open questions are in §9, each with a recommendation.
 
 **Depends on:** specs 62–66 and 68 (the Folia look), and every spec before them, because the audit
 covers every feature the app has.
@@ -294,3 +295,19 @@ Each has a recommendation; none is answered yet.
 - **Existing:** every unit test and the SQL suite pass unchanged (no migration).
 - **Public pages and printed sheets:** pixel-identical, as before.
 - typecheck, test, build.
+
+## Build status (session 68)
+
+Built on "build it" and "fix it all", branch `claude/elegant-knuth-rpep8u`. No migration.
+
+| Item | State |
+| --- | --- |
+| F1 | **Built.** `BreadcrumbTitle` and `FullBleed` depend on the stable setter, not the context value. The loop also ran on **seating** (`/events/[id]/seating` renders `BreadcrumbTitle`), which §3.1 missed. Real `ShellFrame` in headless Chromium, stubbed router: idle script 2.5 s per 3 s before, 0 ms after; breadcrumb still names the page. No render-count unit test: the repo has no DOM test library (vitest runs in `node`), and adding one was not asked for. |
+| F1, related | The inspector context value is memoised: every row that calls `useInspector()` (each task and budget row) re-rendered on every shell render. The shell's shortcut listener had no dependency list and was re-added each render; `toggle` is now a stable callback. Sidebar button and ⌘⇧S checked in the same harness. |
+| F2 | **Not reproduced.** Two changes from reading the code: the guest table's sideways scroller is `overflow-y-hidden`, so it can never take a vertical wheel or trackpad gesture from the panel (`overflow-x: auto` alone makes the y axis `auto` too); and `SlidingTabs` scrolls its own row instead of calling `scrollIntoView`, which also scrolled the content panel. If the planner still can't scroll, it needs their browser and device. |
+| Found in the code read | The guest list's bulk bar is pinned to the panel's bottom from `md:`, and its "Move to household…" list opened downward, off screen. It now opens upward from `md:` (`HouseholdPicker upOnDesktop`). |
+| Checked, no fault | Dialog, Popover, RowMenu, toasts, the guest table's fixed cell menus, the inspector backdrop, phone bar and tab bar: none leaves a layer over the page. No other effect added by the Folia look feeds itself. The tablet sidebar's `translate` makes it the containing block for `position: fixed` descendants; nothing inside it uses `fixed` today, so it is a trap (HANDOFF §6), not a bug. |
+| F3, F4, §7 harness, §4 audit | Not built. |
+
+Verified: typecheck, 2039 unit tests, `npm run build`, the headless checks above. Not verified: any signed-in page,
+real data, a real trackpad, Safari, a phone.

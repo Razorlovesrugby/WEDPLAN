@@ -1,8 +1,61 @@
 # Session history
 
-The per-session log that used to fill `docs/HANDOFF.md`, newest first (sessions 6–56), followed by the pre-launch sections retired from HANDOFF in session 55. Kept for the record and for specs that cite a session number or a HANDOFF section. For the current state of the project, read `docs/HANDOFF.md`, not this file. Sessions 63 onward are in `docs/HANDOFF.md`; everything older is in `git log`.
+The per-session log that used to fill `docs/HANDOFF.md`, newest first (sessions 6–56), followed by the pre-launch sections retired from HANDOFF in session 55. Kept for the record and for specs that cite a session number or a HANDOFF section. For the current state of the project, read `docs/HANDOFF.md`, not this file. Sessions 66 onward are in `docs/HANDOFF.md`; everything older is in `git log`.
 
 ---
+
+**Session 65 (spec 59, Parts A to C built, no migration):** on branch `claude/awesome-mendel-bdg1ak`, asked to "build the newest
+spec". The planner's Q8 order is Parts A to C first (no migration), then D and E with `0062`; this session built **A, B (most)
+and C**. **No migration.** Merged to `main` as PR #114.
+
+- **Built:** the Room view opens **full-window** (a fixed overlay, `focus-shell.tsx`) with a left rail, a pinned or floating
+  panel, the inspector on the right, and a floating tool bar with a zoom box; **design-tool navigation** (`canvas.ts`:
+  Trackpad or Mouse mode per device, pinch, Space or Hand to pan, 10% to 800%), a **selection box and multi-select** (one write
+  and one undo step for a whole selection: `src/server/actions/seating-items.ts`), snap guides, lockable layers, the
+  right-click menu, the `?` sheet and ⌘K commands; **Stamp** that stays on, favourites (in the plan's settings), recent items,
+  keys 1 to 9, Shift+drag along a line, Repeat. `RoomView` was rewritten around a `Set` of picked items; its shapes are
+  memoised so a drag redraws only what moved.
+- **Verified:** typecheck, 1897 unit tests (69 new), `npm run build`, and a real headless Chromium (wheel, zoom, box, drags,
+  keyboard, menus, locks, guides, touch, focus mode, Stamp, favourites, line, Repeat) against the real components with the
+  **server actions stubbed**. **Not verified:** any of the new server actions against a database (typechecked only; their
+  compensation paths have never run), a real trackpad or mouse, Safari's pinch gesture events, a real iPad. The SQL suite wasn't
+  run (no migration).
+- **Not built:** Part D (table items and rules, the close-up, `0062`), Part E (notes for vendors), **Lock item** (needs
+  `seating_fixtures.locked`, so `0062`), **Bring to front / Send to back** (no column to keep an order in). The spec's **Build
+  status** has the rest, including the two places this deviates (the "one transaction" is check-then-write with a put-back;
+  Alt before a drag copies, Alt during one turns snapping off).
+- **Traps:** the venue's layer is **locked by default per device**, so a click on a wall picks nothing until the Venue panel is
+  open or a drawing tool is in hand (that is the design, A.5). `saveSeatingSettings` now keeps the stored favourites, because the
+  thresholds form never sends them. Anything that reads `data.plan.settings` must go through `parseSettings`. A new `?`
+  handler on the plan stops the shell's own `?` sheet; keep that if you move the key handling.
+
+**Session 64 (spec 57, the rest built):** on branch `claude/nifty-fermi-rel802`, asked to continue spec 57 and
+"build it all". Migrations **`0055` to `0061` are applied to live** (the planner applied them by hand; on 2026-11-27
+`supabase/checks/verify_migrations_applied.sql` reported 63 applied, 0 missing, 1 not checkable (`0028`)). The next free
+number is `0062`. The app code is on `main` through PR #110, and PR #111 fixes a crash found right after: the seating
+query asked `vendors` for a `deleted_at` column it doesn't have, so every seating page showed "Something went wrong"
+(typecheck can't catch a wrong column name in `.is()` / `.eq()`). Still never run by a person on live data past that:
+a real iPad, a printer, `/p/<token>`.
+
+- **Built, each as its own commit:** drafts (`0059`: one seat per guest per layout, `v_live_*` views for everything
+  outside the designer, state / hash / restore / History per layout, try a layout and make it live, the Layout tabs);
+  structured dietary needs (guest page, guest table, table drawer; the RSVP picker was removed, spec 61); spaces and the Library; the venue
+  drawing tools and PDF plans; per-table changes, the Kids style, supplier and budget links; food service (menu,
+  platters, own plates, kids' meals, kitchen summary); Lock room and the settings sheet; the caterer, venue, florist
+  and hire exports, PNG, the share link (`0061`) and its public page, and the entrance board in A2 to A0. `0060`
+  lets rows and banquet runs seat up to 400.
+- **Verified:** typecheck, 1828 unit tests, SQL suite (1067 assertions; in this container it needs
+  `LC_ALL=C.UTF-8` or test 06's accents fail), the single-transaction check, `npm run build`. In headless Chromium with
+  the real components and the server actions stubbed: the Room view and every drawing tool, the library, the Food
+  panel, the phone view, a PDF turned into a plan page, and the caterer, florist and shared pages as static HTML.
+  **Not verified:** any of it against live Supabase, on a real iPad or phone, through a print dialog, or `/p/<token>`
+  under Next with a database; the budget line following a final number; the backfill on a copy of live data.
+- **The spec's Build status lists what is still missing** (no event tabs or right panel, no whole-wall drag, a T run is
+  two runs, deleted drafts are never purged, share addresses can't be copied again after they are made).
+- **Traps:** `seating_plans`' room columns are now unused (the space owns the room): a later migration can drop them
+  once live is checked. Anything new that reads tables, fixtures or seats outside the designer must use
+  `v_live_seat_assignments` / `v_live_seating_tables` or name a layout, or a draft will reach a guest. `pdfjs-dist` is
+  pinned at `3.11.174` and `next.config.mjs` aliases its optional `canvas` import away; the build fails without that.
 
 **Session 63 (spec 57, partly built):** designed the venue designer (40 questions answered) and built the storage
 (`0055`–`0058`), the pure libraries, chairs and colour-by, table styles and the close-up. Session 64 built the rest.

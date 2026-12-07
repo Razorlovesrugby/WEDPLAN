@@ -884,7 +884,7 @@ export function GuestsTable({
         {/* `relative` keeps the cells' absolutely positioned sr-only labels
             inside this scroller; without it they widen the whole page on a
             phone and Safari zooms out to fit. */}
-        <div className="relative overflow-x-auto">
+        <div className="relative overflow-x-auto overflow-y-hidden">
           <table className="w-full text-sm">
             <thead className="bg-app-fill text-left text-sm font-medium text-app-ink">
               <tr>
@@ -958,7 +958,7 @@ export function GuestsTable({
             Remove tag
           </button>
           <span className="border-l border-line pl-2">
-            <HouseholdPicker households={households} label="Move to household…" move={moveSelection} />
+            <HouseholdPicker households={households} label="Move to household…" move={moveSelection} upOnDesktop />
           </span>
           <button type="button" className="btn ml-auto" onClick={() => setSelected(new Set())}>
             Clear selection

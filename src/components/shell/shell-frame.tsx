@@ -58,12 +58,15 @@ export function PhoneTitle({ title }: { title: string }) {
  * name, a list's title. Render it anywhere in the page; it renders nothing.
  */
 export function BreadcrumbTitle({ title }: { title: string }) {
-  const panel = useContext(PanelContext);
+  // Depend on the stable setter, not the context value: setting a title changes
+  // the value, so depending on it re-ran this effect forever (spec 70 F1).
+  const setTitle = useContext(PanelContext)?.setTitle;
   const pathname = usePathname();
   useEffect(() => {
-    panel?.setTitle(pathname, title);
-    return () => panel?.setTitle(pathname, null);
-  }, [panel, pathname, title]);
+    if (!setTitle) return;
+    setTitle(pathname, title);
+    return () => setTitle(pathname, null);
+  }, [setTitle, pathname, title]);
   return null;
 }
 
@@ -72,11 +75,13 @@ export function BreadcrumbTitle({ title }: { title: string }) {
  * breadcrumb and no padding while this is mounted. Renders nothing.
  */
 export function FullBleed() {
-  const panel = useContext(PanelContext);
+  // The setter is stable; the context value is not (spec 70 F1).
+  const setFullBleed = useContext(PanelContext)?.setFullBleed;
   useEffect(() => {
-    panel?.setFullBleed(true);
-    return () => panel?.setFullBleed(false);
-  }, [panel]);
+    if (!setFullBleed) return;
+    setFullBleed(true);
+    return () => setFullBleed(false);
+  }, [setFullBleed]);
   return null;
 }
 
@@ -156,23 +161,8 @@ export function ShellFrame({
     return () => window.removeEventListener("keydown", onKey);
   }, [drawerOpen]);
 
-  // The keyboard shortcuts (spec 46). Esc is handled by whatever is open.
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      const action = shortcutFor(event, isTypingTarget(event.target as HTMLElement | null));
-      if (!action) return;
-      if (action === "settings" && !canOpenSettings) return;
-      event.preventDefault();
-      if (action === "palette") openPalette();
-      else if (action === "settings") router.push("/settings");
-      else if (action === "sidebar") toggle();
-      else window.dispatchEvent(new Event(OPEN_SHORTCUTS_EVENT));
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  });
-
-  function toggle() {
+  // Stable, so the shortcut listener below isn't re-added on every render.
+  const toggle = useCallback(() => {
     // On a tablet in portrait the toggle opens and closes the drawer; the docked choice is left alone.
     if (window.matchMedia("(min-width: 768px) and (max-width: 1023px)").matches) {
       setDrawerOpen((was) => !was);
@@ -187,7 +177,23 @@ export function ShellFrame({
       }
       return next;
     });
-  }
+  }, []);
+
+  // The keyboard shortcuts (spec 46). Esc is handled by whatever is open.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const action = shortcutFor(event, isTypingTarget(event.target as HTMLElement | null));
+      if (!action) return;
+      if (action === "settings" && !canOpenSettings) return;
+      event.preventDefault();
+      if (action === "palette") openPalette();
+      else if (action === "settings") router.push("/settings");
+      else if (action === "sidebar") toggle();
+      else window.dispatchEvent(new Event(OPEN_SHORTCUTS_EVENT));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [canOpenSettings, router, toggle]);
 
   const setTitle = useCallback((pathname: string, title: string | null) => {
     setTitles((was) => {

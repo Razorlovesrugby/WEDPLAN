@@ -45,6 +45,12 @@ those only when a spec cites one.
   `timestamptz` shown in the wedding's timezone; guest data soft-deleted
   (`deleted_at`), never hard-deleted.
 
+- A component that writes to a context depends on the setter, never on the context
+  value, and every provider `value` is memoised: the breadcrumb title looped forever
+  and froze every guest, list and seating page with no error (spec 70).
+- A planner-screen change is not done until a real browser has let the page sit idle
+  and found no script running; stub renders and screenshots can't see a loop (spec 70).
+
 ## Verify before calling anything done
 
 ```bash
