@@ -31,7 +31,8 @@ The planner reported that Library items can't be added, nothing can be moved, an
   place, so every drag, Align, Space evenly, Grid and menu turn was refused by `seating_apply_items` as stale (spec 71 §3).
 - **Not reproduced:** adding walls and Library items reaches the server action correctly with a mouse and iPad taps. The live
   failure is in the save; the planner's error message and whether `0062` is applied are asked in spec 71 §4.
-- **Built:** a **Walls** tile under Building at the top of the Library starts the Walls tool (spec 71 §5).
+- **Built:** a **Walls** tile under Building at the top of the Library starts the Walls tool (spec 71 §5); chair to chair on
+  the plan: tap a seated chair to pick the guest up, tap another to move or swap, and Unseat in the Holding bar (spec 71 §6).
 - **Verified:** typecheck, 2052 unit tests, `npm run build`, headless Chromium on the real `SeatingScreen` with stubbed actions,
   idle Room view 0 ms script. **Not verified:** live, any database write, a real iPad.
 

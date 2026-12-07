@@ -52,3 +52,19 @@ export function chairRefusal(
   if (blocked.has(index)) return "That chair is blocked. Unblock it in the table's panel, or tap another chair.";
   return null;
 }
+
+/** Who sits in chair `index` of table `tableId`, or null for an empty chair. */
+export function occupantOf(assignments: readonly SeatingAssignment[], tableId: string, index: number): string | null {
+  return assignments.find((a) => a.tableId === tableId && a.seatIndex === index)?.guestId ?? null;
+}
+
+/**
+ * What a tap on a chair of the Room canvas does (spec 71 §6), so a planner can go chair to chair:
+ * nobody in hand picks up whoever sits there; the guest in hand tapped on their own chair is put
+ * back down; anyone else in hand is seated there (a taken chair swaps). An empty chair with nobody
+ * in hand is not a chair tap: the table takes it.
+ */
+export function chairTap(heldId: string | null, occupant: string | null): "pick" | "put-down" | "seat" | "table" {
+  if (heldId === null) return occupant ? "pick" : "table";
+  return occupant === heldId ? "put-down" : "seat";
+}

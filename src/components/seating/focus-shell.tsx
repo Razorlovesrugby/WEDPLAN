@@ -59,7 +59,8 @@ export function FocusShell({
   onLeave: () => void;
   children: ReactNode;
 }) {
-  const { eventId, error, setError, held, hold, tables, summary } = useSeating();
+  const { eventId, error, setError, held, hold, tables, summary, assignments, move } = useSeating();
+  const heldIsSeated = held ? held.guestIds.some((id) => assignments.some((a) => a.guestId === id)) : false;
   const [rail, setRail] = useRail();
 
   // Nothing scrolls but the panels: the page behind stays where it is.
@@ -136,11 +137,16 @@ export function FocusShell({
               {held ? (
                 <div className="pointer-events-auto flex items-center gap-2 rounded-xl bg-app-toggle-active px-4 py-2.5 text-sm text-white shadow-[var(--app-shadow-float)]">
                   <span>
-                    Holding <strong>{held.label}</strong> — tap a table or chair to seat them.
+                    Holding <strong>{held.label}</strong> — tap a chair or table to seat them.
                   </span>
                   <button type="button" className="underline" onClick={() => hold(null)}>
                     Put down
                   </button>
+                  {heldIsSeated ? (
+                    <button type="button" className="underline" onClick={() => (move(held.guestIds, null), hold(null))}>
+                      Unseat
+                    </button>
+                  ) : null}
                 </div>
               ) : null}
             </div>

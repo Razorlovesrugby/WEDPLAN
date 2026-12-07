@@ -1,6 +1,6 @@
-# Feature spec: Moving things on the seating plan, and adding walls and items
+# Feature spec: Moving things on the seating plan, adding walls and items, and seating chair to chair
 
-**Status: §3 and §5 built. §4 is open: it needs what the planner sees on the live site.**
+**Status: §3, §5 and §6 built. §4 is open: it needs what the planner sees on the live site.**
 No migration. Needs migration `0062` applied to live (§5).
 
 **Depends on:** spec 59 (focus mode, the Library, the drawing tools), spec 60 (one write per
@@ -15,6 +15,8 @@ Verbatim from the planner:
 | R1 | "On the left-hand side, you've got all the items that you can add in, but you can't actually add any of the items." |
 | R2 | "You can't move it around." |
 | R3 | "What I want to do is add a wall. I can't even add a wall." |
+| R4 | "How do I remove people from where I've set them? Or when I click and then I want to move them somewhere to another chair. It's not really as fluid." |
+| R5 | "I want to be able to play and seat someone here and change it up and seat someone somewhere else, and I can just kind of click, click, click from chair to chair." |
 
 ## 2. What happens on the Room view
 
@@ -77,15 +79,40 @@ draw and has a Stop link. A search shows the tile only when "walls" contains the
 tile is in the Library wherever the Library appears: the full-window rail and the seating page's
 Library tab.
 
-## Build status
+## 6. Seating chair to chair on the plan (R4, R5)
+
+On the Room canvas a tap on a chair does this (`chairTap` in `src/lib/seating/moves.ts`):
+
+| Nobody in hand | Someone in hand |
+| --- | --- |
+| A taken chair picks that guest up. | An empty chair seats them there. |
+| An empty chair, or the table off its chairs, is a tap on the table (select it, or drag it). | A taken chair swaps the two (spec 70 F3). |
+| | Their own chair puts them back down; nothing is saved. |
+
+- A drag that starts on a chair still moves the table; only a click picks a guest up.
+- With Shift or Select several on, a tap picks tables, not guests.
+- Where the table can't move (a phone, a locked room, Lock item) a tap on a taken chair still
+  picks the guest up, as seating is allowed there.
+- The "Holding …" bar, in full-window mode and on the seating page, has **Unseat** beside Put
+  down while the guest in hand has a seat. It takes them off their table, the same as tapping the
+  Not yet seated box.
+- A tap that selects the table opens the inspector, which narrows the plan and moves it on screen.
+  That is how selecting a table already works; not changed.
+
+
 
 - **Built:** §3, in `src/components/seating/room-view.tsx` (`commitMoves`); §5, in
-  `src/components/seating/library-panel.tsx`.
-- **Verified:** typecheck; 2052 unit tests; `npm run build`; headless Chromium on the real `SeatingScreen` bundled
+  `src/components/seating/library-panel.tsx`; §6, in `room-view.tsx` (`pickFromChair`), `moves.ts`
+  (`occupantOf`, `chairTap`), and the held bars in `focus-shell.tsx` and `seating-screen.tsx`.
+- **Verified:** typecheck; 2056 unit tests (4 new for §6); `npm run build`; headless Chromium on the real `SeatingScreen` bundled
   with esbuild (server actions, router and links stubbed; the harness lived in the scratchpad):
   a table dragged from (600, 500) now sends `from: {x: 600, y: 500}`, and before the fix it sent
   its destination. An idle Room view ran 0 ms of script over 3 s. The Walls tile, in full-window mode and
   on the seating page's Library tab, turned the tool on, a three-corner wall reached
-  `saveSeatingDrawing`, and Esc turned it off.
+  `saveSeatingDrawing`, and Esc turned it off. §6, with two guests seated: tap Ann's chair →
+  holding Ann; an empty chair → `assignGuests(…, 4)`; Ann's chair → held; Ben's chair → swap;
+  Ann's chair twice → picked up then put down, no write; Ben's chair → Unseat →
+  `assignGuests(…, null)`. A drag starting on a chair moved the table and held nobody. Unseat
+  also worked on the seating page. Idle 0 ms.
 - **Not verified:** the SQL suite (no SQL changed), any write against a database,
   the live site, a real iPad or trackpad, Safari.
