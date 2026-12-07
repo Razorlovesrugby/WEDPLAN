@@ -29,7 +29,7 @@ import {
   tableSize,
   type Point,
 } from "@/lib/seating/geometry";
-import { chairRefusal } from "@/lib/seating/moves";
+import { chairRefusal, chairTap, occupantOf } from "@/lib/seating/moves";
 import {
   LAYERS,
   alignBodies,
@@ -66,7 +66,7 @@ import { buildingGuides, buildingLines, wallGaps } from "@/lib/seating/building"
 import { emptyDrawing, parseDrawing } from "@/lib/seating/drawing";
 import { LONG_PRESS_MS, describeChange, describeFixture, describePosition, describeTable, focusOrder, movedTooFar, nextFocus, type Change } from "@/lib/seating/keyboard";
 import { isTypingTarget } from "@/lib/shortcuts";
-import type { SeatingFixture, SeatingTable } from "@/lib/seating/model";
+import { guestName, type SeatingFixture, type SeatingTable } from "@/lib/seating/model";
 import type { SeatingFixtureKind } from "@/lib/types/database";
 import { useSeating } from "./seating-state";
 import { useBackgroundUpload } from "./background-upload";
@@ -137,7 +137,7 @@ const kindOf = (key: string) => parseKey(key)!;
  * Guests still drop onto tables here, and tap-to-place works as in the Tables view.
  */
 export function RoomView({ focus = false, onLeaveFocus }: { focus?: boolean; onLeaveFocus?: () => void } = {}) {
-  const { eventId, layoutId, spaceId, data, tables, setTables, fixtures, setFixtures, holdSync, refresh, setError, held, hold, move, track, tool, setTool, show, locked, leftTab, setLeftTab, openTable, settings, assignments } = useSeating();
+  const { eventId, layoutId, spaceId, data, tables, setTables, fixtures, setFixtures, holdSync, refresh, setError, held, hold, move, track, tool, setTool, show, locked, leftTab, setLeftTab, openTable, settings, assignments, guestById } = useSeating();
   // Below tablet width the room is for looking at and seating people: no moving furniture, no drawing (spec 57 Part A). A locked room is the same (Part D).
   const editable = useMediaQuery(TABLET_UP) && !locked;
   const plan = data.plan;
@@ -366,18 +366,15 @@ export function RoomView({ focus = false, onLeaveFocus }: { focus?: boolean; onL
       if (moves.length === 0) return;
       // Each item says where the screen last saw it: if the server's copy is anywhere else (another person moved it since), the
       // whole write is refused (spec 60 E.2). Unless told, that is where it is on screen as this is called, before the move shows.
+      // Read now, in the same tick as the caller's applyMoves: inside the transition the write waits behind the queue, and by
+      // then the screen shows the new place, so every move was sent "from" where it was going and refused as stale.
       const startOf = (key: string): Start | undefined => {
         const b = bodiesRef.current.find((x) => x.key === key);
         return from?.get(key) ?? (b ? { x: b.x, y: b.y, rotation: b.rotation } : undefined);
       };
+      const items = moves.map((m) => ({ ...kindOf(m.key), x: m.x, y: m.y, rotation: m.rotation, from: startOf(m.key) }));
       startTransition(async () => {
-        const r = await track(label, () =>
-          moveSeatingItems(
-            eventId,
-            layoutId,
-            moves.map((m) => ({ ...kindOf(m.key), x: m.x, y: m.y, rotation: m.rotation, from: startOf(m.key) })),
-          ),
-        );
+        const r = await track(label, () => moveSeatingItems(eventId, layoutId, items));
         if (!r.ok) setError(r.error);
         refresh();
       });
@@ -815,6 +812,8 @@ export function RoomView({ focus = false, onLeaveFocus }: { focus?: boolean; onL
     const t = tables.find((x) => x.id === tableId);
     if (!t) return;
     const chair = held.guestIds.length === 1 ? chairAt(t, at, CHAIR_REACH_CM) : null;
+    // Their own chair tapped again: put them back down where they were, nothing written.
+    if (chair !== null && chairTap(held.guestIds[0]!, occupantOf(assignments, tableId, chair)) === "put-down") return hold(null);
     if (chair === null) {
       move(held.guestIds, tableId);
     } else {
@@ -824,6 +823,22 @@ export function RoomView({ focus = false, onLeaveFocus }: { focus?: boolean; onL
       move(held.guestIds, tableId, chair);
     }
     hold(null);
+  };
+
+  /**
+   * With nobody in hand, a tap on a taken chair picks that guest up (spec 71 §6), so the next tap on any chair moves them
+   * there. True when it did; an empty chair, or a tap off the chairs, is the table's.
+   */
+  const pickFromChair = (tableId: string, at: Point): boolean => {
+    if (held) return false;
+    const t = tables.find((x) => x.id === tableId);
+    const chair = t ? chairAt(t, at, CHAIR_REACH_CM) : null;
+    if (chair === null) return false;
+    const id = occupantOf(assignments, tableId, chair);
+    const g = id ? guestById.get(id) : undefined;
+    if (!g || chairTap(null, g.id) !== "pick") return false;
+    hold({ guestIds: [g.id], label: guestName(g) });
+    return true;
   };
 
   const onItemPointerDown = (e: RPointerEvent, key: string) => {
@@ -858,6 +873,8 @@ export function RoomView({ focus = false, onLeaveFocus }: { focus?: boolean; onL
     const movable = keys.map((k) => bodyByKey.get(k)).filter((b): b is Body => Boolean(b) && pickable(b!));
     // A table held still (Lock item) can't be picked up, but guests can still be seated at it.
     if (held && movable.length === 0 && body.kind === "table" && clickable(body)) return seatHeld(body.id, toRoom(e.clientX, e.clientY));
+    // Nothing here can move (a phone, a locked room, Lock item): a tap on a taken chair still picks its guest up.
+    if (!held && !toggle && movable.length === 0 && body.kind === "table" && clickable(body) && pickFromChair(body.id, toRoom(e.clientX, e.clientY))) return;
     if (movable.length === 0) {
       // Only held things under the finger: a plain click on one of several picks just that one.
       if (wasSelected && !toggle && sel.size > 1) setSelection(new Set([key]));
@@ -1125,6 +1142,8 @@ export function RoomView({ focus = false, onLeaveFocus }: { focus?: boolean; onL
         }
       } else if (held && d.origins.get(d.primary)?.kind === "table") {
         seatHeld(d.origins.get(d.primary)!.id, d.start);
+      } else if (!held && !d.shift && bodyByKey.get(d.clicked)?.kind === "table" && pickFromChair(bodyByKey.get(d.clicked)!.id, d.start)) {
+        // A click (not a drag) on a taken chair picked its guest up.
       } else if (d.wasSelected && !d.shift && sel.size > 1) {
         // A plain click on one of several picks just that one.
         setSelection(new Set([d.clicked]));

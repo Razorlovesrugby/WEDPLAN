@@ -76,6 +76,36 @@ export function LibraryPanel() {
         <p className="text-xs text-app-muted">Drag a tile onto the plan to put one down, or click it to stamp as many as you like. ★ keeps a tile at the top.</p>
       )}
 
+      {query.trim() === "" || "walls".includes(query.trim().toLowerCase()) ? (
+        <section aria-label="Building">
+          <h3 className="mb-1 text-xs font-medium uppercase tracking-wide text-app-muted">Building</h3>
+          <ul className="grid grid-cols-3 gap-1.5">
+            <li>
+              {/* Walls are drawn, not stamped: the tile starts the Walls tool, the same as W or the bottom toolbar. */}
+              <button
+                type="button"
+                onClick={() => setTool(tool.kind === "wall" ? SELECT : { kind: "wall" })}
+                aria-pressed={tool.kind === "wall"}
+                title="Walls: click the plan to start, click each corner, double-click or Enter to finish (W)"
+                className={`flex h-[4.5rem] w-full flex-col items-center justify-between rounded border px-1 py-1.5 text-center text-[0.7rem] leading-tight ${tool.kind === "wall" ? "border-ink bg-line/50" : "border-app-line hover:bg-app-fill/50"}`}
+              >
+                <span className="flex h-11 items-center justify-center">
+                  <svg width={40} height={30} aria-hidden>
+                    <path d="M3 27 V3 H37 V27" fill="none" stroke="#4a4540" strokeWidth={4} />
+                  </svg>
+                </span>
+                <span className="w-full truncate">Walls</span>
+              </button>
+            </li>
+          </ul>
+          {tool.kind === "wall" ? (
+            <p className="mt-1.5 rounded bg-app-primary/10 px-2 py-1.5 text-xs">
+              Drawing walls: click the plan to start, click each corner, double-click or Enter to finish. <button type="button" className="underline" onClick={() => setTool(SELECT)}>Stop (Esc)</button>
+            </p>
+          ) : null}
+        </section>
+      ) : null}
+
       {favTiles.length > 0 && query.trim() === "" ? (
         <section aria-label="Favourites">
           <h3 className="mb-1 text-xs font-medium uppercase tracking-wide text-app-muted">Favourites</h3>

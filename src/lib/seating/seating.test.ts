@@ -15,7 +15,7 @@ import {
 import { compareBySurname, guestName, nextTableLabel, takesAChair, type SeatingGuest, type SeatingTable } from "./model";
 import { defaultTrayMode, isAttending, trayHouseholds } from "./tray";
 import { computeWarnings, declinedSeatedGuestIds, occupancy, summarise, warningsByTable } from "./warnings";
-import { applyMove, chairRefusal } from "./moves";
+import { applyMove, chairRefusal, chairTap, occupantOf } from "./moves";
 import { chairsNeeded, nameIndex, placeCardOrder, seatingCsvRows, tableListings } from "./listings";
 import { colourCounts, colourLegend, guestColour, parseColourBy, serialiseColourBy } from "./colour";
 
@@ -541,6 +541,30 @@ describe("chairAt (spec 70 F3: a held guest goes on the chair tapped)", () => {
   });
   it("is null for a table not yet placed", () => {
     expect(chairAt(geo({ pos_x_cm: null, pos_y_cm: null }), { x: 0, y: 0 }, 24)).toBeNull();
+  });
+});
+
+describe("chair to chair (spec 71 §6)", () => {
+  const seated = [
+    { guestId: "a", tableId: "T1", seatIndex: 2 },
+    { guestId: "b", tableId: "T1", seatIndex: null },
+    { guestId: "c", tableId: "T2", seatIndex: 2 },
+  ];
+  it("finds who sits in a chair, by table and chair", () => {
+    expect(occupantOf(seated, "T1", 2)).toBe("a");
+    expect(occupantOf(seated, "T2", 2)).toBe("c");
+    expect(occupantOf(seated, "T1", 3)).toBeNull();
+  });
+  it("picks up whoever sits there when nobody is in hand", () => {
+    expect(chairTap(null, "a")).toBe("pick");
+  });
+  it("leaves an empty chair to the table when nobody is in hand", () => {
+    expect(chairTap(null, null)).toBe("table");
+  });
+  it("puts the guest in hand down on their own chair, and seats them on any other", () => {
+    expect(chairTap("a", "a")).toBe("put-down");
+    expect(chairTap("a", null)).toBe("seat");
+    expect(chairTap("a", "c")).toBe("seat");
   });
 });
 

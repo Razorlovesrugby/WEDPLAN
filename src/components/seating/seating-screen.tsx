@@ -85,6 +85,7 @@ function Screen({
   collaborators: { user_id: string; display_name: string | null; role: string }[];
 }) {
   const { eventId, layoutId, isDraft, locked, move, error, setError, held, hold, colourBy, undo, redo, canUndo, canRedo, undoLabel, redoLabel, tables, data, show, setShow, assignments, trayMode, leftTab, setLeftTab } = useSeating();
+  const heldIsSeated = held ? held.guestIds.some((id) => assignments.some((a) => a.guestId === id)) : false;
   const unseated = trayHouseholds(data.guests, assignments, trayMode).reduce((n, h) => n + h.guests.length, 0);
   const [skippedSetup, setSkippedSetup] = useState(false);
   const [view, setView] = useState<View>("tables");
@@ -176,11 +177,16 @@ function Screen({
         {held ? (
           <div className="sticky top-2 z-20 flex items-center gap-2 rounded-xl bg-app-toggle-active px-4 py-2.5 text-sm text-white shadow-[var(--app-shadow-float)]">
             <span className="flex-1">
-              Holding <strong>{held.label}</strong> — tap a table or chair to seat them.
+              Holding <strong>{held.label}</strong> — tap a chair or table to seat them.
             </span>
             <button type="button" className="underline" onClick={() => hold(null)}>
               Put down
             </button>
+            {heldIsSeated ? (
+              <button type="button" className="underline" onClick={() => (move(held.guestIds, null), hold(null))}>
+                Unseat
+              </button>
+            ) : null}
           </div>
         ) : null}
 
