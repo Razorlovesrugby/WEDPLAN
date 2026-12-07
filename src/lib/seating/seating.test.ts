@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  chairAt,
   localSeatPositions,
   normaliseDegrees,
   polygonDistance,
@@ -14,7 +15,7 @@ import {
 import { compareBySurname, guestName, nextTableLabel, takesAChair, type SeatingGuest, type SeatingTable } from "./model";
 import { defaultTrayMode, isAttending, trayHouseholds } from "./tray";
 import { computeWarnings, declinedSeatedGuestIds, occupancy, summarise, warningsByTable } from "./warnings";
-import { applyMove } from "./moves";
+import { applyMove, chairRefusal } from "./moves";
 import { chairsNeeded, nameIndex, placeCardOrder, seatingCsvRows, tableListings } from "./listings";
 import { colourCounts, colourLegend, guestColour, parseColourBy, serialiseColourBy } from "./colour";
 
@@ -522,5 +523,49 @@ describe("considerations (spec 53 Part F)", () => {
     const l = tableListings({ tables: [t], guests, assignments: seats })[0]!;
     expect(l.highchairs).toBe(2);
     expect(l.wheelchairs).toBe(1);
+  });
+});
+
+describe("chairAt (spec 70 F3: a held guest goes on the chair tapped)", () => {
+  it("finds the chair whose centre the tap is on, on a moved and turned table", () => {
+    const t = geo({ capacity: 8, pos_x_cm: 500, pos_y_cm: 300, rotation_deg: 30 });
+    const seats = seatPositions(t)!;
+    seats.forEach((s, i) => expect(chairAt(t, s, 24)).toBe(i));
+    expect(chairAt(t, { x: seats[3]!.x + 10, y: seats[3]!.y - 10 }, 24)).toBe(3);
+  });
+  it("is null for a tap on the table itself, or too far from any chair", () => {
+    const t = geo({ capacity: 8, pos_x_cm: 500, pos_y_cm: 300 });
+    expect(chairAt(t, { x: 500, y: 300 }, 24)).toBeNull();
+    const s = seatPositions(t)![0]!;
+    expect(chairAt(t, { x: s.x + 40, y: s.y }, 24)).toBeNull();
+  });
+  it("is null for a table not yet placed", () => {
+    expect(chairAt(geo({ pos_x_cm: null, pos_y_cm: null }), { x: 0, y: 0 }, 24)).toBeNull();
+  });
+});
+
+describe("chairRefusal", () => {
+  it("lets a free or taken chair through (a taken one swaps)", () => {
+    expect(chairRefusal(0, 8, 0, new Set())).toBeNull();
+    expect(chairRefusal(5, 8, 2, new Set())).toBeNull();
+  });
+  it("refuses the reserved chairs, which are the last ones", () => {
+    expect(chairRefusal(6, 8, 2, new Set())).toMatch(/reserved/);
+    expect(chairRefusal(7, 8, 2, new Set())).toMatch(/reserved/);
+  });
+  it("refuses a blocked chair", () => {
+    expect(chairRefusal(2, 8, 0, new Set([2]))).toMatch(/blocked/);
+  });
+});
+
+describe("applyMove onto a chair (spec 70 F3)", () => {
+  it("swaps a held seated guest with the one in the chair tapped", () => {
+    const before = [
+      { guestId: "a", tableId: "t1", seatIndex: 0 },
+      { guestId: "b", tableId: "t2", seatIndex: 3 },
+    ];
+    const after = applyMove(before, ["a"], "t2", 3);
+    expect(after).toContainEqual({ guestId: "a", tableId: "t2", seatIndex: 3 });
+    expect(after).toContainEqual({ guestId: "b", tableId: "t1", seatIndex: 0 });
   });
 });
