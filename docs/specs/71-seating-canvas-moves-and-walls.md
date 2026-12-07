@@ -1,6 +1,6 @@
 # Feature spec: Moving things on the seating plan, and adding walls and items
 
-**Status: §3 built. §4 and §5 are open: they need what the planner sees on the live site.**
+**Status: §3 and §5 built. §4 is open: it needs what the planner sees on the live site.**
 No migration. Needs migration `0062` applied to live (§5).
 
 **Depends on:** spec 59 (focus mode, the Library, the drawing tools), spec 60 (one write per
@@ -18,8 +18,8 @@ Verbatim from the planner:
 
 ## 2. What happens on the Room view
 
-- **Walls** are drawn with the **Walls** tool (key W) in the toolbar along the bottom of the plan,
-  not from the Library on the left. Click to start, click each corner, then double-click or press
+- **Walls** are drawn with the **Walls** tool: the Walls tile under **Building** at the top of the
+  Library, the Walls button on the bottom toolbar, or W. Click the plan to start, click each corner, then double-click or press
   Enter to finish. Clicking the first corner closes the room. Each finished run is one save
   (`saveSeatingDrawing`) and one undo step.
 - **Library items** go down two ways: drag a tile onto the plan, or click a tile and then click
@@ -68,17 +68,24 @@ Two causes the code allows, neither checked against live:
 **Question for the planner:** when adding a wall or a Library item fails, does a red message
 appear, and what does it say? Is `0062` applied to live?
 
-## 5. Not decided
+## 5. A Walls tile in the Library
 
-- Whether the Library should also have a Walls tile that starts the Walls tool, so it can be found
-  on the left. Not built; ask first.
+The Library opens with a **Building** section holding one tile, **Walls**. It is not a stamp and
+can't be dragged: clicking it turns the Walls tool on (pressed, like the toolbar's Walls button),
+clicking it again or pressing Esc turns it off. While it is on, a line under the tile says how to
+draw and has a Stop link. A search shows the tile only when "walls" contains the search text. The
+tile is in the Library wherever the Library appears: the full-window rail and the seating page's
+Library tab.
 
 ## Build status
 
-- **Built:** §3, in `src/components/seating/room-view.tsx` (`commitMoves`).
+- **Built:** §3, in `src/components/seating/room-view.tsx` (`commitMoves`); §5, in
+  `src/components/seating/library-panel.tsx`.
 - **Verified:** typecheck; 2052 unit tests; `npm run build`; headless Chromium on the real `SeatingScreen` bundled
   with esbuild (server actions, router and links stubbed; the harness lived in the scratchpad):
   a table dragged from (600, 500) now sends `from: {x: 600, y: 500}`, and before the fix it sent
-  its destination. An idle Room view ran 0 ms of script over 3 s.
+  its destination. An idle Room view ran 0 ms of script over 3 s. The Walls tile, in full-window mode and
+  on the seating page's Library tab, turned the tool on, a three-corner wall reached
+  `saveSeatingDrawing`, and Esc turned it off.
 - **Not verified:** the SQL suite (no SQL changed), any write against a database,
   the live site, a real iPad or trackpad, Safari.
