@@ -1,7 +1,7 @@
 -- Which migrations have been applied to this database?  (read-only)
 --
 -- Paste the whole file into the Supabase SQL editor and run it. It returns one
--- row per migration file, 0001 to 0062:
+-- row per migration file, 0001 to 0063:
 --
 --   applied        the objects that migration creates (or changes) are there
 --   MISSING        something it creates is not there, so it has not run, or
@@ -334,7 +334,10 @@ checks(migration, looked_for, ok) as (values
       and 'seating_fixtures.locked' in (select k from col)
       and 'seating_fixtures.z' in (select k from col)
       and 'seating_table_styles.item_rules' in (select k from col)
-      and 'seating_apply_items' in (select k from fn)))
+      and 'seating_apply_items' in (select k from fn))),
+  ('0063_seating_stale_caller_hint',
+   'seating_caller_hint()',
+   ('seating_caller_hint' in (select k from fn)))
 ),
 result as (
   select migration,
