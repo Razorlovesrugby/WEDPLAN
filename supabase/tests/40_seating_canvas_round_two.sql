@@ -173,6 +173,34 @@ select public.seating_apply_items(:reception, (select live from ids), 'move',
   jsonb_build_array(jsonb_build_object('kind', 'table', 'id', :t2, 'x', 950, 'y', 500, 'from', jsonb_build_object('x', 900, 'y', 500, 'rotation', 0))));
 select pg_temp.expect((select pos_x_cm from public.seating_tables where id = :t2), 950, 'a move from the true position goes through');
 
+-- Migration 0063: a stale refusal names its caller in the error detail (user agent, forwarded address, account),
+-- and never copies the headers that hold a credential.
+select set_config('request.headers',
+  '{"user-agent":"hint-test-agent","x-forwarded-for":"203.0.113.9","authorization":"Bearer secret-token","apikey":"secret-key"}', true);
+select set_config('request.jwt.claims', '{"sub":"hint-test-user"}', true);
+create or replace function pg_temp.stale_detail(reception uuid, layout uuid, t uuid) returns text language plpgsql as $$
+declare d text;
+begin
+  perform public.seating_apply_items(reception, layout, 'move',
+    jsonb_build_array(jsonb_build_object('kind', 'table', 'id', t, 'x', 1, 'y', 1,
+                                         'from', jsonb_build_object('x', 1, 'y', 1, 'rotation', 0))));
+  return 'no error';
+exception when sqlstate '40001' then
+  get stacked diagnostics d = pg_exception_detail;
+  return d;
+end;
+$$;
+select pg_temp.expect_true(pg_temp.stale_detail(:reception, (select live from ids), :t2) like '%user_agent=hint-test-agent%'
+  and pg_temp.stale_detail(:reception, (select live from ids), :t2) like '%x_forwarded_for=203.0.113.9%'
+  and pg_temp.stale_detail(:reception, (select live from ids), :t2) like '%user=hint-test-user%',
+  'a stale refusal names the caller in its detail');
+select pg_temp.expect_true(pg_temp.stale_detail(:reception, (select live from ids), :t2) not like '%secret%',
+  '… and never copies the token or the key');
+select set_config('request.headers', '', true);
+select set_config('request.jwt.claims', '', true);
+select pg_temp.expect_true(pg_temp.stale_detail(:reception, (select live from ids), :t2) like 'user_agent=-%',
+  '… and still refuses when the request carries no headers');
+
 -- Lock item: a held item can't be moved, turned, resized or deleted, and the whole call is refused.
 select public.seating_apply_items(:reception, (select live from ids), 'lock', jsonb_build_array(jsonb_build_object('kind', 'table', 'id', :t1, 'locked', true)));
 select pg_temp.expect_true((select locked from public.seating_tables where id = :t1), 'Lock item holds a table');
