@@ -1,18 +1,28 @@
 # Feature spec: Seating, rebuilt
 
-**Status: proposed, not built. Nothing is built until the planner says "build it".**
+**Status: Q1 answered 2026-12-26; Q2 to Q9 open; not built. Nothing is built until the planner says "build it".**
 
 **Replaces:** the seating UI of specs 33, 53, 57, 59, 60, 65 and 71 (`src/components/seating/`, about 12,000 lines).
 **Depends on:** spec 72 (database CPU saturation; currently filed as `71-database-cpu-saturation.md`).
 **Migration:** none needed for the core rebuild (§6). One optional migration retires `seating_apply_items` (§6.3).
+
+## Answered: 2026-12-26
+
+Q1 (what doesn't work): it causes `seating_stale` errors, it is very hard to use, and it is overbuilt. This backs the
+cut in §4.3 and §8: the first cut keeps only tables, chairs and seating guests.
 
 ## 1. What was asked
 
 The planner's words: the seating plan "actually doesn't work", and the database CPU problem. They want it rebuilt
 from scratch. They use an iPad with Chrome and a trackpad.
 
-What "doesn't work" means in detail is not yet stated (open question Q1). This spec proposes a rebuild that is small
-enough to work on that iPad and adds close to zero database load, whatever the specific faults turn out to be.
+The faults named: it shows `seating_stale` errors, it is very hard to use, and it is overbuilt. The rebuild is
+small enough to work on that iPad, has no stale check for an edit to trip, and adds close to zero database load.
+
+The `seating_stale` errors have two possible sources, and the rebuild deals with both: the screen's own edits racing
+its 15 s reload and undo captures (gone: §4.4 to §4.6), and the unknown outside caller using the planner's session
+(refused outright once `seating_apply_items` is revoked: §6.3). Revoking stops the errors, not the caller; finding
+it stays with spec 72.
 
 ## 2. Story
 
@@ -160,8 +170,7 @@ layouts, more than one space, background images and calibration, check-ins, bloc
 
 ## 9. Open questions
 
-1. **What exactly doesn't work today?** Even three words each help: what fails, where (Guests view, Room view,
-   which button), and what happens (nothing, error, wrong result, freeze).
+1. ~~What exactly doesn't work today?~~ Answered 2026-12-26 (above).
 2. **The two views.** Keep both (recommended), or Room view only, or Guests view only?
 3. **What from §8 do you use today, on real weddings?** Anything you use stays visible; tell me what must stay
    editable in the first cut.
