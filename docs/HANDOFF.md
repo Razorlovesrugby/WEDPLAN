@@ -7,7 +7,7 @@
 
 **What this is.** WEDPLAN: a wedding planning platform. Couples sign themselves up at `/start` and plan with their collaborators; guests reach RSVP links and wedding websites without an account. Next.js App Router on Vercel, Supabase (Postgres, Auth, RLS keyed to `wedding_id`), TypeScript, Vitest. `README.md` is the overview; `docs/wedding-platform-spec.md` is the technical spec; `docs/specs/README.md` is the index of per-feature specs and how the spec process works.
 
-**Where it stands. It is live and has real users.** The planner reported in session 55 (2026-11-09) that the app is deployed, works, and is in use by real couples and their guests. That is the planner's word: no session has run `scripts/verify-live.mjs` or seen the live project, so which migrations are applied is checked only by the planner. Specs 1–60 are built; the code for 59 (Parts D and E) and 60 is on a branch and not yet merged (per-spec status in `docs/specs/README.md`). Migrations run `0001`–`0062`; **the planner said on 2026-11-27 that `0001`–`0061` are applied to live. `0062` (session 66) is written and not applied.**
+**Where it stands. It is live and has real users.** The planner reported in session 55 (2026-11-09) that the app is deployed, works, and is in use by real couples and their guests. That is the planner's word: no session has run `scripts/verify-live.mjs` or seen the live project, so which migrations are applied is checked only by the planner. Specs 1–60 are built; the code for 59 (Parts D and E) and 60 is on a branch and not yet merged (per-spec status in `docs/specs/README.md`). Migrations run `0001`–`0064`; **the planner said on 2026-11-27 that `0001`–`0061` are applied to live; `0063` and the drop in `0064` were applied by the planner by hand (2026-12-26). Whether `0062` is applied isn't recorded here.**
 
 **What that changes.** Every migration now runs against real guest data: no destructive change to a column without a backfill, and check what a live database already holds before assuming a fresh one. Guest-facing pages (`/w`, `/rsvp`, `/i`, `/m`, `/registry`, `/privacy`) are used by people with no account and no way to report a bug except to the couple. The app serves many weddings, so nothing may assume there is only one (session 55 found the privacy notice doing exactly that).
 
@@ -23,6 +23,24 @@
 ---
 
 ## Recent sessions
+
+**Session 69 (seating: the stale caller stopped; specs 74 and 75; migration `0064`):** on branch
+`claude/gifted-knuth-ac31sl`.
+
+- **The `seating_stale` calls stopped.** Something outside the app called `seating_apply_items` once a second
+  (`user_agent=node`, `x_forwarded_for=63.35.222.168`, the planner's account), from at least 18 Dec. Banning the
+  account did nothing for 9 minutes; the planner dropped the function by hand on live at 2026-12-26 01:34 UTC and the
+  calls stopped at that moment. The API (edge) logs for the same window show none of those calls, so they didn't come
+  through the public API; the sender is still unknown (spec 72). At once a second it is unlikely to have caused the
+  100% CPU on its own.
+- **`0064_drop_seating_apply_items.sql`** records that drop (`if exists`). The Room view's drag, resize, copy, delete,
+  stamp, lock and reorder now answer "function not found"; the planner doesn't use them. SQL test 40 lost its
+  `seating_apply_items` sections and now checks both functions are gone; the live check covers `0064`.
+- **Specs:** 74 removes all seating (code, tables, data, which the planner said can go); 75 rebuilds it small on a clean
+  database. 73 (rebuild on the old tables) is dropped. Both 74 and 75 wait on answers and "build it".
+- **Verified:** the SQL suite (1085 assertions) and `verify_migrations_applied.sql` against the suite's database.
+  Typecheck, unit tests and build not run (no app code changed).
+- **Still open:** two files numbered 71 (`71-database-cpu-saturation.md` should become 72).
 
 **Session 68 (spec 70: the Folia freeze and four smaller faults fixed; no migration):** on branch
 `claude/elegant-knuth-rpep8u`. The planner reported "the buttons don't work" and that after clicking a guest nothing

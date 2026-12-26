@@ -1,6 +1,6 @@
 # Feature spec: Seating, rebuilt
 
-**Status: replaced by spec 74 (remove seating completely), 2026-12-26. Not built and not to be built.**
+**Status: replaced by specs 74 (remove seating completely) and 75 (seating, from scratch), 2026-12-26. Not built and not to be built.**
 
 **Replaces:** the seating UI of specs 33, 53, 57, 59, 60, 65 and 71 (`src/components/seating/`, about 12,000 lines).
 **Depends on:** spec 72 (database CPU saturation; currently filed as `71-database-cpu-saturation.md`).

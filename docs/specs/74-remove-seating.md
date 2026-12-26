@@ -1,8 +1,9 @@
 # Feature spec: Remove the seating plan, completely
 
-**Status: proposed, not built. Nothing is built until the planner says "build it".**
+**Status: step 1 done (2026-12-26): `0064` written and applied to live. Steps 2 to 5 not built; nothing more is built
+until the planner says "build it".**
 
-**Replaces:** spec 73 (seating, rebuilt), which is dropped. **Retires:** specs 33, 53 (seating parts, including Part I),
+**Followed by:** spec 75 (seating, from scratch), built on a clean database once this is done. Spec 73 is dropped. **Retires:** specs 33, 53 (seating parts, including Part I),
 57, 59, 60, 65 and 71 (seating by clicking a chair). **Related:** spec 72 (database CPU saturation; currently filed as
 `71-database-cpu-saturation.md`).
 **Migrations:** two, append-only: `0064` (drop the function the unknown caller hits) and `0065` (drop everything else).
@@ -122,7 +123,9 @@ can't any more. A supplier with a share link gets a 404. No backfill, no archive
 
 ## 5. Order (this order matters on live)
 
-1. **`0064`** (the planner applies by hand). The room view's drag and resize stop working; the planner doesn't use
+1. **`0064`** (the planner applies by hand). **Done 2026-12-26:** dropped by hand on live at 01:34 UTC; the
+   once-a-second `seating_stale` calls stopped at that moment (the planner's log export); the repo's `0064` records
+   it, and the SQL suite checks both functions are gone. The room view's drag and resize stop working; the planner doesn't use
    them. The errors stop in Postgres at once.
 2. **Code removal (§3.2)**, one commit, deployed. The app no longer reads any seating table.
 3. **`0065`** (the planner applies by hand), **only after step 2 is live.** Applying it first breaks every page that
@@ -150,4 +153,4 @@ can't any more. A supplier with a share link gets a 404. No backfill, no archive
 3. **Highchair and wheelchair on guests:** keep (recommended, it's guest data) or drop?
 4. **Audit log rows about seating:** keep (recommended) or delete?
 5. **Privacy notice:** remove the seating and supplier-share sentences (recommended), or leave them?
-6. **Steps 1 and 2:** ship `0064` now on its own (recommended), or wait and do it all together?
+6. ~~Ship `0064` now on its own?~~ Done 2026-12-26.
