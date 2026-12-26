@@ -5,8 +5,8 @@
  * site block kinds do. The registry is the only place the app learns that a
  * module exists, and a stored module key it doesn't know is ignored.
  *
- * Specs 52 (shot list) and 53 Part I (seating) register theirs here; until
- * they are built the registry is empty and a link has no tabs beyond My day.
+ * Spec 52 (shot list) registers its module here. A link with no module has no
+ * tabs beyond My day.
  */
 
 export type ModuleAssignee =
@@ -45,17 +45,8 @@ const shotList: DayModule = {
   ],
 };
 
-/** Spec 53 Part I: find a seat, mark arrivals, move a guest, seat a walk-in. On for venue and catering vendors. */
-const seating: DayModule = {
-  key: "seating",
-  label: "Seating",
-  offeredTo: () => true,
-  onByDefaultFor: (assignee) => assignee.type === "vendor" && /venue|cater/i.test(assignee.categoryName ?? ""),
-  tabs: [{ key: "seat_find", label: "Seating" }],
-};
-
 /** The registry. */
-export const DAY_MODULES: readonly DayModule[] = [shotList, seating];
+export const DAY_MODULES: readonly DayModule[] = [shotList];
 
 export function moduleByKey(key: string, registry: readonly DayModule[] = DAY_MODULES): DayModule | null {
   return registry.find((m) => m.key === key) ?? null;
@@ -83,7 +74,7 @@ export function defaultModuleKeys(
   return registry.filter((m) => m.offeredTo(assignee) && m.onByDefaultFor(assignee, context)).map((m) => m.key);
 }
 
-/** The tab bar: My day first, then each module's tabs, at most five (the shot list has three, seating one). */
+/** The tab bar: My day first, then each module's tabs, at most five (the shot list has three). */
 export function tabBar(modules: readonly DayModule[]): { key: string; label: string }[] {
   const tabs = modules.flatMap((m) => m.tabs);
   if (tabs.length === 0) return [];

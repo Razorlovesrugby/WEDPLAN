@@ -4,6 +4,58 @@ The per-session log that used to fill `docs/HANDOFF.md`, newest first (sessions 
 
 ---
 
+**Session 67 (the Folia look, specs 62–66 and 68, built; no migration):** on branch `claude/magical-franklin-bjmxvi`. Specs 62–64 are pushed;
+66, 68 and 65 were committed locally only if the commit step succeeded (check `git log`).
+
+- **Built:** the planner shell on a Folia token set (`[data-planner]` in `globals.css`), Inter and Instrument Serif (self-hosted),
+  `src/components/ui/` (`PageHeader`, tabs, popover, dialog, toast and more), the sidebar, content panel and phone title bar, then the
+  Guest list, Tasks, Run sheet and Seating screens and the phone layout. Per-spec detail and gaps are in each spec's **Build status**.
+- **Verified:** typecheck, about 2040 unit tests, `npm run build`, `scripts/screenshot-sweep.mjs` on the 10 public pages it can reach
+  (no differences), and headless Chromium on scratch pages with stub data. **Not verified:** any signed-in planner page on live data, a real
+  phone, Safari. The sweep has no planner baseline (it needs `SWEEP_COOKIE` and ids), so before-and-after planner comparisons were never run.
+- **Traps:** the app token classes (`bg-app-*`) exist only under `[data-planner]`, so never use them in a component the public pages
+  render (the seating `exports`, `plan-drawing`, `shared-plan` and the like were left untouched for that reason). `PageHeader` is a
+  `div`, not a `header`, because the print rules hide every `header`.
+
+**Session 66 (specs 59 D and E and 60, built; migration `0062` written, not applied):** on branch `claude/festive-mendel-91jlct`,
+asked to "do the rest of the build", thought to be spec 60, and to record that all migrations are done; "do everything not done"
+settled it as **spec 60 in full plus spec 59's Parts D and E**, every spec 60 recommendation taken. **Commits are local: nothing
+was pushed** (the planner said commit, don't push).
+
+- **`0062_seating_canvas_round_two.sql` is not applied to any database, and the app code needs it.** Apply it in the Supabase SQL
+  editor as one paste (the single-transaction check passes) **before deploying this code**: the seating query now selects
+  `seating_table_styles.item_rules`, so without the column the seating page fails, and every canvas write goes through the new
+  `seating_apply_items()`. `supabase/checks/verify_migrations_applied.sql` lists 0062 (64 applied on a scratch database).
+- **Built:** a refresh never undoes an unsaved edit (E.1); Tab, Enter, Space and a live region, **Select several**, long-press and a
+  Line switch for touch; **resize handles**, turning a selection as a formation, snapping to walls, doors, markers and areas;
+  zoom and pan on the shared plan and the Styles close-up; **Lock item**, Bring to front / Send to back, one transaction for a
+  whole move, copy, delete, stamp, lock or reorder, and a move from a stale position refused whole; **table décor and dishes**
+  (the Décor tab: place, snap, drag, copy, rules "every N seats" and the rest, Make it by hand, copy and paste, drawn in the room
+  from 100% zoom and in the exports); **notes for vendors**. What each did and where it differs from the spec is in the
+  **Build status** of specs 59 and 60.
+- **Verified:** typecheck; 2007 unit tests; the SQL suite (1133 assertions, 66 of them new, and a mutation of the stale and held-item
+  checks each fails it); the single-transaction check; `npm run build`; and about 170 checks in headless Chromium against the real
+  components with the server actions stubbed (the harness lived outside the repo and is gone). **Not verified:** any TypeScript
+  action against a database (the `supabase.rpc` path and the exact error text it returns have never run), a real trackpad, mouse,
+  Safari, iPad or screen reader, the 100-table scale run, the migration on a copy of live data.
+- **Not built:** dishes feeding the platter suggestion and the florist and hire totals, "Add to these tables", box-select and Library
+  stamping inside the close-up, a vendor picker in the Export dialog, resize handles for banquet runs, rows, half-moons and
+  serpentines. Lock item is not enforced by a trigger.
+- **Traps:** `locked` and `table_items` are in the room lock's "room part" (`lock.ts`), so an undo under a lock can't change them.
+  `Drawing` now has `notes`; a note on a table stores an offset from its centre and a note whose table is gone is hidden. A
+  table's own rules live in `style_changes.item_rules` and `setTableStyleChanges` carries them through; a place-settings form that
+  sends `{place, centre}` doesn't wipe them. The **Supabase connector in this session was a different project** (`arm15lite_PROD`, a
+  rugby club app), so live migrations couldn't be checked from here. A `| tail` after `npm test` hid a failing test once this
+  session: read the exit status.
+**Session 66 (spec 61, RSVP dietary picker removed, no migration):** on branch `claude/rsvp-dietary-spec-uf32vf`, not merged.
+
+- **Built:** the five RSVP files are back to their content before spec 57 Part H, so guests see one free-text dietary box and
+  the save no longer reads or writes tags. Tags stay on the guest page, guest table, table drawer and seating screens.
+- **Verified:** typecheck, 1897 unit tests, `npm run build`. **Not verified:** a browser, a phone, live. The planner checked
+  live: no guest has saved a tag, so nothing was cleared. The editor's three RSVP style props are unused and left in.
+- **Trap:** the Supabase connector in a session shows an unrelated project; never query it for this app.
+
+
 **Session 65 (spec 59, Parts A to C built, no migration):** on branch `claude/awesome-mendel-bdg1ak`, asked to "build the newest
 spec". The planner's Q8 order is Parts A to C first (no migration), then D and E with `0062`; this session built **A, B (most)
 and C**. **No migration.** Merged to `main` as PR #114.

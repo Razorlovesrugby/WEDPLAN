@@ -14,8 +14,6 @@ import { zip } from "@/lib/zip";
 import { guestName, formatDateTime } from "@/lib/format";
 import { getCoachManifest } from "@/server/queries/travel";
 import { getPlannerSongs } from "@/server/queries/site-extras";
-import { getEventIdsWithSeating, getSeatingPlan } from "@/server/queries/seating";
-import { SEATING_CSV_HEADER, seatingCsvRows } from "@/lib/seating/listings";
 import { getShotList } from "@/server/queries/shots";
 import { SHOTS_CSV_HEADER, shotsCsvRows } from "@/lib/shots/export";
 import { getRegistryClaims } from "@/server/queries/registry";
@@ -37,7 +35,7 @@ import type { ListItemStatus, WeddingRow } from "@/lib/types/database";
  * filter again.
  */
 
-const KINDS = ["guests", "catering", "households", "tasks", "coach", "songs", "seating", "registry", "answers", "shots"] as const;
+const KINDS = ["guests", "catering", "households", "tasks", "coach", "songs", "registry", "answers", "shots"] as const;
 type Kind = (typeof KINDS)[number];
 
 function isKind(value: string): value is Kind {
@@ -121,20 +119,6 @@ async function buildExport(kind: Kind, wedding: WeddingRow, searchParams: URLSea
         ]),
       ),
     };
-  }
-
-  if (kind === "seating") {
-    // Who sits where (spec 33 §G): one event from the seating screen's button,
-    // or every event with a plan in the bundle. Seated guests only, table by
-    // table in chair order — the same listing the printed sheets use.
-    const events = await getEvents(wedding.id);
-    const only = searchParams.get("event");
-    const withTables = await getEventIdsWithSeating(wedding.id);
-    const chosen = events.filter((e) => e.has_seating && (only ? e.id === only : withTables.has(e.id)));
-    const rows = (
-      await Promise.all(chosen.map(async (e) => seatingCsvRows(e.name, await getSeatingPlan(wedding.id, e.id))))
-    ).flat();
-    return { filename: `seating-${stamp}.csv`, body: csvDocument([...SEATING_CSV_HEADER], rows) };
   }
 
   if (kind === "shots") {
@@ -316,7 +300,6 @@ These are spreadsheets (CSV) you can open in Excel, Numbers or Google Sheets:
   catering-numbers  confirmed attendees only, for the caterer
   tasks             every task across every list
   coach-manifest    who is on which coach, from which stop
-  seating           who sits at which table (and chair), for every event with a plan
   registry          who is giving what from your registry, their messages, and who needs a thank-you
   rsvp-answers      every guest's answers to your RSVP questions
 

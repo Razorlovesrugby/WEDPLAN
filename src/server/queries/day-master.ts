@@ -34,7 +34,7 @@ export type MasterFeedRow = MasterActivity & {
   answer: string | null;
   photoUrl: string | null;
   text: string;
-  group: "problems" | "notes" | "progress" | "shots" | "seating" | "other";
+  group: "problems" | "notes" | "progress" | "shots" | "other";
 };
 
 export type MasterPerson = DayLinksOverview["people"][number] & { nowTitle: string | null; stateLabel: string };
@@ -102,7 +102,6 @@ function groupOf(kind: string): MasterFeedRow["group"] {
   if (["help", "handed_back", "late", "help_answered", "alert_dismissed"].includes(kind)) return "problems";
   if (["note", "question", "question_answered", "announced"].includes(kind)) return "notes";
   if (kind.startsWith("shot_")) return "shots";
-  if (kind.startsWith("seat_")) return "seating";
   if (["started", "done", "undone", "step_done", "step_undone", "confirmed", "arrived", "claimed", "marked_started", "reassigned", "schedule_shifted", "cue_go", "opened"].includes(kind)) return "progress";
   return "other";
 }
@@ -112,7 +111,7 @@ export const getMasterData = cache(async (wedding: { id: string; timezone: strin
   const supabase = await createClient();
   const weddingId = wedding.id;
   const user = await getSessionUser();
-  const [items, assigneeRows, steps, ticks, recentActivity, importantActivity, dismissedRows, overview, collaborators, people, guests, vendors, shotSections, shots, checkins, seatAssign, files] = await Promise.all([
+  const [items, assigneeRows, steps, ticks, recentActivity, importantActivity, dismissedRows, overview, collaborators, people, guests, vendors, shotSections, shots, files] = await Promise.all([
     supabase.from("run_sheet_items").select("id, title, starts_at, ends_at, location, critical, predecessor_id, is_cue, cue_called_at, open_to_group_id, open_places").eq("wedding_id", weddingId).order("starts_at"),
     supabase.from("run_sheet_item_assignees").select("*").eq("wedding_id", weddingId),
     supabase.from("run_sheet_item_steps").select("id, item_id, kind").eq("wedding_id", weddingId).eq("kind", "step"),
@@ -128,12 +127,10 @@ export const getMasterData = cache(async (wedding: { id: string; timezone: strin
     supabase.from("vendors").select("id, name, phone").eq("wedding_id", weddingId),
     supabase.from("shot_sections").select("id, name, run_sheet_item_id").eq("wedding_id", weddingId).order("sort_order"),
     supabase.from("shots").select("section_id, kind, minutes, status").eq("wedding_id", weddingId),
-    supabase.from("seating_checkins").select("guest_id").eq("wedding_id", weddingId),
-    supabase.from("v_live_seat_assignments").select("guest_id").eq("wedding_id", weddingId),
     Promise.resolve(null),
   ]);
   void files;
-  for (const [what, r] of [["tasks", items], ["assignees", assigneeRows], ["steps", steps], ["ticks", ticks], ["activity", recentActivity], ["requests", importantActivity], ["dismissals", dismissedRows], ["collaborators", collaborators], ["helpers", people], ["guests", guests], ["vendors", vendors], ["shot sections", shotSections], ["shots", shots], ["arrivals", checkins], ["seats", seatAssign]] as const) {
+  for (const [what, r] of [["tasks", items], ["assignees", assigneeRows], ["steps", steps], ["ticks", ticks], ["activity", recentActivity], ["requests", importantActivity], ["dismissals", dismissedRows], ["collaborators", collaborators], ["helpers", people], ["guests", guests], ["vendors", vendors], ["shot sections", shotSections], ["shots", shots]] as const) {
     if (r.error) throw new Error(`Could not load ${what}: ${r.error.message}`);
   }
 
@@ -213,10 +210,6 @@ export const getMasterData = cache(async (wedding: { id: string; timezone: strin
       })
       .filter(Boolean);
     if (parts.length > 0) moduleCards.push({ key: "shot_list", label: "Shot list", summary: parts.join("  |  "), href: "/shots" });
-  }
-  const seated = new Set((seatAssign.data ?? []).map((s) => s.guest_id));
-  if (seated.size > 0 && (checkins.data ?? []).length > 0) {
-    moduleCards.push({ key: "seating", label: "Seating", summary: `${(checkins.data ?? []).filter((c) => seated.has(c.guest_id)).length} of ${seated.size} arrived`, href: "/seating" });
   }
 
   const questions = (activity.data ?? [])

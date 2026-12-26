@@ -384,47 +384,6 @@ export type VendorStage =
 export type EstimateSource = "entered" | "allocation" | "none";
 export type ReminderDueSource = "list_item" | "payment";
 export type RunSheetTrack = "guests" | "couple" | "vendors" | "other";
-export type SeatingTableShape =
-  | "round"
-  | "long"
-  | "square"
-  | "head"
-  | "sweetheart"
-  | "rows"
-  | "oval"
-  | "half_moon"
-  | "serpentine"
-  | "banquet";
-export type SeatingFixtureKind =
-  | "dance_floor"
-  | "bar"
-  | "band"
-  | "dj"
-  | "stage"
-  | "cake"
-  | "gifts"
-  | "entrance"
-  | "photo_booth"
-  | "buffet"
-  | "other"
-  | "lounge"
-  | "kids_area"
-  | "floral_arch"
-  | "garland"
-  | "aisle_flowers"
-  | "candles"
-  | "plant"
-  | "sign"
-  | "lantern"
-  | "drape"
-  | "marquee"
-  | "tree"
-  | "path"
-  | "pool"
-  | "garden_bed"
-  | "slope"
-  | "custom";
-export type SeatingRuleKind = "together" | "apart" | "near" | "avoid_table" | "accessible";
 export type MoodboardShareChannel = "link" | "public_site" | "rsvp";
 export type MoodboardItemOrigin = "upload" | "clip" | "pinterest";
 export type MoodboardLayout = "grid" | "canvas";
@@ -1439,22 +1398,6 @@ export type ShotPersonRow = {
   sort_order: number;
 }
 
-export type SeatingChairBlockedRow = {
-  wedding_id: string;
-  event_id: string;
-  table_id: string;
-  seat_index: number;
-  created_at: string;
-}
-
-export type SeatingCheckinRow = {
-  wedding_id: string;
-  event_id: string;
-  guest_id: string;
-  arrived_at: string;
-  by_label: string;
-}
-
 export type TaskState = "todo" | "started" | "done" | "handed_back";
 
 export type DayLinkRow = {
@@ -1603,228 +1546,6 @@ export type DayInfoSectionRow = {
   updated_at: string;
 }
 
-// ---------------------------------------------------------------------------
-// Seating plan (spec 33)
-// ---------------------------------------------------------------------------
-/** One per event, created the first time anything needs it. */
-export type SeatingPlanRow = {
-  wedding_id: string;
-  event_id: string;
-  room_width_cm: number;
-  room_depth_cm: number;
-  /** An object in the private bucket, `seating/<wedding>/<event>/<uuid>.<ext>`. */
-  background_path: string | null;
-  background_w_px: number | null;
-  background_h_px: number | null;
-  calibrated: boolean;
-  /** When guests may see their table on their own page. Null = never. */
-  reveal_at: string | null;
-  /** Spec 57: the plan's "Colour chairs by", in `parseColourBy`'s form; null = nothing. */
-  colour_by: string | null;
-  service_style: "plated" | "shared" | "buffet" | "roaming";
-  /** Courses and dishes, shaped by src/lib/seating/service.ts. */
-  menu: Json;
-  /** Thresholds, shaped by src/lib/seating/plan-settings.ts. */
-  settings: Json;
-  created_at: string;
-  updated_at: string;
-};
-
-export type SeatingTableRow = {
-  id: string;
-  wedding_id: string;
-  event_id: string;
-  label: string;
-  shape: SeatingTableShape;
-  capacity: number;
-  /** Chairs for people who aren't guest records — they count against capacity. */
-  reserved_seats: number;
-  reserved_note: string | null;
-  ends_seated: boolean;
-  accessible: boolean;
-  sort_order: number;
-  notes: string | null;
-  /** Centre, in room centimetres. Both null until placed. */
-  pos_x_cm: number | null;
-  pos_y_cm: number | null;
-  rotation_deg: number;
-  /** Null = derived from shape and capacity. */
-  width_cm: number | null;
-  length_cm: number | null;
-  /** Spec 57: the space and layout it lies in. The database fills both when an insert names neither. */
-  space_id: string;
-  layout_id: string;
-  /** Ceremony rows only: rows of chairs, and the aisle between the two blocks. */
-  rows_count: number | null;
-  aisle_cm: number | null;
-  /** Banquet runs only: `[{len, turn}]`, read by `readSegments`. */
-  segments: Json | null;
-  /** Spec 59 D: what is placed on the table's top, shaped by `parseTableItems`. */
-  table_items: Json;
-  /** Spec 60 A.3: Lock item. Held still: can't be dragged, turned, resized or deleted. */
-  locked: boolean;
-  style_id: string | null;
-  /** Changes over the style, shaped by `parseStyleChanges`. */
-  style_changes: Json | null;
-  /** Platter counts typed by the couple: `{ dishId: { n, at } }`. */
-  platter_counts: Json | null;
-  created_at: string;
-  updated_at: string;
-};
-
-export type SeatingFixtureRow = {
-  id: string;
-  wedding_id: string;
-  event_id: string;
-  space_id: string;
-  layout_id: string;
-  kind: SeatingFixtureKind;
-  label: string | null;
-  pos_x_cm: number;
-  pos_y_cm: number;
-  width_cm: number;
-  depth_cm: number;
-  rotation_deg: number;
-  /** Décor: how many this placed item stands for ("aisle flowers x 12"). */
-  quantity: number;
-  vendor_id: string | null;
-  custom_item_id: string | null;
-  marquee_id: string | null;
-  /** Spec 60 A.3 and A.4: Lock item, and the draw order among furniture and décor in a space. */
-  locked: boolean;
-  z: number;
-  created_at: string;
-  updated_at: string;
-};
-
-export type SeatAssignmentRow = {
-  wedding_id: string;
-  event_id: string;
-  /** Filled from the table's layout when an insert doesn't name it. */
-  layout_id: string;
-  guest_id: string;
-  table_id: string;
-  /** Null = at the table, chair not chosen. 0-based, clockwise from the top. */
-  seat_index: number | null;
-  /** "Keep for now" on a declined guest's seat. */
-  decline_kept_at: string | null;
-  /** Per course id: true = own plate. */
-  own_plate: Json;
-  /** Per course id: false = this child shares. */
-  kids_meal: Json;
-  created_at: string;
-  updated_at: string;
-};
-
-/** Spec 57. An event has one live layout and any number of drafts. */
-export type SeatingLayoutRow = {
-  id: string;
-  wedding_id: string;
-  event_id: string;
-  name: string;
-  is_live: boolean;
-  locked_at: string | null;
-  locked_by: string | null;
-  deleted_at: string | null;
-  created_at: string;
-  updated_at: string;
-};
-
-/** Spec 57. One room of a layout, in centimetres. */
-export type SeatingSpaceRow = {
-  id: string;
-  wedding_id: string;
-  layout_id: string;
-  name: string;
-  sort_order: number;
-  room_width_cm: number;
-  room_depth_cm: number;
-  background_path: string | null;
-  background_w_px: number | null;
-  background_h_px: number | null;
-  calibrated: boolean;
-  background_opacity: number;
-  /** Walls, arcs, openings, markers, areas, labels: shaped by src/lib/seating/drawing.ts. */
-  drawing: Json;
-  created_at: string;
-  updated_at: string;
-};
-
-/** Spec 57 Part C. Wedding-wide; soft-deleted. */
-export type SeatingTableStyleRow = {
-  id: string;
-  wedding_id: string;
-  name: string;
-  /** Shaped by src/lib/seating/items.ts (`parseStylePlace`). */
-  place: Json;
-  centre: Json;
-  colour: string | null;
-  /** Spec 59 D.2: items placed by rule ("a platter every three seats"), shaped by `parseItemRules`. */
-  item_rules: Json;
-  deleted_at: string | null;
-  created_at: string;
-  updated_at: string;
-};
-
-export type SeatingCustomItemRow = {
-  id: string;
-  wedding_id: string;
-  name: string;
-  shape: "rect" | "round";
-  width_cm: number;
-  depth_cm: number;
-  colour: string | null;
-  vendor_id: string | null;
-  deleted_at: string | null;
-  created_at: string;
-  updated_at: string;
-};
-
-export type SeatingMarqueeRow = {
-  id: string;
-  wedding_id: string;
-  name: string;
-  width_cm: number;
-  length_cm: number;
-  pole_spacing_cm: number | null;
-  middle_poles: boolean;
-  rounded_ends: boolean;
-  deleted_at: string | null;
-  created_at: string;
-  updated_at: string;
-};
-
-/** The couple's final number for an item, per layout. */
-export type SeatingItemCountRow = {
-  wedding_id: string;
-  layout_id: string;
-  item_key: string;
-  final_count: number | null;
-  suggested_chairs: number | null;
-  suggested_guests: number | null;
-  vendor_id: string | null;
-  budget_item_id: string | null;
-  updated_by: string | null;
-  created_at: string;
-  updated_at: string;
-};
-
-export type SeatingShareLinkRow = {
-  id: string;
-  wedding_id: string;
-  event_id: string;
-  token_hash: string;
-  passcode_hash: string | null;
-  label: string | null;
-  expires_at: string | null;
-  revoked_at: string | null;
-  created_by: string | null;
-  created_at: string;
-  /** Five wrong passcodes lock the link for fifteen minutes (migration 0061). */
-  failed_attempts: number;
-  locked_until: string | null;
-};
-
 export type DietaryTag =
   | "vegetarian"
   | "vegan"
@@ -1852,31 +1573,48 @@ export type GuestDietaryNeedRow = {
   updated_at: string;
 };
 
-export type SeatingRuleRow = {
-  id: string;
+// ---------------------------------------------------------------------------
+// Seating plan (spec 75)
+// ---------------------------------------------------------------------------
+export type SeatShape = "round" | "rect" | "long";
+
+/** One per event: the room's size. */
+export type SeatRoomRow = {
   wedding_id: string;
-  kind: SeatingRuleKind;
-  guest_a: string;
-  /** Pair kinds only; always the larger uuid of the two. */
-  guest_b: string | null;
-  /** `avoid_table` only. */
-  table_id: string | null;
-  note: string | null;
+  event_id: string;
+  width_cm: number;
+  depth_cm: number;
   created_at: string;
   updated_at: string;
 };
 
-export type SeatingSnapshotRow = {
+export type SeatTableRow = {
   id: string;
   wedding_id: string;
   event_id: string;
-  /** The layout it was taken from (and restores into). */
-  layout_id: string;
-  name: string;
-  automatic: boolean;
-  created_by: string | null;
-  payload: Json;
+  label: string;
+  shape: SeatShape;
+  /** 1 to 30. */
+  chairs: number;
+  /** The table's centre, in room centimetres. */
+  x_cm: number;
+  y_cm: number;
+  rotation_deg: number;
+  sort_order: number;
   created_at: string;
+  updated_at: string;
+};
+
+/** One row per seated guest; unseating deletes it. */
+export type SeatGuestRow = {
+  wedding_id: string;
+  event_id: string;
+  guest_id: string;
+  table_id: string;
+  /** 0 to chairs - 1. */
+  chair: number;
+  created_at: string;
+  updated_at: string;
 };
 
 // ---------------------------------------------------------------------------
@@ -2400,8 +2138,6 @@ export type Database = {
         | "photo_path"
       >;
       day_contacts: Table<DayContactRow, "id" | "created_at" | "sort_order">;
-      seating_chairs_blocked: Table<SeatingChairBlockedRow, "created_at">;
-      seating_checkins: Table<SeatingCheckinRow, "arrived_at">;
       shot_sections: Table<ShotSectionRow, "id" | Timestamps | "run_sheet_item_id" | "location" | "sort_order">;
       shots: Table<
         ShotRow,
@@ -2692,84 +2428,10 @@ export type Database = {
         | "is_lead",
         RunSheetItemAssigneeRelationships
       >;
-      seating_plans: Table<
-        SeatingPlanRow,
-        | Timestamps
-        | "room_width_cm"
-        | "room_depth_cm"
-        | "calibrated"
-        | "colour_by"
-        | "service_style"
-        | "menu"
-        | "settings"
-      >;
-      seating_tables: Table<
-        SeatingTableRow,
-        | "id"
-        | Timestamps
-        | "shape"
-        | "reserved_seats"
-        | "ends_seated"
-        | "accessible"
-        | "sort_order"
-        | "rotation_deg"
-        | "space_id"
-        | "layout_id"
-        | "rows_count"
-        | "aisle_cm"
-        | "segments"
-        | "style_id"
-        | "style_changes"
-        | "platter_counts"
-        | "table_items"
-        | "locked"
-      >;
-      seating_fixtures: Table<
-        SeatingFixtureRow,
-        "id" | Timestamps | "rotation_deg" | "space_id" | "layout_id" | "quantity" | "vendor_id" | "custom_item_id" | "marquee_id" | "locked" | "z"
-      >;
-      seat_assignments: Table<
-        SeatAssignmentRow,
-        Timestamps | "layout_id" | "decline_kept_at" | "own_plate" | "kids_meal"
-      >;
-      seating_table_styles: Table<SeatingTableStyleRow, "id" | Timestamps | "place" | "centre" | "colour" | "item_rules" | "deleted_at">;
-      seating_custom_items: Table<
-        SeatingCustomItemRow,
-        "id" | Timestamps | "shape" | "width_cm" | "depth_cm" | "colour" | "vendor_id" | "deleted_at"
-      >;
-      seating_marquees: Table<
-        SeatingMarqueeRow,
-        "id" | Timestamps | "pole_spacing_cm" | "middle_poles" | "rounded_ends" | "deleted_at"
-      >;
-      seating_item_counts: Table<
-        SeatingItemCountRow,
-        Timestamps | "final_count" | "suggested_chairs" | "suggested_guests" | "vendor_id" | "budget_item_id" | "updated_by"
-      >;
-      seating_share_links: Table<
-        SeatingShareLinkRow,
-        "id" | "created_at" | "passcode_hash" | "label" | "expires_at" | "revoked_at" | "created_by" | "failed_attempts" | "locked_until"
-      >;
+      seat_rooms: Table<SeatRoomRow, Timestamps | "width_cm" | "depth_cm">;
+      seat_tables: Table<SeatTableRow, "id" | Timestamps | "shape" | "rotation_deg" | "sort_order">;
+      seat_guests: Table<SeatGuestRow, Timestamps>;
       guest_dietary_needs: Table<GuestDietaryNeedRow, Timestamps | "other_text" | "is_allergy">;
-      seating_layouts: Table<
-        SeatingLayoutRow,
-        "id" | Timestamps | "is_live" | "locked_at" | "locked_by" | "deleted_at"
-      >;
-      seating_spaces: Table<
-        SeatingSpaceRow,
-        | "id"
-        | Timestamps
-        | "sort_order"
-        | "room_width_cm"
-        | "room_depth_cm"
-        | "calibrated"
-        | "background_opacity"
-        | "drawing"
-        | "background_path"
-        | "background_w_px"
-        | "background_h_px"
-      >;
-      seating_rules: Table<SeatingRuleRow, "id" | Timestamps>;
-      seating_snapshots: Table<SeatingSnapshotRow, "id" | "created_at" | "automatic">;
       registry_settings: Table<
         RegistrySettingsRow,
         | Timestamps
@@ -2813,8 +2475,6 @@ export type Database = {
       v_coach_runs: View<CoachRunView>;
       v_registry_items: View<RegistryItemView>;
       /** Spec 57 Part G: seats and tables of each event's LIVE layout; what guests, day links and the master read. */
-      v_live_seat_assignments: View<SeatAssignmentRow>;
-      v_live_seating_tables: View<SeatingTableRow>;
     };
     Functions: {
       /** Spec 36: a visitor's claim, settled under a row lock. Service role only. */
@@ -2831,33 +2491,8 @@ export type Database = {
       };
       /** Spec 55 §6: the caller's own "alerts on the day" switch (collaborator or planner). */
       set_my_day_alerts: { Args: { p_wedding_id: string; p_on: boolean }; Returns: undefined };
-      /** Spec 53 Part C: the plan as one jsonb, and its hash (timestamps left out). */
-      seating_state: { Args: { p_event_id: string; p_layout_id?: string | null }; Returns: Record<string, unknown> };
-      seating_state_hash: { Args: { p_event_id: string; p_layout_id?: string | null }; Returns: string };
-      /** Spec 57 Part G: copies a layout into a new draft, with fresh ids; returns the draft's id. */
-      seating_try_layout: { Args: { p_event_id: string; p_source_layout_id: string; p_name: string }; Returns: string };
-      /** Spec 57 Part G: swaps a draft in; the live layout becomes a draft. */
-      seating_make_live: {
-        Args: { p_event_id: string; p_layout_id: string };
-        Returns: { live: string; previous: string | null; previous_name: string | null };
-      };
-      /** Spec 57 E.3: whether a share link opens (token hash and the passcode hash given), and for which event. Service role only. */
-      seating_share_check: {
-        Args: { p_token_hash: string; p_passcode_hash?: string | null };
-        Returns: { status: string; event_id: string | null; wedding_id: string | null }[];
-      };
-      /** Spec 57: the event's live layout, made (with its space) if it has none. */
-      seating_live_layout: { Args: { p_event_id: string }; Returns: string };
-      /** Puts a plan back; fails with SQLSTATE 40001 if the plan no longer hashes to `p_expected_hash`. */
-      restore_seating_state: {
-        Args: { p_event_id: string; p_payload: Record<string, unknown>; p_expected_hash?: string | null; p_layout_id?: string | null };
-        Returns: { tables: number; fixtures: number; seated: number; skipped: number; hash: string };
-      };
-      /** Spec 60 A.5: a whole move, resize, copy, delete, stamp, lock or reorder in one transaction. Raises `seating_room_locked`, `seating_item_locked`, `seating_item_missing`, `seating_stale`, `seating_layout_not_found`, `seating_space_not_found`, `seating_shape_not_resizable`. */
-      seating_apply_items: {
-        Args: { p_event_id: string; p_layout_id: string; p_op: string; p_items: Record<string, unknown>[]; p_space_id?: string | null };
-        Returns: { count: number; tables: string[]; fixtures: string[] };
-      };
+      /** Spec 75: two guests change chairs in one transaction. */
+      seat_swap: { Args: { p_event_id: string; p_a: string; p_b: string }; Returns: undefined };
       /** Spec 54 §10.2: a group member's claim on an open task, settled under a row lock. Service role only. */
       claim_open_task: {
         Args: {
@@ -2926,16 +2561,6 @@ export type Database = {
         Args: { p_token_hash: string };
         Returns: boolean;
       };
-      /** Spec 33: saves the event's layout under a name; returns the snapshot id. */
-      take_seating_snapshot: {
-        Args: { p_event_id: string; p_name: string; p_automatic?: boolean; p_created_by?: string | null; p_layout_id?: string | null };
-        Returns: string;
-      };
-      /** Spec 33: puts a snapshot back, saving the layout it replaces first. */
-      restore_seating_snapshot: {
-        Args: { p_snapshot_id: string; p_created_by?: string | null };
-        Returns: { tables: number; fixtures: number; seated: number; skipped: number };
-      };
       /** Spec 32: drops audit rows older than the window; service role only. */
       prune_audit_log: {
         Args: { p_keep_days?: number };
@@ -2961,9 +2586,6 @@ export type Database = {
       budget_quantity_basis: BudgetQuantityBasis;
       budget_guest_basis: BudgetGuestBasis;
       run_sheet_track: RunSheetTrack;
-      seating_table_shape: SeatingTableShape;
-      seating_fixture_kind: SeatingFixtureKind;
-      seating_rule_kind: SeatingRuleKind;
       moodboard_share_channel: MoodboardShareChannel;
       moodboard_item_origin: MoodboardItemOrigin;
       moodboard_layout: MoodboardLayout;

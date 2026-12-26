@@ -1,7 +1,9 @@
 # Feature spec: Remove the seating plan, completely
 
-**Status: step 1 done (2026-12-26): `0064` written and applied to live. Steps 2 to 5 not built; nothing more is built
-until the planner says "build it".**
+**Status: built 2026-12-26 (session 70), on `claude/gifted-knuth-ac31sl`. Step 1 (`0064`) applied to live by the
+planner. Steps 2 (code) and 3 (`0065`, written, not applied) done in the repo; step 4 (storage) is the planner's; step 5
+(docs) done.** "Build both specs" came with no answers, so every question took its recommendation, except Q2 (see Build
+status).
 
 **Followed by:** spec 75 (seating, from scratch), built on a clean database once this is done. Spec 73 is dropped. **Retires:** specs 33, 53 (seating parts, including Part I),
 57, 59, 60, 65 and 71 (seating by clicking a chair). **Related:** spec 72 (database CPU saturation; currently filed as
@@ -154,3 +156,19 @@ can't any more. A supplier with a share link gets a 404. No backfill, no archive
 4. **Audit log rows about seating:** keep (recommended) or delete?
 5. **Privacy notice:** remove the seating and supplier-share sentences (recommended), or leave them?
 6. ~~Ship `0064` now on its own?~~ Done 2026-12-26.
+
+## Build status (2026-12-26, session 70)
+
+- **Answers used:** Q1 no copy (as asked); Q2 **`has_seating` kept**, a change from the recommendation: spec 75 uses
+  it to choose which events get a plan, so `create_wedding` is untouched and the event editor's toggle stays; Q3 kept;
+  Q4 kept; Q5 the supplier-share sentence removed (the general "seat you next to people you know" line stays).
+- **Code:** every file in §3.2 deleted; the seating day-link module, the site's "your table" block, the seating export,
+  the vendor page's seating section, `/p`, the designer palette commands and the day-master seating feed taken out.
+  Nav, routes and breadcrumbs to `/seating` stay (spec 75 brings the pages back).
+- **`0065`:** as §3.3, plus `change_wedding_timezone()` redefined without `seating_plans` (§3.5) and `seating` taken out
+  of `day_links.modules`. No cascade: a missed dependency fails the migration instead of dropping something else.
+- **SQL tests** 19, 33, 35, 36, 37, 39 and 40 deleted; 18 and 38 trimmed. `verify_migrations_applied.sql` covers `0065`
+  and `0066`, and marks the old seating rows "not checkable" once `seating_plans` is gone.
+- **Order on live:** apply `0066`; deploy this branch; apply `0065`; delete `seating/` in the `moodboards` bucket.
+- **Verified:** typecheck, unit tests, SQL suite (`0001`–`0066`), build. **Not verified:** live; the planner checks that
+  sign-up, timezone change, guest pages and day links work after `0065`.

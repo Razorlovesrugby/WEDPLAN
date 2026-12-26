@@ -1,298 +1,440 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
-  DndContext,
-  DragOverlay,
-  type DragEndEvent,
-  type DragStartEvent
-} from "@dnd-kit/core";
-import { serialiseColourBy, type ColourBy } from "@/lib/seating/colour";
-import type { SeatingDayActivity, SeatingSnapshotSummary } from "@/server/queries/seating";
-import { DragPreview, type DragPayload } from "./guest-chip";
-import { trayHouseholds } from "@/lib/seating/tray";
-import { DeclinedSeats } from "./declined-seats";
-import { ExportDialog } from "./export-dialog";
-import { ShareDialog } from "./share-dialog";
-import type { ShareLinkSummary } from "@/server/queries/seating";
-import { FocusShell } from "./focus-shell";
-import { LayersMenu } from "./layers-menu";
-import { PrintMenu } from "./print-menu";
-import { LayoutTabs } from "./layout-tabs";
-import { LibraryPanel } from "./library-panel";
-import { VenuePanel } from "./venue-panel";
-import { RoomSetup } from "./room-setup";
-import { SpaceTabs } from "./space-tabs";
-import { TABLET_UP, useMediaQuery } from "@/components/ui/use-media-query";
+  applyMoves,
+  freeSpot,
+  knownPlacements,
+  nextTableLabel,
+  occupant,
+  seatAtTable,
+  swapPlacements,
+  undoMoves,
+  type Move,
+  type PlanTable,
+} from "@/lib/seating/plan";
+import { isTypingTarget, undoRedoFor } from "@/lib/shortcuts";
+import { deleteTable, placeGuests, reloadSeatPlan, saveTable, setRoomSize, swapGuests } from "@/server/actions/seating";
+import type { SeatPlan } from "@/server/queries/seating";
+import type { ActionResult } from "@/server/actions/result";
+import { useMediaQuery, TABLET_UP } from "@/components/ui/use-media-query";
+import { GuestsView } from "./guests-view";
 import { RoomView } from "./room-view";
-import { RulesPanel } from "./rules-panel";
-import { SeatingProvider, useSeating, type SeatingData } from "./seating-state";
-import { RevealPanel, SnapshotsPanel } from "./snapshots-panel";
-import { DayActivityPanel } from "./day-activity-panel";
-import { FoodPanel } from "./food-panel";
-import { SettingsPanel } from "./settings-panel";
-import { StylesPanel } from "./styles-panel";
-import { SummaryBar } from "./summary-bar";
-import { TableDrawer } from "./table-drawer";
-import { TablesGrid } from "./tables-grid";
-import { Tray } from "./tray";
-import { useDragSensors } from "@/components/ui/use-drag-sensors";
+import { TablePanel } from "./table-panel";
 
-type View = "tables" | "room";
-const VIEW_KEY = "wedplan.seating.view";
+/**
+ * The seating plan (spec 75). One reducer holds the plan; every action shows at
+ * once, then sends one server action. On failure the plan is read again from the
+ * server (no retry). No timer: it reloads when the tab comes back into view, or
+ * from Refresh.
+ */
 
-export function SeatingScreen({
-  eventId,
-  eventName,
-  timeZone,
-  data,
-  snapshots,
-  dayActivity,
-  collaborators,
-  shareLinks = [],
-  initialColourBy,
-}: {
-  eventId: string;
-  eventName: string;
-  timeZone: string;
-  shareLinks?: ShareLinkSummary[];
-  data: SeatingData;
-  snapshots: SeatingSnapshotSummary[];
-  dayActivity: SeatingDayActivity[];
-  collaborators: { user_id: string; display_name: string | null; role: string }[];
-  initialColourBy: ColourBy;
-}) {
+export type Selection = { kind: "guests"; ids: string[] } | { kind: "table"; id: string } | null;
+
+type State = { plan: SeatPlan; selection: Selection; message: string | null; saving: number };
+type Action =
+  | { type: "plan"; plan: SeatPlan }
+  | { type: "change"; fn: (plan: SeatPlan) => SeatPlan }
+  | { type: "select"; selection: Selection }
+  | { type: "message"; message: string | null }
+  | { type: "saving"; by: 1 | -1 };
+
+function reducer(state: State, action: Action): State {
+  switch (action.type) {
+    case "plan": {
+      const sel = state.selection;
+      const keep = sel?.kind === "table" && action.plan.tables.some((t) => t.id === sel.id) ? sel : null;
+      return { ...state, plan: action.plan, selection: keep };
+    }
+    case "change":
+      return { ...state, plan: action.fn(state.plan) };
+    case "select":
+      return { ...state, selection: action.selection, message: null };
+    case "message":
+      return { ...state, message: action.message };
+    case "saving":
+      return { ...state, saving: state.saving + action.by };
+  }
+}
+
+export type EventOption = { id: string; name: string };
+
+export function SeatingScreen({ eventId, events, initial }: { eventId: string; events: EventOption[]; initial: SeatPlan }) {
+  const router = useRouter();
+  const [state, dispatch] = useReducer(reducer, { plan: initial, selection: null, message: null, saving: 0 });
+  const { plan, selection, message, saving } = state;
+  const tablet = useMediaQuery(TABLET_UP, true);
+  const [view, setView] = useState<"guests" | "room">("guests");
+  const [roomOpen, setRoomOpen] = useState(false);
+  const [undoLabel, setUndoLabel] = useState<string | null>(null);
+  const undoRef = useRef<(() => void) | null>(null);
+
+  // The view each device used last; a phone always starts on the Guests view.
+  useEffect(() => {
+    const saved = window.localStorage.getItem("seating:view");
+    if (tablet && (saved === "room" || saved === "guests")) setView(saved);
+  }, [tablet]);
+  const chooseView = (v: "guests" | "room") => {
+    setView(v);
+    window.localStorage.setItem("seating:view", v);
+  };
+
+  const placements = useMemo(() => knownPlacements(plan.placements, plan.guests), [plan.placements, plan.guests]);
+  const guestById = useMemo(() => new Map(plan.guests.map((g) => [g.id, g])), [plan.guests]);
+
+  const reload = useCallback(async () => {
+    const r = await reloadSeatPlan(eventId);
+    if (r.ok) dispatch({ type: "plan", plan: r.data });
+    else dispatch({ type: "message", message: r.error });
+  }, [eventId]);
+
+  // A tab coming back into view reads the plan again, unless a write is on its way.
+  const savingRef = useRef(0);
+  savingRef.current = saving;
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === "visible" && savingRef.current === 0) void reload();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [reload]);
+
+  /** Shows a change, sends it, and on failure says why and reads the plan again. */
+  const commit = useCallback(
+    async (fn: (p: SeatPlan) => SeatPlan, send: () => Promise<ActionResult<unknown>>, undo: { label: string; run: () => void } | null) => {
+      dispatch({ type: "change", fn });
+      dispatch({ type: "saving", by: 1 });
+      let r: ActionResult<unknown>;
+      try {
+        r = await send();
+      } catch {
+        r = { ok: false, error: "Couldn't reach the server. Nothing was saved." };
+      }
+      dispatch({ type: "saving", by: -1 });
+      if (!r.ok) {
+        dispatch({ type: "message", message: r.error });
+        undoRef.current = null;
+        setUndoLabel(null);
+        await reload();
+        return;
+      }
+      undoRef.current = undo?.run ?? null;
+      setUndoLabel(undo?.label ?? null);
+    },
+    [reload],
+  );
+
+  const place = useCallback(
+    (moves: Move[], label: string, undoable = true) => {
+      const before = placements;
+      void commit(
+        (p) => ({ ...p, placements: applyMoves(p.placements, moves) }),
+        () => placeGuests(eventId, moves),
+        undoable ? { label, run: () => place(undoMoves(before, moves), label, false) } : null,
+      );
+    },
+    [commit, eventId, placements],
+  );
+
+  const swap = useCallback(
+    (a: string, b: string, undoable = true) => {
+      void commit(
+        (p) => ({ ...p, placements: swapPlacements(p.placements, a, b) }),
+        () => swapGuests(eventId, a, b),
+        undoable ? { label: "swap", run: () => swap(a, b, false) } : null,
+      );
+    },
+    [commit, eventId],
+  );
+
+  const putTable = useCallback(
+    (next: PlanTable, prev: PlanTable | null, label: string, undoable = true) => {
+      void commit(
+        (p) => ({ ...p, tables: prev ? p.tables.map((t) => (t.id === next.id ? next : t)) : [...p.tables, next] }),
+        () => saveTable(eventId, next, prev === null),
+        !undoable
+          ? null
+          : prev
+            ? { label, run: () => putTable(prev, next, label, false) }
+            : { label, run: () => void commit((p) => ({ ...p, tables: p.tables.filter((t) => t.id !== next.id) }), () => deleteTable(eventId, next.id), null) },
+      );
+    },
+    [commit, eventId],
+  );
+
+  const removeTable = useCallback(
+    (table: PlanTable) => {
+      const seated = placements.filter((p) => p.tableId === table.id).length;
+      if (seated > 0 && !window.confirm(`Delete ${table.label}? Its ${seated} ${seated === 1 ? "guest goes" : "guests go"} back to the list.`)) return;
+      dispatch({ type: "select", selection: null });
+      void commit(
+        (p) => ({ ...p, tables: p.tables.filter((t) => t.id !== table.id), placements: p.placements.filter((x) => x.tableId !== table.id) }),
+        () => deleteTable(eventId, table.id),
+        null,
+      );
+    },
+    [commit, eventId, placements],
+  );
+
+  const setRoom = useCallback(
+    (size: { width: number; depth: number }, undoable = true) => {
+      const prev = plan.room;
+      void commit(
+        (p) => ({ ...p, room: size }),
+        () => setRoomSize(eventId, size),
+        undoable ? { label: "room size", run: () => setRoom(prev, false) } : null,
+      );
+    },
+    [commit, eventId, plan.room],
+  );
+
+  const addTable = () => {
+    const n = plan.tables.length;
+    const table: PlanTable = {
+      id: crypto.randomUUID(),
+      label: nextTableLabel(plan.tables),
+      shape: "round",
+      chairs: 8,
+      ...freeSpot(plan.tables, plan.room),
+      rotation: 0,
+      sortOrder: n === 0 ? 0 : Math.max(...plan.tables.map((t) => t.sortOrder)) + 1,
+    };
+    putTable(table, null, "add table");
+    dispatch({ type: "select", selection: { kind: "table", id: table.id } });
+  };
+
+  // ---- taps ---------------------------------------------------------------
+  const selectedGuests = selection?.kind === "guests" ? selection.ids : [];
+  const isSeated = useCallback((id: string) => placements.some((p) => p.guestId === id), [placements]);
+  const names = (ids: string[]) => {
+    const first = guestById.get(ids[0] ?? "")?.name ?? "guest";
+    return ids.length > 1 ? `${first} and ${ids.length - 1} more` : first;
+  };
+
+  const onGuest = (id: string) => {
+    const same = selectedGuests.length === 1 && selectedGuests[0] === id;
+    dispatch({ type: "select", selection: same ? null : { kind: "guests", ids: [id] } });
+  };
+  const onHousehold = (ids: string[]) => dispatch({ type: "select", selection: ids.length ? { kind: "guests", ids } : null });
+
+  const seatOn = (table: PlanTable, chair: number | null) => {
+    const moves = seatAtTable(selectedGuests, table, placements, chair);
+    if (!moves) {
+      const free = table.chairs - placements.filter((p) => p.tableId === table.id && !selectedGuests.includes(p.guestId)).length;
+      dispatch({ type: "message", message: `${table.label} has ${free} free ${free === 1 ? "chair" : "chairs"}; nobody was moved.` });
+      return;
+    }
+    place(moves, `seat ${names(selectedGuests)}`);
+    dispatch({ type: "select", selection: null });
+  };
+
+  const onChair = (tableId: string, chair: number) => {
+    const table = plan.tables.find((t) => t.id === tableId);
+    if (!table) return;
+    const who = occupant(placements, tableId, chair);
+    if (selectedGuests.length === 0) {
+      if (who) dispatch({ type: "select", selection: { kind: "guests", ids: [who] } });
+      return;
+    }
+    if (!who) return seatOn(table, chair);
+    if (selectedGuests.length === 1 && selectedGuests[0] === who) return dispatch({ type: "select", selection: null });
+    if (selectedGuests.length === 1 && isSeated(selectedGuests[0]!)) {
+      swap(selectedGuests[0]!, who);
+      return dispatch({ type: "select", selection: null });
+    }
+    dispatch({ type: "message", message: `That chair is taken by ${guestById.get(who)?.name ?? "someone"}. Tap an empty one.` });
+  };
+
+  const onTable = (tableId: string) => {
+    const table = plan.tables.find((t) => t.id === tableId);
+    if (!table) return;
+    if (selectedGuests.length > 0) return seatOn(table, null);
+    dispatch({ type: "select", selection: { kind: "table", id: tableId } });
+  };
+
+  const unseatSelected = () => {
+    const ids = selectedGuests.filter(isSeated);
+    if (ids.length === 0) return;
+    place(ids.map((guestId) => ({ guestId, tableId: null, chair: null })), `unseat ${names(ids)}`);
+    dispatch({ type: "select", selection: null });
+  };
+
+  const clear = () => dispatch({ type: "select", selection: null });
+
+  // Esc lets go; Cmd+Z / Ctrl+Z undoes the last change (never while typing).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") return dispatch({ type: "select", selection: null });
+      if (undoRedoFor(e, isTypingTarget(e.target as HTMLElement | null)) === "undo" && undoRef.current) {
+        e.preventDefault();
+        const run = undoRef.current;
+        undoRef.current = null;
+        setUndoLabel(null);
+        run();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  const undo = () => {
+    const run = undoRef.current;
+    undoRef.current = null;
+    setUndoLabel(null);
+    run?.();
+  };
+
+  const selectedTable = selection?.kind === "table" ? (plan.tables.find((t) => t.id === selection.id) ?? null) : null;
+  const unseatedCount = plan.guests.length - placements.length;
+  const seatedSelected = selectedGuests.some(isSeated);
+
   return (
-    <SeatingProvider eventId={eventId} timeZone={timeZone} data={data} initialColourBy={initialColourBy}>
-      <Screen timeZone={timeZone} eventName={eventName} shareLinks={shareLinks} snapshots={snapshots} dayActivity={dayActivity} collaborators={collaborators} />
-    </SeatingProvider>
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        {events.length > 1 ? (
+          <label className="flex items-center gap-2 text-sm">
+            <span className="sr-only">Event</span>
+            <select className="field h-11 w-auto" value={eventId} onChange={(e) => router.push(`/events/${e.target.value}/seating`)}>
+              {events.map((e) => (
+                <option key={e.id} value={e.id}>
+                  {e.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+        <div className="flex rounded-lg border border-app-line p-0.5" role="group" aria-label="View">
+          {(["guests", "room"] as const).map((v) => (
+            <button
+              key={v}
+              type="button"
+              aria-pressed={view === v}
+              onClick={() => chooseView(v)}
+              className={`h-10 rounded-md px-4 text-sm ${view === v ? "bg-app-toggle-active text-white shadow-sm" : "text-app-muted"}`}
+            >
+              {v === "guests" ? "Guests" : "Room"}
+            </button>
+          ))}
+        </div>
+        <button type="button" className="btn h-11" onClick={addTable}>
+          Add table
+        </button>
+        {view === "room" ? (
+          <button type="button" className="btn h-11" aria-expanded={roomOpen} onClick={() => setRoomOpen((o) => !o)}>
+            Room {(plan.room.width / 100).toFixed(1).replace(/\.0$/, "")} × {(plan.room.depth / 100).toFixed(1).replace(/\.0$/, "")} m
+          </button>
+        ) : null}
+        <button type="button" className="btn h-11" onClick={undo} disabled={!undoLabel} title={undoLabel ? `Undo ${undoLabel}` : "Nothing to undo"}>
+          Undo
+        </button>
+        <button type="button" className="btn h-11" onClick={() => void reload()}>
+          Refresh
+        </button>
+        <span className="ml-auto text-sm text-app-muted" aria-live="polite">
+          {unseatedCount > 0 ? `${unseatedCount} to seat` : plan.guests.length > 0 ? "Everyone is seated" : "No guests to seat"}
+          {" · "}
+          {saving > 0 ? "Saving…" : "Saved"}
+        </span>
+      </div>
+
+      {roomOpen && view === "room" ? <RoomSizeForm room={plan.room} onSave={(s) => { setRoom(s); setRoomOpen(false); }} /> : null}
+
+      {message ? (
+        <p role="alert" className="flex items-center justify-between gap-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          {message}
+          <button type="button" className="text-amber-900 underline" onClick={() => dispatch({ type: "message", message: null })}>
+            OK
+          </button>
+        </p>
+      ) : null}
+
+      <div className="flex gap-3">
+        <div className="min-w-0 flex-1">
+          {view === "guests" ? (
+            <GuestsView
+              plan={plan}
+              placements={placements}
+              selected={selectedGuests}
+              onGuest={onGuest}
+              onHousehold={onHousehold}
+              onChair={onChair}
+              onTable={onTable}
+              onEdit={(id) => dispatch({ type: "select", selection: { kind: "table", id } })}
+            />
+          ) : (
+            <RoomView
+              plan={plan}
+              placements={placements}
+              guestById={guestById}
+              selection={selection}
+              onGuest={onGuest}
+              onHousehold={onHousehold}
+              onChair={onChair}
+              onTable={onTable}
+              onFloor={clear}
+              onMoveTable={(table, x, y) => putTable({ ...table, x, y }, table, `move ${table.label}`)}
+            />
+          )}
+        </div>
+        {selectedTable ? (
+          <TablePanel
+            key={selectedTable.id}
+            table={selectedTable}
+            seated={placements.filter((p) => p.tableId === selectedTable.id).length}
+            onSave={(next) => putTable(next, selectedTable, `edit ${selectedTable.label}`)}
+            onDelete={() => removeTable(selectedTable)}
+            onClose={clear}
+          />
+        ) : null}
+      </div>
+
+      {selectedGuests.length > 0 ? (
+        <div className="sticky bottom-3 z-10 flex flex-wrap items-center gap-2 rounded-xl border border-app-line bg-app-surface px-4 py-3 shadow-lg">
+          <span className="text-sm">
+            <strong className="font-medium">{names(selectedGuests)}</strong>: tap {seatedSelected && selectedGuests.length === 1 ? "an empty chair to move, or a taken one to swap" : "a chair or a table"}
+          </span>
+          <span className="ml-auto flex gap-2">
+            {seatedSelected ? (
+              <button type="button" className="btn h-11" onClick={unseatSelected}>
+                Unseat
+              </button>
+            ) : null}
+            <button type="button" className="btn h-11" onClick={clear}>
+              Cancel
+            </button>
+          </span>
+        </div>
+      ) : null}
+    </div>
   );
 }
 
-function Screen({
-  timeZone,
-  eventName,
-  shareLinks,
-  snapshots,
-  dayActivity,
-  collaborators,
-}: {
-  timeZone: string;
-  eventName: string;
-  shareLinks: ShareLinkSummary[];
-  snapshots: SeatingSnapshotSummary[];
-  dayActivity: SeatingDayActivity[];
-  collaborators: { user_id: string; display_name: string | null; role: string }[];
-}) {
-  const { eventId, layoutId, isDraft, locked, move, error, setError, held, hold, colourBy, undo, redo, canUndo, canRedo, undoLabel, redoLabel, tables, data, show, setShow, assignments, trayMode, leftTab, setLeftTab } = useSeating();
-  const unseated = trayHouseholds(data.guests, assignments, trayMode).reduce((n, h) => n + h.guests.length, 0);
-  const [skippedSetup, setSkippedSetup] = useState(false);
-  const [view, setView] = useState<View>("tables");
-  // The Room view opens in focus mode on a laptop-sized window (spec 59 A.1); ← Seating, or Esc, comes back to the page.
-  const wide = useMediaQuery("(min-width: 1024px)", false);
-  const [focus, setFocus] = useState(true);
-  const inFocus = view === "room" && wide && focus;
-  const [dragging, setDragging] = useState<DragPayload | null>(null);
-  // Below tablet width the designer views the room and seats people only (spec 57 Part A).
-  const canEdit = useMediaQuery(TABLET_UP) && !locked;
-
-  // The Room view needs room to work in (§C.4): phones open on Tables, and a
-  // planner's last choice is remembered on this device only.
-  useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(VIEW_KEY);
-      if (saved === "room" && window.matchMedia("(min-width: 768px)").matches) setView("room");
-    } catch {
-      // Private mode or storage blocked: the default is fine.
-    }
-  }, []);
-  const choose = (v: View) => {
-    setView(v);
-    if (v === "room") setFocus(true);
-    try {
-      window.localStorage.setItem(VIEW_KEY, v);
-    } catch {
-      // As above.
-    }
-  };
-
-  // A drag must not start on a tap (that's tap-to-place), nor on a scroll on a phone.
-  const sensors = useDragSensors({ sortable: false, distance: 6 });
-
-  const onDragStart = (e: DragStartEvent) => {
-    hold(null);
-    setDragging((e.active.data.current as DragPayload | undefined) ?? null);
-  };
-  const onDragEnd = (e: DragEndEvent) => {
-    setDragging(null);
-    const payload = e.active.data.current as DragPayload | undefined;
-    const target = e.over?.id;
-    if (!payload || typeof target !== "string") return;
-    if (target === "tray") move(payload.guestIds, null);
-    else if (target.startsWith("table:")) move(payload.guestIds, target.slice("table:".length));
-  };
-
-  const colourParam = serialiseColourBy(colourBy);
-  const printHref = (v: string) =>
-    `/events/${eventId}/seating/print?view=${v}${colourParam ? `&colour=${encodeURIComponent(colourParam)}` : ""}${isDraft && layoutId ? `&layout=${layoutId}` : ""}`;
-
+function RoomSizeForm({ room, onSave }: { room: { width: number; depth: number }; onSave: (s: { width: number; depth: number }) => void }) {
+  const [w, setW] = useState(String(room.width / 100));
+  const [d, setD] = useState(String(room.depth / 100));
+  const width = Math.round(Number(w) * 100);
+  const depth = Math.round(Number(d) * 100);
+  const valid = width >= 300 && width <= 20000 && depth >= 300 && depth <= 20000;
   return (
-    <DndContext id="seating" sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDragging(null)}>
-      {inFocus ? (
-        <>
-          <FocusShell
-            eventName={eventName}
-            timeZone={timeZone}
-            shareLinks={shareLinks}
-            snapshots={snapshots}
-            dayActivity={dayActivity}
-            collaborators={collaborators}
-            canEdit={canEdit}
-            printHref={printHref}
-            unseated={unseated}
-            onLeave={() => setFocus(false)}
-          >
-            <RoomView focus onLeaveFocus={() => setFocus(false)} />
-          </FocusShell>
-          <TableDrawer />
-        </>
-      ) : (
-      <div className="space-y-4">
-        <SummaryBar />
-        <LayoutTabs collaborators={collaborators} timeZone={timeZone} />
-        <DeclinedSeats />
-
-        {tables.length === 0 && data.fixtures.length === 0 && !skippedSetup ? <RoomSetup onSkip={() => setSkippedSetup(true)} /> : null}
-
-        {error ? (
-          <p role="alert" className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
-            <span className="flex-1">{error}</span>
-            <button type="button" className="underline" onClick={() => setError(null)}>
-              Dismiss
-            </button>
-          </p>
-        ) : null}
-
-        {held ? (
-          <div className="sticky top-2 z-20 flex items-center gap-2 rounded-xl bg-app-toggle-active px-4 py-2.5 text-sm text-white shadow-[var(--app-shadow-float)]">
-            <span className="flex-1">
-              Holding <strong>{held.label}</strong> — tap a table or chair to seat them.
-            </span>
-            <button type="button" className="underline" onClick={() => hold(null)}>
-              Put down
-            </button>
-          </div>
-        ) : null}
-
-        <div className="grid items-start gap-4 lg:grid-cols-[20rem_minmax(0,1fr)]">
-          <div className="space-y-2 lg:sticky lg:top-4">
-            {view === "room" ? (
-              <div role="tablist" aria-label="Left panel" className="flex gap-5 border-b border-app-line">
-                {(canEdit ? (["guests", "library", "venue"] as const) : (["guests", "venue"] as const)).map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    role="tab"
-                    aria-selected={leftTab === t}
-                    onClick={() => setLeftTab(t)}
-                    className={`-mb-px border-b-2 pb-2 pt-1 text-sm transition-colors duration-150 ${leftTab === t ? "border-app-primary font-medium text-app-ink" : "border-transparent text-app-muted hover:text-app-ink"}`}
-                  >
-                    {t === "guests" ? "Guests" : t === "library" ? "Library" : "Venue"}
-                  </button>
-                ))}
-              </div>
-            ) : null}
-            {view !== "room" || leftTab === "guests" ? (
-              <Tray />
-            ) : leftTab === "library" && canEdit ? (
-              <div className="card max-h-[75vh] overflow-y-auto p-3">
-                <LibraryPanel />
-              </div>
-            ) : (
-              <div className="card max-h-[75vh] overflow-y-auto p-3">
-                <VenuePanel editable={canEdit} />
-              </div>
-            )}
-          </div>
-          <div className="min-w-0 space-y-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <div role="tablist" aria-label="View" className="inline-flex gap-0.5 rounded-full border border-app-line bg-app-surface p-1">
-                {(["tables", "room"] as const).map((v) => (
-                  <button
-                    key={v}
-                    type="button"
-                    role="tab"
-                    aria-selected={view === v}
-                    onClick={() => choose(v)}
-                    className={`rounded-full px-4 py-1 text-sm font-medium transition-colors duration-150 ${view === v ? "bg-app-toggle-active text-white" : "text-app-muted hover:text-app-ink"}`}
-                  >
-                    {v === "tables" ? "Tables" : "Room"}
-                  </button>
-                ))}
-              </div>
-              <div className="flex items-center gap-1 text-sm">
-                <button type="button" className="btn !h-9 !w-9 !p-0" disabled={!canUndo} onClick={undo} title="Undo (Ctrl or ⌘ Z)" aria-label="Undo">
-                  <span aria-hidden>↶</span>
-                </button>
-                <button type="button" className="btn !h-9 !w-9 !p-0" disabled={!canRedo} onClick={redo} title="Redo (Shift Ctrl or ⌘ Z)" aria-label="Redo">
-                  <span aria-hidden>↷</span>
-                </button>
-                {undoLabel || redoLabel ? (
-                  <span className="hidden max-w-[16rem] truncate text-xs text-app-muted md:inline" aria-live="polite">
-                    {undoLabel ?? `Undone: ${redoLabel}`}
-                  </span>
-                ) : null}
-              </div>
-              <details className="relative">
-                <summary className="btn cursor-pointer list-none !h-9">
-                  Show <span aria-hidden>▾</span>
-                </summary>
-                <div className="absolute z-30 mt-2 w-60 space-y-1 rounded-xl border border-app-line bg-app-surface p-3 text-sm shadow-[var(--app-shadow-float)]">
-                  <label className="flex items-center gap-2"><input type="checkbox" checked={show.names} onChange={(e) => setShow({ ...show, names: e.target.checked })} /> Names on chairs</label>
-                  <label className="flex items-center gap-2"><input type="checkbox" checked={show.numbers} onChange={(e) => setShow({ ...show, numbers: e.target.checked })} /> Seat numbers</label>
-                  <p className="pt-1 text-xs font-medium uppercase tracking-wide text-app-muted">Layers of the room</p>
-                  <LayersMenu />
-                  <p className="text-xs text-app-muted">A locked layer is drawn but can&rsquo;t be picked or moved. Only on this device; Lock room binds everyone.</p>
-                  <p className="text-xs text-app-muted">Meal colours: pick an answer under Colour by.</p>
-                </div>
-              </details>
-              {view === "room" && wide ? (
-                <button type="button" className="btn !h-9" onClick={() => setFocus(true)} title="Give the plan the whole window">
-                  Focus on the plan
-                </button>
-              ) : null}
-              <div className="ml-auto flex items-center gap-1">
-                <ShareDialog links={shareLinks} timeZone={timeZone} />
-                <ExportDialog eventName={eventName} />
-              </div>
-              <PrintMenu eventId={eventId} printHref={printHref} unseated={unseated} />
-            </div>
-
-            {view === "tables" ? (
-              <TablesGrid />
-            ) : (
-              <>
-                <SpaceTabs editable={canEdit} />
-                <RoomView />
-              </>
-            )}
-          </div>
-        </div>
-
-        <RulesPanel />
-        <StylesPanel />
-        <FoodPanel />
-        <SettingsPanel />
-        <SnapshotsPanel snapshots={snapshots} collaborators={collaborators} />
-        <DayActivityPanel activity={dayActivity} />
-        <RevealPanel />
-        <TableDrawer />
-      </div>
-      )}
-
-      <DragOverlay dropAnimation={null}>
-        {dragging ? <DragPreview label={dragging.label} count={dragging.guestIds.length} /> : null}
-      </DragOverlay>
-    </DndContext>
+    <form
+      className="flex flex-wrap items-end gap-3 rounded-xl border border-app-line bg-app-surface p-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (valid) onSave({ width, depth });
+      }}
+    >
+      <label className="text-sm">
+        Width (m)
+        <input className="field mt-1 h-11 w-24" inputMode="decimal" value={w} onChange={(e) => setW(e.target.value)} />
+      </label>
+      <label className="text-sm">
+        Depth (m)
+        <input className="field mt-1 h-11 w-24" inputMode="decimal" value={d} onChange={(e) => setD(e.target.value)} />
+      </label>
+      <button type="submit" className="btn btn-primary h-11" disabled={!valid}>
+        Save
+      </button>
+      {!valid ? <span className="text-sm text-app-muted">3 to 200 m each way</span> : null}
+    </form>
   );
 }

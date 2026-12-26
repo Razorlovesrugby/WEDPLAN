@@ -1,6 +1,6 @@
 # Feature spec: Seating, from scratch
 
-**Status: proposed, not built. Nothing is built until the planner says "build it".**
+**Status: built 2026-12-26 (session 70), on `claude/gifted-knuth-ac31sl`; `0066` not applied. See Build status.**
 
 **Depends on:** spec 74 (remove the old seating completely: code, tables, data). This is built after it, on a
 database with no seating left. **Replaces:** spec 73 (a rebuild on the old tables), dropped.
@@ -149,3 +149,23 @@ draft layouts, more than one room per event, background images.
 5. **Chair limit 30 per table:** enough? (Long tables for 40 or more?)
 6. **Wedding day:** will anyone change seating on the day itself? If yes, the Refresh button is the only way to see
    others' changes, by design.
+
+## Build status (2026-12-26, session 70)
+
+- **Answers used** ("build both specs", no answers, so the recommendations): Q1 spec 74 first, in the same branch; Q2
+  both views, Guests view the default (a tablet remembers the last view); Q3 nothing from §7; Q4 invited and not
+  declined, plus anyone already seated; Q5 30 chairs; Q6 Refresh only.
+- **Which events:** those with `has_seating` on (spec 74 keeps the column). `/seating` goes to the main one, else the
+  first; an event with it off shows a notice.
+- **No write on read:** an event with no `seat_rooms` row is drawn at 20 × 15 m; the row is written only when the
+  room size is saved.
+- **A soft-deleted guest's chair** reads as empty, and seating someone on it removes the old row first.
+- **Files:** `src/lib/seating/plan.ts` (+ tests), `src/server/queries/seating.ts`, `src/server/actions/seating.ts`
+  (`placeGuests` covers seat, move and unseat; `swapGuests`, `saveTable`, `deleteTable`, `setRoomSize`,
+  `reloadSeatPlan`), `src/components/seating/` (4 files), two pages. About 1,530 lines in all.
+- **New tables** get the id from the screen (`crypto.randomUUID()`), so a table can be used before the save returns.
+- **Verified:** typecheck, unit tests, SQL suite (test 41, 23 assertions), build, and headless Chromium on the real
+  `SeatingScreen` with the server actions stubbed (seat, household, swap, undo, unseat, a refused write reloads once
+  with no retry, add and edit a table, drag saves once on release, wheel zoom and pan, 30 s idle: 0 ms script and no
+  calls, phone width with no sideways scroll). **Not verified:** against Supabase, the real page, or the iPad
+  (trackpad pinch through WebKit gesture events is coded but untested).

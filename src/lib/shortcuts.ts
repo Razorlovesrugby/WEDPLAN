@@ -13,7 +13,6 @@ export const SHORTCUTS: { keys: string; label: string }[] = [
   { keys: "Esc", label: "Close the search, side panel or a sheet" },
   { keys: "?", label: "Show these shortcuts" },
   { keys: "⌘Z", label: "Undo, on the seating plan" },
-  { keys: "⌘⇧Z", label: "Redo, on the seating plan" },
 ];
 
 export type KeyLike = {
@@ -44,8 +43,8 @@ export function shortcutFor(event: KeyLike, typing: boolean): ShortcutAction | n
 }
 
 /**
- * Undo and redo on the seating plan (spec 53 Part C). Cmd+Z / Ctrl+Z undoes,
- * Shift+Cmd+Z / Ctrl+Shift+Z / Ctrl+Y redoes. Never while typing: in a field
+ * Undo (and, where a screen has it, redo). Cmd+Z / Ctrl+Z undoes,
+ * Shift+Cmd+Z / Ctrl+Shift+Z / Ctrl+Y redoes; the seating plan (spec 75) undoes only. Never while typing: in a field
  * those keys belong to the text.
  */
 export function undoRedoFor(event: KeyLike, typing: boolean): "undo" | "redo" | null {

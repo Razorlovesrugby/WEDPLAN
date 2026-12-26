@@ -35,11 +35,11 @@ const PUBLIC = [
   "/login", "/forgot-password", "/start", "/reset-password", "/privacy", "/auth",
   "/w", "/w/[slug]", "/w/[slug]/[household]", "/w/[slug]/[household]/save-the-date",
   "/i/[token]", "/rsvp/[token]", "/registry/[slug]", "/registry/claim/[token]",
-  "/m/[token]", "/p/[token]", "/p/[token]/print", "/d/[token]",
+  "/m/[token]", "/d/[token]",
 ];
 const PLANNER = [
   "/", "/board", "/budget", "/calendar", "/day", "/events", "/events/[id]/run-sheet",
-  "/events/[id]/seating", "/events/[id]/seating/print", "/gallery", "/gifts", "/gifts/claims",
+  "/events/[id]/seating", "/gallery", "/gifts", "/gifts/claims",
   "/gifts/settings", "/guests", "/guests/[id]", "/guests/import", "/guests/rank", "/households/[id]",
   "/households/new", "/inbox", "/invitations", "/invitations/print", "/invitations/print/stationery",
   "/invitations/save-the-date", "/lists", "/lists/[id]", "/menu", "/moodboards", "/moodboards/[id]",
