@@ -95,7 +95,6 @@ export async function saveEvent(
     if (error) return fail(error.message);
     revalidatePath("/events");
     revalidatePath("/invitations");
-    revalidatePath("/seating");
     return ok({ id: eventId });
   }
 

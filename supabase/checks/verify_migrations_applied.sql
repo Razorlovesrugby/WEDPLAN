@@ -1,13 +1,15 @@
 -- Which migrations have been applied to this database?  (read-only)
 --
 -- Paste the whole file into the Supabase SQL editor and run it. It returns one
--- row per migration file, 0001 to 0063:
+-- row per migration file, 0001 to 0065:
 --
 --   applied        the objects that migration creates (or changes) are there
 --   MISSING        something it creates is not there, so it has not run, or
 --                  only part of it did. Apply it (README: apply them in order,
 --                  0055 on its own first), then run this again.
---   not checkable  the migration changes no table, column or function
+--   not checkable  the migration changes no table, column or function, or a
+--                  later one removed what it added (0065 removes the old
+--                  seating, so its migrations read not checkable after it)
 --
 -- It looks at the database itself rather than at supabase_migrations, because
 -- a migration pasted into the SQL editor (how this project applies them) is
@@ -328,21 +330,33 @@ checks(migration, looked_for, ok) as (values
    ('seating_share_check' in (select k from fn)
       and 'seating_share_links.failed_attempts' in (select k from col))),
   ('0062_seating_canvas_round_two',
-   'seating_tables.table_items / locked, seating_fixtures.locked / z, seating_table_styles.item_rules, seating_apply_items()',
+   'seating_tables.table_items / locked, seating_fixtures.locked / z, seating_table_styles.item_rules (seating_apply_items() is dropped by 0064)',
    ('seating_tables.table_items' in (select k from col)
       and 'seating_tables.locked' in (select k from col)
       and 'seating_fixtures.locked' in (select k from col)
       and 'seating_fixtures.z' in (select k from col)
-      and 'seating_table_styles.item_rules' in (select k from col)
-      and 'seating_apply_items' in (select k from fn))),
+      and 'seating_table_styles.item_rules' in (select k from col))),
   ('0063_seating_stale_caller_hint',
-   'seating_caller_hint()',
-   ('seating_caller_hint' in (select k from fn)))
+   'seating_caller_hint() (dropped again by 0064, so not checkable once 0064 is applied)',
+   null::boolean),
+  ('0064_drop_seating_apply_items',
+   'seating_apply_items() and seating_caller_hint() are gone',
+   (not ('seating_apply_items' in (select k from fn)) and not ('seating_caller_hint' in (select k from fn)))),
+  ('0065_remove_seating',
+   'the old seating tables, views and functions are gone',
+   (not ('seating_plans' in (select k from rel)) and not ('seat_assignments' in (select k from rel))
+      and not ('v_live_seat_assignments' in (select k from rel)) and not ('seating_state' in (select k from fn))))
 ),
 result as (
   select migration,
          looked_for,
-         case when ok is null then 'not checkable' when ok then 'applied' else 'MISSING' end as status
+         case when ok is null then 'not checkable'
+              -- 0065 removed what the old seating migrations added.
+              when migration in ('0036_seating', '0053_seating_workspace', '0055_venue_designer_enums',
+                                 '0056_seating_layouts_and_spaces', '0057_venue_designer', '0059_seating_drafts',
+                                 '0060_seating_large_blocks', '0061_seating_share_check', '0062_seating_canvas_round_two')
+                   and not exists (select 1 from rel where k = 'seating_plans') then 'not checkable'
+              when ok then 'applied' else 'MISSING' end as status
     from checks
 )
 select migration, looked_for, status

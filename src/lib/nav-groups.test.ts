@@ -55,9 +55,6 @@ describe("which entry a path lights", () => {
     ["/lists/x", "/lists"],
     ["/households/x", "/guests"],
     ["/guests/rank", "/guests"],
-    ["/seating", "/seating"],
-    ["/events/x/seating", "/seating"],
-    ["/events/x/seating/print", "/seating"],
     ["/events", "/events"],
     ["/events/x", "/events"],
     ["/events/x/run-sheet", "/events"],
@@ -86,11 +83,10 @@ describe("which entry a path lights", () => {
 });
 
 describe("the day's group (spec 56)", () => {
-  it("lists Events, Seating, Run sheet, Day links, Shot list, On the day in working order", () => {
+  it("lists Events, Run sheet, Day links, Shot list, On the day in working order", () => {
     const day = NAV_GROUPS.find((group) => group.id === "day")!;
     expect(day.entries.map((entry) => entry.label)).toEqual([
       "Events",
-      "Seating",
       "Run sheet",
       "Day links",
       "Shot list",
@@ -98,9 +94,8 @@ describe("the day's group (spec 56)", () => {
     ]);
   });
 
-  it("gives a planner Seating but not Day links (spec 62 §4.5: Day links are couple only)", () => {
+  it("doesn't give a planner Day links (spec 62 §4.5: Day links are couple only)", () => {
     const planner = hrefs(navGroupsFor("planner"));
-    expect(planner).toContain("/seating");
     expect(planner).not.toContain("/run-sheet/links");
     expect(hrefs(navGroupsFor("couple"))).toContain("/run-sheet/links");
   });

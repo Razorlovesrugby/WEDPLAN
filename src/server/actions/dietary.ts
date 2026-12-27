@@ -26,7 +26,6 @@ export async function saveGuestDietaryNeeds(guestId: string, needs: unknown): Pr
 
   revalidatePath("/guests");
   revalidatePath(`/guests/${guestId}`);
-  revalidatePath("/seating");
   revalidatePath("/events", "layout");
   return ok(undefined);
 }

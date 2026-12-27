@@ -44,7 +44,7 @@ export function breadcrumbFor(pathname: string, titles: Readonly<Record<string, 
   if (path === entry.href) return [home, { label: titles[path] ?? entry.label, href: null }];
 
   const item = titles[path] ?? tabLabel(path) ?? lastWord(path);
-  // "Seating › Seating" says nothing twice.
+  // "Shot list › Shot list" says nothing twice.
   if (item === entry.label) return [home, { label: entry.label, href: null }];
   return [home, { label: entry.label, href: entry.href }, { label: item, href: null }];
 }

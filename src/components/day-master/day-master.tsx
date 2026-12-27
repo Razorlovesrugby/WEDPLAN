@@ -288,7 +288,7 @@ function Live({
   onAnnounce: () => void;
 }) {
   const t = now.getTime();
-  const [filter, setFilter] = useState<"all" | "problems" | "notes" | "progress" | "photos" | "shots" | "seating">("all");
+  const [filter, setFilter] = useState<"all" | "problems" | "notes" | "progress" | "photos" | "shots">("all");
   const itemById = new Map(data.items.map((i) => [i.id, i]));
   const phoneOf = (name: string | null) => data.assignees.find((a) => a.name === name)?.phone ?? data.people.find((p) => p.name === name)?.phone ?? null;
 
@@ -354,7 +354,7 @@ function Live({
       <section>
         <h2 className="mb-2 text-sm font-medium uppercase tracking-wide text-muted">Feed</h2>
         <div className="mb-2 flex flex-wrap gap-1.5 text-sm">
-          {(["all", "problems", "notes", "progress", "photos", "shots", "seating"] as const).map((f) => (
+          {(["all", "problems", "notes", "progress", "photos", "shots"] as const).map((f) => (
             <button key={f} className={`rounded-full border px-3 py-1 ${filter === f ? "border-ink bg-ink text-white" : "border-line bg-white"}`} onClick={() => setFilter(f)}>
               {f === "all" ? "Everything" : f[0]!.toUpperCase() + f.slice(1)}
             </button>

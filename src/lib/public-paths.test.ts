@@ -11,9 +11,8 @@ describe("isPublicPath", () => {
    * feature and NOT added here, so every share link bounced the recipient to
    * a login screen — which looks exactly like a broken link.
    */
-  it("lets a supplier open a shared seating plan, and nothing that merely starts with p", () => {
-    expect(isPublicPath("/p/aVeryLongToken")).toBe(true);
-    expect(isPublicPath("/p/aVeryLongToken/print")).toBe(true);
+  it("keeps /p and everything that merely starts with p private (the old seating share link is gone, spec 74)", () => {
+    expect(isPublicPath("/p/aVeryLongToken")).toBe(false);
     for (const path of ["/people", "/planning", "/print"]) expect(isPublicPath(path), path).toBe(false);
   });
 
