@@ -7,7 +7,7 @@
 
 **What this is.** WEDPLAN: a wedding planning platform. Couples sign themselves up at `/start` and plan with their collaborators; guests reach RSVP links and wedding websites without an account. Next.js App Router on Vercel, Supabase (Postgres, Auth, RLS keyed to `wedding_id`), TypeScript, Vitest. `README.md` is the overview; `docs/wedding-platform-spec.md` is the technical spec; `docs/specs/README.md` is the index of per-feature specs and how the spec process works.
 
-**Where it stands. It is live and has real users.** The planner reported in session 55 (2026-11-09) that the app is deployed, works, and is in use by real couples and their guests. That is the planner's word: no session has run `scripts/verify-live.mjs` or seen the live project, so which migrations are applied is checked only by the planner. Specs 1–60 are built; the code for 59 (Parts D and E) and 60 is on a branch and not yet merged (per-spec status in `docs/specs/README.md`). Migrations run `0001`–`0065`; **the planner said on 2026-11-27 that `0001`–`0061` are applied to live; `0063` and the drop in `0064` were applied by the planner by hand (2026-12-26). Whether `0062` is applied isn't recorded here. `0065` is not applied (deploy the code without the old seating first).**
+**Where it stands. It is live and has real users.** The planner reported in session 55 (2026-11-09) that the app is deployed, works, and is in use by real couples and their guests. That is the planner's word: no session has run `scripts/verify-live.mjs` or seen the live project, so which migrations are applied is checked only by the planner. Specs 1–60 are built; the code for 59 (Parts D and E) and 60 is on a branch and not yet merged (per-spec status in `docs/specs/README.md`). Migrations run `0001`–`0066`; **the planner said on 2026-11-27 that `0001`–`0061` are applied to live; `0063` and the drop in `0064` were applied by the planner by hand (2026-12-26). Whether `0062` is applied isn't recorded here. `0065` is not applied (deploy the code without the old seating first). `0066` is not applied (apply it before or with the deploy of spec 75).**
 
 **What that changes.** Every migration now runs against real guest data: no destructive change to a column without a backfill, and check what a live database already holds before assuming a fresh one. Guest-facing pages (`/w`, `/rsvp`, `/i`, `/m`, `/registry`, `/privacy`) are used by people with no account and no way to report a bug except to the couple. The app serves many weddings, so nothing may assume there is only one (session 55 found the privacy notice doing exactly that).
 
@@ -23,6 +23,17 @@
 ---
 
 ## Recent sessions
+
+**Session 71 (spec 75 rewritten with the planner and built: the new seating plan; migration `0066`):** on branch
+`claude/determined-thompson-2o1brx`. Designed on a clickable mock-up first; the planner then said "spec it up, can also build it".
+
+- **Built:** `/seating` in two steps, Tables and Seats, for one event. Round, long and U tables (a U is three tables joined,
+  seats set per table, outside and inside). Two tables and one function (`seat_save`) in `0066`. `has_seating` on the event is used again.
+- **Apply on live:** `0066` before or with the deploy, because `/seating` reads its tables. It doesn't depend on `0065`.
+- **Verified:** typecheck, 1653 unit tests, SQL suite (895 assertions), bootstrap and restore scripts, `verify_migrations_applied.sql`
+  against the suite's database, build, and the real `SeatingScreen` in headless Chromium with the server actions faked (spec 75
+  Build status). **Not verified:** live Supabase, a signed-in page, Safari, an iPad or a real phone.
+- **Not confirmed by the planner:** the assumptions in spec 75 §8.
 
 **Session 70 (spec 74 built: the old seating removed; migration `0065`):** on branch `claude/gifted-knuth-ac31sl`,
 PR #127. "Build both specs", no answers, so the recommended defaults.
@@ -57,40 +68,6 @@ PR #127. "Build both specs", no answers, so the recommended defaults.
 - **Verified:** the SQL suite (1085 assertions) and `verify_migrations_applied.sql` against the suite's database.
   Typecheck, unit tests and build not run (no app code changed).
 - **Still open:** two files numbered 71 (`71-database-cpu-saturation.md` should become 72).
-
-**Session 68 (spec 70: the Folia freeze and four smaller faults fixed; no migration):** on branch
-`claude/elegant-knuth-rpep8u`. The planner reported "the buttons don't work" and that after clicking a guest nothing
-else could be clicked.
-
-- **Cause (spec 70 F1):** `BreadcrumbTitle` depended on the whole shell context; setting a title made a new context
-  value, so the effect cleared and set the title forever. Every page that names itself froze: a guest, a household,
-  a list, **and seating** (spec 70 missed seating). `FullBleed` had the same pattern. Both now depend on the stable
-  setter only.
-- **Also fixed:** the inspector context value is memoised (every task and budget row re-rendered on any shell
-  render: ~2 million row renders in 3 s during the loop); the shortcut listener is no longer re-added every render
-  (`toggle` is a stable callback); the sliding tabs scroll their own row, not every ancestor (`scrollIntoView` moved
-  the content panel); the guest table's sideways scroller is `overflow-y-hidden`, so it can never take a vertical
-  wheel or trackpad scroll from the panel; the bulk bar's "Move to household…" list opens upwards from `md:` (the bar
-  is pinned to the panel's bottom, so the list opened off screen).
-- **Verified:** typecheck, 2039 unit tests, `npm run build`, and headless Chromium on the **real** `ShellFrame` and
-  `InspectorProvider` bundled with esbuild (router, links, fonts and server actions stubbed; the harness lived in the
-  scratchpad and is gone): before the fix an idle page with a title spent 2.5 s of every 3 s in script, after it 0 ms;
-  breadcrumb still names the page; the sidebar button and ⌘⇧S still toggle. **Not verified:** any signed-in page on
-  real data, a real trackpad, Safari. **The guest-list scroll report (R3/R4) is still not reproduced**: the
-  `overflow-y-hidden` change removes one plausible cause; if scrolling still fails after this deploy, it needs the
-  planner's browser and device. **Second pass: reproduced and fixed.** A trackpad swipe drifts sideways, and the browser
-  gives the whole gesture to the table's sideways scroller once the table is wider than its card; and on the planner's
-  iPad (Chrome, trackpad) the table didn't scroll sideways at all. `useWideTableWheel` handles wheel events over the
-  table itself: sideways moves the table, vertical the page (spec 70 build status). **The iPad is unverified.** Invitations, journey and event-grid tables
-  have the same scroller and are not changed yet.
-- **F3 built:** a held guest goes on the chair tapped in the Room view (a taken chair swaps; reserved and blocked chairs
-  refuse with a message); a table with Lock item now seats a held guest too. Checked on the real `SeatingScreen` in
-  headless Chromium with sample data (spec 70 build status). Harness trap: chairs off the bottom of an unstyled
-  page can't be clicked; use a tall window.
-- **Not built:** spec 70 F4 (Budget jump-to menu), the seeded browser harness and the full audit (§4–§8).
-- **Learnings (also in §6 Traps and CLAUDE.md):** an effect must never depend on a context value that its own
-  `set…` call changes; depend on the setter. Context values must be memoised. Loops like this show nothing on screen
-  and throw nothing, so only an idle-time measurement in a real browser finds them.
 
 ---
 
@@ -147,8 +124,7 @@ by triggers or by application code. `tier` is derived in a view, never stored.
 | `/lists` | Sidebar of lists + smart views (Today, Scheduled, Flagged, All, Assigned to me) |
 | `/lists/[id]` | One list: sections, inline add/edit/tick/flag/date/assign, sub-items, drag reorder (within a section) |
 | `/run-sheet`, `/run-sheet/people`, `/run-sheet/links` | The run sheet's three tabs (spec 56): Schedule (By the hour / List, `?view=`, `?who=`, `?event=`), Who's doing what, Day links |
-| `/events/[id]/seating`, `/events/[id]/seating/print` | The venue designer (specs 33, 53, 57): layouts and drafts, spaces, the Library, the drawing tools, table styles, food service, dietary needs, Lock room, Export and Share; the print pack (by table, by name, numbers, floor plan, escort and place cards, and the caterer, venue, florist and hire exports) |
-| `/p/[token]`, `/p/[token]/print` | A seating plan shared by link (spec 57 E.3): view only, optional passcode and expiry, noindex, the same exports; the database decides whether a link opens (`seating_share_check`) |
+| `/seating` | The seating plan (spec 75) for one event: Tables lays out round, long and U tables; Seats puts guests who said yes into chairs |
 | `/timeline` | Every dated item, chronological, week/month/quarter zoom, drag-to-reschedule (snaps to the zoom's bucket) |
 | `/calendar` | Month grid of the same dated items, color-coded, drag-to-reschedule, overdue/due-soon marked |
 | `/board` | Kanban — Not started / In progress / Done, drag between columns |

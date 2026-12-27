@@ -345,7 +345,10 @@ checks(migration, looked_for, ok) as (values
   ('0065_remove_seating',
    'the old seating tables, views and functions are gone',
    (not ('seating_plans' in (select k from rel)) and not ('seat_assignments' in (select k from rel))
-      and not ('v_live_seat_assignments' in (select k from rel)) and not ('seating_state' in (select k from fn))))
+      and not ('v_live_seat_assignments' in (select k from rel)) and not ('seating_state' in (select k from fn)))),
+  ('0066_seating',
+   'seat_tables, seat_guests, seat_save()',
+   ('seat_tables' in (select k from rel) and 'seat_guests' in (select k from rel) and 'seat_save' in (select k from fn)))
 ),
 result as (
   select migration,

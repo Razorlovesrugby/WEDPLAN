@@ -83,10 +83,11 @@ describe("which entry a path lights", () => {
 });
 
 describe("the day's group (spec 56)", () => {
-  it("lists Events, Run sheet, Day links, Shot list, On the day in working order", () => {
+  it("lists Events, Seating, Run sheet, Day links, Shot list, On the day in working order", () => {
     const day = NAV_GROUPS.find((group) => group.id === "day")!;
     expect(day.entries.map((entry) => entry.label)).toEqual([
       "Events",
+      "Seating",
       "Run sheet",
       "Day links",
       "Shot list",

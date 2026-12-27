@@ -1,8 +1,42 @@
 # Session history
 
-The per-session log that used to fill `docs/HANDOFF.md`, newest first (sessions 6–56), followed by the pre-launch sections retired from HANDOFF in session 55. Kept for the record and for specs that cite a session number or a HANDOFF section. For the current state of the project, read `docs/HANDOFF.md`, not this file. Sessions 66 onward are in `docs/HANDOFF.md`; everything older is in `git log`.
+The per-session log that used to fill `docs/HANDOFF.md`, newest first (sessions 6–56), followed by the pre-launch sections retired from HANDOFF in session 55. Kept for the record and for specs that cite a session number or a HANDOFF section. For the current state of the project, read `docs/HANDOFF.md`, not this file. Sessions 69 onward are in `docs/HANDOFF.md`; everything older is in `git log`.
 
 ---
+
+**Session 68 (spec 70: the Folia freeze and four smaller faults fixed; no migration):** on branch
+`claude/elegant-knuth-rpep8u`. The planner reported "the buttons don't work" and that after clicking a guest nothing
+else could be clicked.
+
+- **Cause (spec 70 F1):** `BreadcrumbTitle` depended on the whole shell context; setting a title made a new context
+  value, so the effect cleared and set the title forever. Every page that names itself froze: a guest, a household,
+  a list, **and seating** (spec 70 missed seating). `FullBleed` had the same pattern. Both now depend on the stable
+  setter only.
+- **Also fixed:** the inspector context value is memoised (every task and budget row re-rendered on any shell
+  render: ~2 million row renders in 3 s during the loop); the shortcut listener is no longer re-added every render
+  (`toggle` is a stable callback); the sliding tabs scroll their own row, not every ancestor (`scrollIntoView` moved
+  the content panel); the guest table's sideways scroller is `overflow-y-hidden`, so it can never take a vertical
+  wheel or trackpad scroll from the panel; the bulk bar's "Move to household…" list opens upwards from `md:` (the bar
+  is pinned to the panel's bottom, so the list opened off screen).
+- **Verified:** typecheck, 2039 unit tests, `npm run build`, and headless Chromium on the **real** `ShellFrame` and
+  `InspectorProvider` bundled with esbuild (router, links, fonts and server actions stubbed; the harness lived in the
+  scratchpad and is gone): before the fix an idle page with a title spent 2.5 s of every 3 s in script, after it 0 ms;
+  breadcrumb still names the page; the sidebar button and ⌘⇧S still toggle. **Not verified:** any signed-in page on
+  real data, a real trackpad, Safari. **The guest-list scroll report (R3/R4) is still not reproduced**: the
+  `overflow-y-hidden` change removes one plausible cause; if scrolling still fails after this deploy, it needs the
+  planner's browser and device. **Second pass: reproduced and fixed.** A trackpad swipe drifts sideways, and the browser
+  gives the whole gesture to the table's sideways scroller once the table is wider than its card; and on the planner's
+  iPad (Chrome, trackpad) the table didn't scroll sideways at all. `useWideTableWheel` handles wheel events over the
+  table itself: sideways moves the table, vertical the page (spec 70 build status). **The iPad is unverified.** Invitations, journey and event-grid tables
+  have the same scroller and are not changed yet.
+- **F3 built:** a held guest goes on the chair tapped in the Room view (a taken chair swaps; reserved and blocked chairs
+  refuse with a message); a table with Lock item now seats a held guest too. Checked on the real `SeatingScreen` in
+  headless Chromium with sample data (spec 70 build status). Harness trap: chairs off the bottom of an unstyled
+  page can't be clicked; use a tall window.
+- **Not built:** spec 70 F4 (Budget jump-to menu), the seeded browser harness and the full audit (§4–§8).
+- **Learnings (also in §6 Traps and CLAUDE.md):** an effect must never depend on a context value that its own
+  `set…` call changes; depend on the setter. Context values must be memoised. Loops like this show nothing on screen
+  and throw nothing, so only an idle-time measurement in a real browser finds them.
 
 **Session 67 (the Folia look, specs 62–66 and 68, built; no migration):** on branch `claude/magical-franklin-bjmxvi`. Specs 62–64 are pushed;
 66, 68 and 65 were committed locally only if the commit step succeeded (check `git log`).

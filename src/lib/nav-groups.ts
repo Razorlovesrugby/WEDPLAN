@@ -55,10 +55,11 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   {
     id: "day",
     label: "The day",
-    // In the order you work: events, the day laid out, its links, its shots, then running it (spec 56).
+    // In the order you work: events, seating, the day laid out, its links, its shots, then running it (spec 56).
     // Day links is a top-level entry as well as a Run sheet tab (spec 62 §4.5); the longer prefix lights it.
     entries: [
       { href: "/events", label: "Events", matchPrefixes: ["/events"] },
+      { href: "/seating", label: "Seating", matchPrefixes: ["/seating"] },
       { href: "/run-sheet", label: "Run sheet", matchPrefixes: ["/run-sheet"] },
       { href: "/run-sheet/links", label: "Day links", matchPrefixes: ["/run-sheet/links"] },
       { href: "/shots", label: "Shot list", matchPrefixes: ["/shots"] },
