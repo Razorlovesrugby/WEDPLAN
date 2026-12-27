@@ -1,7 +1,7 @@
 -- Which migrations have been applied to this database?  (read-only)
 --
 -- Paste the whole file into the Supabase SQL editor and run it. It returns one
--- row per migration file, 0001 to 0066:
+-- row per migration file, 0001 to 0065:
 --
 --   applied        the objects that migration creates (or changes) are there
 --   MISSING        something it creates is not there, so it has not run, or
@@ -345,11 +345,7 @@ checks(migration, looked_for, ok) as (values
   ('0065_remove_seating',
    'the old seating tables, views and functions are gone',
    (not ('seating_plans' in (select k from rel)) and not ('seat_assignments' in (select k from rel))
-      and not ('v_live_seat_assignments' in (select k from rel)) and not ('seating_state' in (select k from fn)))),
-  ('0066_seating',
-   'seat_rooms, seat_tables, seat_guests, seat_swap()',
-   ('seat_rooms' in (select k from rel) and 'seat_tables' in (select k from rel)
-      and 'seat_guests' in (select k from rel) and 'seat_swap' in (select k from fn)))
+      and not ('v_live_seat_assignments' in (select k from rel)) and not ('seating_state' in (select k from fn))))
 ),
 result as (
   select migration,

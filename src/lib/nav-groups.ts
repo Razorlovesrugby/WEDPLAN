@@ -9,8 +9,8 @@ import { PLANNER_NAV_HREFS } from "./planner-routes";
  *
  * `matchPrefixes` are the routes an entry stays lit for. When two entries
  * claim the same path the longest prefix wins, which is how `/site/questions`
- * lights Inbox rather than Website. A star segment matches any one segment, so
- * the Seating entry's events-star-seating prefix lights it for every event's plan.
+ * lights Inbox rather than Website. A star segment matches any one segment
+ * (a star in place of the event id lights an entry for every event).
  *
  * `children` are the indented sub-entries the laptop sidebar shows under an
  * entry (spec 62 §4.5). They are not places of their own: the phone's More
@@ -55,12 +55,10 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   {
     id: "day",
     label: "The day",
-    // In the order you work: events, seating, the day laid out, its links, its shots, then running it (spec 56).
-    // Seating and Day links are top-level entries as well as being reached through
-    // Events and the Run sheet tabs (spec 62 §4.5); the longer prefix lights them.
+    // In the order you work: events, the day laid out, its links, its shots, then running it (spec 56).
+    // Day links is a top-level entry as well as a Run sheet tab (spec 62 §4.5); the longer prefix lights it.
     entries: [
       { href: "/events", label: "Events", matchPrefixes: ["/events"] },
-      { href: "/seating", label: "Seating", matchPrefixes: ["/seating", "/events/*/seating"] },
       { href: "/run-sheet", label: "Run sheet", matchPrefixes: ["/run-sheet"] },
       { href: "/run-sheet/links", label: "Day links", matchPrefixes: ["/run-sheet/links"] },
       { href: "/shots", label: "Shot list", matchPrefixes: ["/shots"] },

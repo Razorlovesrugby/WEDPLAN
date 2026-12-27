@@ -22,7 +22,6 @@ export const PLANNER_ROUTES = [
   "day",
   "run-sheet",
   "shots",
-  "seating",
   "timeline",
   "vendors",
 ] as const;
@@ -50,7 +49,6 @@ export const PLANNER_NAV_HREFS: ReadonlySet<string> = new Set([
   "/guests",
   "/vendors",
   "/events",
-  "/seating",
   "/run-sheet",
   "/lists",
   "/moodboards",

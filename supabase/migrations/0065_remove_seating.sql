@@ -13,7 +13,7 @@
 -- Triggers, indexes, policies and audit triggers go with their tables.
 --
 -- Kept on purpose: coach_seats (transport); events.has_seating and
--- event_types.has_seating (the new seating, spec 75, uses them to choose which
+-- event_types.has_seating (left for a future seating design to choose which
 -- events have a plan); guests.needs_highchair and guests.uses_wheelchair (guest
 -- data); audit_log rows that recorded seating changes (history).
 --

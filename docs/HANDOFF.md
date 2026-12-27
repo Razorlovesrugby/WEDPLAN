@@ -7,7 +7,7 @@
 
 **What this is.** WEDPLAN: a wedding planning platform. Couples sign themselves up at `/start` and plan with their collaborators; guests reach RSVP links and wedding websites without an account. Next.js App Router on Vercel, Supabase (Postgres, Auth, RLS keyed to `wedding_id`), TypeScript, Vitest. `README.md` is the overview; `docs/wedding-platform-spec.md` is the technical spec; `docs/specs/README.md` is the index of per-feature specs and how the spec process works.
 
-**Where it stands. It is live and has real users.** The planner reported in session 55 (2026-11-09) that the app is deployed, works, and is in use by real couples and their guests. That is the planner's word: no session has run `scripts/verify-live.mjs` or seen the live project, so which migrations are applied is checked only by the planner. Specs 1–60 are built; the code for 59 (Parts D and E) and 60 is on a branch and not yet merged (per-spec status in `docs/specs/README.md`). Migrations run `0001`–`0066`; **the planner said on 2026-11-27 that `0001`–`0061` are applied to live; `0063` and the drop in `0064` were applied by the planner by hand (2026-12-26). Whether `0062` is applied isn't recorded here. `0065` and `0066` are not applied (order: `0066`, deploy, then `0065`).**
+**Where it stands. It is live and has real users.** The planner reported in session 55 (2026-11-09) that the app is deployed, works, and is in use by real couples and their guests. That is the planner's word: no session has run `scripts/verify-live.mjs` or seen the live project, so which migrations are applied is checked only by the planner. Specs 1–60 are built; the code for 59 (Parts D and E) and 60 is on a branch and not yet merged (per-spec status in `docs/specs/README.md`). Migrations run `0001`–`0065`; **the planner said on 2026-11-27 that `0001`–`0061` are applied to live; `0063` and the drop in `0064` were applied by the planner by hand (2026-12-26). Whether `0062` is applied isn't recorded here. `0065` is not applied (deploy the code without the old seating first).**
 
 **What that changes.** Every migration now runs against real guest data: no destructive change to a column without a backfill, and check what a live database already holds before assuming a fresh one. Guest-facing pages (`/w`, `/rsvp`, `/i`, `/m`, `/registry`, `/privacy`) are used by people with no account and no way to report a bug except to the couple. The app serves many weddings, so nothing may assume there is only one (session 55 found the privacy notice doing exactly that).
 
@@ -24,19 +24,19 @@
 
 ## Recent sessions
 
-**Session 70 (specs 74 and 75 built: old seating removed, new seating plan; migrations `0065`, `0066`):** on branch
-`claude/gifted-knuth-ac31sl`. "Build both specs", no answers, so the recommended defaults.
+**Session 70 (spec 74 built: the old seating removed; migration `0065`):** on branch `claude/gifted-knuth-ac31sl`,
+PR #127. "Build both specs", no answers, so the recommended defaults.
 
-- **Spec 74:** all old seating code deleted (about 28,000 lines); `0065` drops its 15 tables, 2 views, 13 functions
-  and 3 enums with their data, redefines `change_wedding_timezone()` without them, and takes `seating` out of day
-  links. **`has_seating` kept** (a change from spec 74 Q2): the new plan uses it.
-- **Spec 75:** `0066` (`seat_rooms`, `seat_tables`, `seat_guests`, `seat_swap()`), six server actions with no
-  `revalidatePath`, no polling, no retry; Guests view and Room view at `/events/{id}/seating`; `/seating` redirects.
-- **Apply on live in this order:** `0066`; deploy the branch; `0065` (applying it before the deploy breaks every page
-  that read the old tables); then delete `seating/` in the `moodboards` storage bucket.
-- **Verified:** typecheck, 1649 unit tests, SQL suite (`0001`–`0066`, 887 assertions), build, headless Chromium on the
-  real `SeatingScreen` with actions stubbed (30 s idle: no script, no calls). **Not verified:** Supabase, the real page,
-  the iPad trackpad pinch.
+- **Spec 74:** all old seating code deleted (about 28,000 lines), with the Seating nav entry and route; `0065` drops
+  its 15 tables, 2 views, 13 functions and 3 enums with their data, redefines `change_wedding_timezone()` without them,
+  and takes `seating` out of day links. **`has_seating` kept** (a change from spec 74 Q2) for a future seating design;
+  the event editor's switch does nothing until then.
+- **Spec 75 taken out again.** It was built (`0066`, new screens), then removed on 2026-12-27: it was Claude's design,
+  not the planner's ("I haven't designed a new seating spec"). Spec 75 is back to proposed; the planner will design
+  seating. There is no `0066`.
+- **Apply on live in this order:** deploy the branch; then `0065` (applying it first breaks every page that read the
+  old tables); then delete `seating/` in the `moodboards` storage bucket.
+- **Verified:** typecheck, 1629 unit tests, SQL suite (`0001`–`0065`, 864 assertions), build. **Not verified:** live.
 - **Still open:** two files numbered 71 (`71-database-cpu-saturation.md` should become 72); spec 72 (CPU, the unknown
   caller).
 
@@ -98,7 +98,7 @@ else could be clicked.
 
 ### Database — `supabase/migrations/`
 
-Numbered migrations `0001`–`0066` (see "Where it stands" for what is applied), applied in order; the table below covers the
+Numbered migrations `0001`–`0065` (see "Where it stands" for what is applied), applied in order; the table below covers the
 early ones (later ones are named in each spec). `bootstrap.sql` makes a wedding by hand;
 `/start` is the normal way since spec 40. Full instructions in `supabase/migrations/README.md`.
 

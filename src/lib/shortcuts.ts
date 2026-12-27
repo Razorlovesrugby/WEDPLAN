@@ -44,7 +44,7 @@ export function shortcutFor(event: KeyLike, typing: boolean): ShortcutAction | n
 
 /**
  * Undo (and, where a screen has it, redo). Cmd+Z / Ctrl+Z undoes,
- * Shift+Cmd+Z / Ctrl+Shift+Z / Ctrl+Y redoes; the seating plan (spec 75) undoes only. Never while typing: in a field
+ * Shift+Cmd+Z / Ctrl+Shift+Z / Ctrl+Y redoes. Never while typing: in a field
  * those keys belong to the text.
  */
 export function undoRedoFor(event: KeyLike, typing: boolean): "undo" | "redo" | null {

@@ -23,7 +23,6 @@ const PATHS: Record<string, string> = {
   "/moodboards": "M4 5h16v14H4V5Zm0 10 4.5-4.5L13 15m-1.5-1.5 2.5-2.5 6 6M15.5 9.5h.01",
   "/events": "M4 6h16v14H4V6Zm0 4h16M8.5 3.5v4M15.5 3.5v4",
   // Seating: two chairs
-  "/seating": "M6 4v7h4V4M6 11v3h4v-3M7 14v6M9 14v6M14 9v6h4V9M14 15v3h4v-3M15 18v2M17 18v2",
   // Day links: a chain link
   "/run-sheet/links": "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
   // Run sheet: a schedule with a clock

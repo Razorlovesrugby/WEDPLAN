@@ -38,11 +38,6 @@ describe("breadcrumbFor", () => {
     expect(trail("/site")).toEqual(["Home (/)", "Design"]);
   });
 
-  it("puts every event's plan under Seating without saying it twice", () => {
-    expect(trail("/events/e1/seating")).toEqual(["Home (/)", "Seating"]);
-    expect(trail("/events/e1/seating", { "/events/e1/seating": "Reception" })).toEqual(["Home (/)", "Seating (/seating)", "Reception"]);
-  });
-
   it("keeps an event's run sheet under Events", () => {
     expect(trail("/events/e1/run-sheet")).toEqual(["Home (/)", "Events (/events)", "Run sheet"]);
   });

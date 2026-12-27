@@ -1574,8 +1574,6 @@ export type GuestDietaryNeedRow = {
 };
 
 // ---------------------------------------------------------------------------
-// Seating plan (spec 75)
-// ---------------------------------------------------------------------------
 export type SeatShape = "round" | "rect" | "long";
 
 /** One per event: the room's size. */
@@ -2428,9 +2426,6 @@ export type Database = {
         | "is_lead",
         RunSheetItemAssigneeRelationships
       >;
-      seat_rooms: Table<SeatRoomRow, Timestamps | "width_cm" | "depth_cm">;
-      seat_tables: Table<SeatTableRow, "id" | Timestamps | "shape" | "rotation_deg" | "sort_order">;
-      seat_guests: Table<SeatGuestRow, Timestamps>;
       guest_dietary_needs: Table<GuestDietaryNeedRow, Timestamps | "other_text" | "is_allergy">;
       registry_settings: Table<
         RegistrySettingsRow,
@@ -2491,8 +2486,6 @@ export type Database = {
       };
       /** Spec 55 §6: the caller's own "alerts on the day" switch (collaborator or planner). */
       set_my_day_alerts: { Args: { p_wedding_id: string; p_on: boolean }; Returns: undefined };
-      /** Spec 75: two guests change chairs in one transaction. */
-      seat_swap: { Args: { p_event_id: string; p_a: string; p_b: string }; Returns: undefined };
       /** Spec 54 §10.2: a group member's claim on an open task, settled under a row lock. Service role only. */
       claim_open_task: {
         Args: {

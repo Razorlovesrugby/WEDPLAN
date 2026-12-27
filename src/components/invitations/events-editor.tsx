@@ -82,11 +82,6 @@ export function EventsEditor({
                   <Link href={`/run-sheet?event=${event.id}`} className="btn" prefetch={false}>
                     Run sheet →
                   </Link>
-                  {event.has_seating ? (
-                    <Link href={`/events/${event.id}/seating`} className="btn" prefetch={false}>
-                      Seating →
-                    </Link>
-                  ) : null}
                   <button type="button" className="btn" onClick={() => setEditing(event.id)}>
                     Edit
                   </button>
