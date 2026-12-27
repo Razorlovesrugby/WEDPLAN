@@ -1,7 +1,7 @@
 # Feature spec: Seating, from scratch
 
 **Status: designed with the planner on a clickable mock-up, 2026-12-27, and approved to build ("spec it up, can also build it").
-See Build status at the end.** Replaces the earlier spec 75, which was not the planner's design.
+See Build status at the end. §9 changes the U and is not built yet.** Replaces the earlier spec 75, which was not the planner's design.
 
 **Depends on:** spec 74 (the old seating removed). **Migration:** one, `0066_seating.sql`: two tables, two functions
 the app or a constraint uses, two triggers.
@@ -106,6 +106,30 @@ table, more than one event's plan, seats at the open ends of a U.
 
 Offered with the mock-up and not objected to: only "yes" guests are listed; a guest who changes to "no" is flagged, not removed; no
 room outline; no print or share; nobody sits at the open ends of a U; a U's two side tables are the same length.
+
+## 9. Revision 1 (2026-12-27): the planner's own layout. Specced, not built
+
+The planner sent a drawing of their layout: two U's facing each other, each to be treated as **three separate tables in a U shape**.
+They then said the first version is "just allocating the seating", and measuring "can be a v2". Where this differs from §3 and §5, this wins.
+
+### v1: seating people
+
+- **Add U shape** puts down three tables, already in position: left side, end, right side. Each has its own name and seats.
+- **Shape:** the side tables run the full length and the end table fits between them. (Built so far: one table, with the top across the full width.)
+- **Seats on each side table:** outside, inside, and one or none on its end at the closed end of the U. Inside seats start clear of the end
+  table. **On the end table:** outside, and inside (0 to start with).
+- **Together (assumed, not confirmed):** dragging, turning, copying or deleting acts on the whole U. Clicking one of its tables edits that table.
+- **No measurements on screen:** the size steppers, the gap line and "1 square = 1 m" go. A table is drawn as long as its seats need.
+- Seating people (§3.3) is unchanged. "Seat all" and "next empty chair" stay on the one table that was clicked.
+
+**Data:** shape `u`, its six sides and `arm_cm` go; a U is three `long` rows sharing a `group_id`, each with its `part` (`left`, `end`,
+`right`). If `0066` has not been applied to live by then, it is edited in place; if it has, this is a new migration.
+
+### v2: measuring
+
+- **Width per person:** a setting for the plan, any number of cm. The planner uses 49 cm.
+- **Real table sizes:** length and width typed in (their tables are 1.8 m and 2.4 m, joined end to end), with the number of people that fit.
+- The gap between tables, and the scale, come back.
 
 ## Build status
 
