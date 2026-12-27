@@ -1,10 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { hasInside, MAX_PER_SIDE, seatCount, sizeOf, withInside, type PlanTable, type Shape } from "@/lib/seating/plan";
+import { hasInside, MAX_PER_SIDE, seatCount, uTables, withInside, type PlanTable, type Shape } from "@/lib/seating/plan";
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
-const metres = (cm: number) => `${(cm / 100).toFixed(1)} m`;
 
 function Stepper({
   label,
@@ -73,7 +72,7 @@ const SHAPES: { shape: Shape; label: string; drawing: string }[] = [
 export type NewTables = { shape: Shape; count: number; seats: number; both: boolean };
 
 export function AddTables({ onAdd }: { onAdd: (tables: NewTables) => void }) {
-  const [form, setForm] = useState<NewTables>({ shape: "round", count: 1, seats: 8, both: false });
+  const [form, setForm] = useState<NewTables>({ shape: "round", count: 1, seats: 8, both: true });
   const isU = form.shape === "u";
   const least = isU ? 10 : 1;
   const most = isU ? 100 : form.shape === "long" ? 60 : 30;
@@ -86,7 +85,7 @@ export function AddTables({ onAdd }: { onAdd: (tables: NewTables) => void }) {
             key={shape}
             type="button"
             aria-pressed={form.shape === shape}
-            onClick={() => setForm({ ...form, shape, seats: (shape === "u") === isU ? Math.min(form.seats, shape === "round" ? 30 : 60) : shape === "u" ? 20 : 8 })}
+            onClick={() => setForm({ ...form, shape, seats: (shape === "u") === isU ? Math.min(form.seats, shape === "round" ? 30 : 60) : shape === "u" ? 30 : 8 })}
             className={`flex h-20 flex-col items-center justify-center gap-1.5 rounded-xl border font-medium ${
               form.shape === shape ? "border-app-primary bg-app-primary/5 ring-1 ring-app-primary" : "border-app-line hover:bg-app-fill/60"
             }`}
@@ -117,16 +116,10 @@ export function AddTables({ onAdd }: { onAdd: (tables: NewTables) => void }) {
       >
         {form.count > 1 ? `Add ${form.count} tables` : "Add table"}
       </button>
-      <p className="mt-4 text-app-muted">Click a table to change its seats, size or name. Drag it to move it; its guests stay in their seats.</p>
+      <p className="mt-4 text-app-muted">Click a table to change its seats or name. Drag it to move it; its guests stay in their seats.</p>
     </div>
   );
 }
-
-const U_TABLES = [
-  ["Left table", "lo", "li"],
-  ["Top table", "to", "ti"],
-  ["Right table", "ro", "ri"],
-] as const;
 
 export function EditTable({
   table,
@@ -141,7 +134,6 @@ export function EditTable({
   onDelete: () => void;
   onDone: () => void;
 }) {
-  const size = sizeOf(table);
   const count = (side: string) => table.sides[side] ?? 0;
   const total = seatCount(table);
   const setSide = (side: string, by: number) => onChange({ ...table, sides: { ...table.sides, [side]: clamp(count(side) + by, 0, MAX_PER_SIDE) } });
@@ -149,7 +141,6 @@ export function EditTable({
   const side = (key: string, label: string, compact = false) => (
     <Stepper key={key} label={label} compact={compact} value={count(key)} min={count(key) === 0 || total === 1} max={count(key) >= MAX_PER_SIDE} onStep={(by) => setSide(key, by)} />
   );
-  const setLength = (by: number) => onChange({ ...table, length: clamp(size.w + by * 10, size.minLength, 5000) });
 
   return (
     <div className="p-4">
@@ -197,40 +188,22 @@ export function EditTable({
             <span className="font-semibold">{total}</span>
           </div>
           <SidesSwitch both={hasInside(table)} onChange={(both) => onChange(withInside(table, both))} />
-          <p className="text-app-muted">Three tables joined. Set the seats on each one.</p>
+          <p className="text-app-muted">Three tables that move together. Set the seats on each one.</p>
           <div className="my-2 grid grid-cols-[3rem_1fr_1fr] items-center gap-x-2 gap-y-1.5 leading-tight">
             <span />
             <span className="text-center text-app-muted">Outside</span>
             <span className="text-center text-app-muted">Inside</span>
-            {U_TABLES.map(([label, outside, inside]) => [
-              <span key={label}>{label}</span>,
-              side(outside, `${label}, outside`, true),
-              side(inside, `${label}, inside`, true),
-            ])}
+            {uTables(table).map(({ name, sides: [outside, inside] }) => {
+              const label = `${name[0]!.toUpperCase()}${name.slice(1)} table`;
+              return [<span key={outside + inside}>{label}</span>, side(outside, `${label}, outside`, true), side(inside, `${label}, inside`, true)];
+            })}
           </div>
         </>
       )}
 
-      <Stepper
-        label={table.shape === "round" ? "Table width" : table.shape === "long" ? "Table length" : "Top table length"}
-        value={metres(size.w)}
-        min={size.w <= size.minLength}
-        max={size.w >= 5000}
-        onStep={setLength}
-      />
-      {table.shape === "u" ? (
-        <Stepper
-          label="Side tables length"
-          value={metres(Math.max(size.minArm, table.arm))}
-          min={table.arm <= size.minArm}
-          max={table.arm >= 5000}
-          onStep={(by) => onChange({ ...table, arm: clamp(Math.max(size.minArm, table.arm) + by * 10, size.minArm, 5000) })}
-        />
-      ) : null}
-
       <div className="mt-2 flex gap-2">
         {table.shape === "round" ? null : (
-          <button type="button" className="btn min-h-11 flex-1" onClick={() => onChange({ ...table, rotation: (table.rotation + 45) % 360 })}>
+          <button type="button" className="btn min-h-11 flex-1" onClick={() => onChange({ ...table, rotation: (table.rotation + 90) % 360 })}>
             Turn
           </button>
         )}
@@ -244,7 +217,7 @@ export function EditTable({
       <button type="button" className="btn btn-primary mt-2 min-h-11 w-full" onClick={onDone}>
         Done
       </button>
-      <p className="mt-3 text-app-muted">Drag to move. The label shows the gap to the nearest table; orange is under 0.6 m.</p>
+      <p className="mt-3 text-app-muted">Drag to move.</p>
     </div>
   );
 }

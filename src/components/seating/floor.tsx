@@ -3,16 +3,16 @@
 import { memo, useEffect, useMemo, useRef, useState, type Dispatch, type KeyboardEvent, type PointerEvent, type SetStateAction } from "react";
 import {
   DEPTH,
-  nearestGap,
   occupants,
   placeOn,
   SEAT_R,
   seatCount,
   seatKey,
+  seatName,
   seatsOf,
   sizeOf,
-  TIGHT,
   uOutline,
+  uTables,
   zoomAt,
   type Plan,
   type PlanTable,
@@ -211,9 +211,6 @@ export function Floor({
     else if (tableId) onTable(tableId);
   }
 
-  const selected = step === "tables" ? tables.find((table) => table.id === selectedId) : undefined;
-  const gap = useMemo(() => (selected ? nearestGap(selected, tables) : null), [selected, tables]);
-
   return (
     <svg
       ref={svg}
@@ -234,24 +231,8 @@ export function Floor({
       <rect width="100%" height="100%" fill="url(#seating-grid)" />
       <g transform={`translate(${view.x} ${view.y}) scale(${view.k})`}>
         <Tables step={step} tables={tables} plan={plan} guests={guests} selectedId={selectedId} held={held} picked={picked} named={view.k >= NAMES_FROM} />
-        {gap && gap.distance < 400 ? <Gap {...gap} /> : null}
       </g>
     </svg>
-  );
-}
-
-function Gap({ distance, from, to }: { distance: number; from: Point; to: Point }) {
-  const colour = distance < TIGHT ? PROBLEM : PRIMARY;
-  const x = (from.x + to.x) / 2;
-  const y = (from.y + to.y) / 2;
-  return (
-    <g pointerEvents="none">
-      <path d={`M${from.x} ${from.y}L${to.x} ${to.y}`} stroke={colour} strokeWidth={4} />
-      <rect x={x - 40} y={y - 17} width={80} height={34} rx={17} fill={colour} />
-      <Words x={x} y={y} size={21} fill="#fff" bold>
-        {`${(distance / 100).toFixed(1)} m`}
-      </Words>
-    </g>
   );
 }
 
@@ -289,7 +270,12 @@ const Tables = memo(function Tables({
 
   return tables.map((table) => {
     const spots = seatsOf(table);
-    const seatedHere = spots.filter((spot) => taken.has(seatKey({ tableId: table.id, ...spot }))).length;
+    /** "3 of 8" while seating, "8 seats" while laying out; for one of a U's tables, only its own sides. */
+    const count = (sides?: readonly string[]) => {
+      const mine = sides ? spots.filter((spot) => sides.includes(spot.side)) : spots;
+      if (!seating) return `${mine.length} seats`;
+      return `${mine.filter((spot) => taken.has(seatKey({ tableId: table.id, ...spot }))).length} of ${mine.length}`;
+    };
     const total = seatCount(table);
     const isSelected = !seating && table.id === selectedId;
     return (
@@ -299,8 +285,8 @@ const Tables = memo(function Tables({
         className={seating ? "cursor-pointer" : "cursor-grab"}
         {...(seating ? {} : { role: "button", tabIndex: 0, "aria-label": `${table.label}, ${total} seats`, "aria-pressed": isSelected })}
       >
-        <TableTop table={table} selected={isSelected} under={seating ? `${seatedHere} of ${total}` : `${total} seats`} />
-        {spots.map((spot, index) => {
+        <TableTop table={table} selected={isSelected} count={count} />
+        {spots.map((spot) => {
           const key = seatKey({ tableId: table.id, ...spot });
           const guest = guests.get(taken.get(key) ?? "");
           if (!seating) {
@@ -319,7 +305,7 @@ const Tables = memo(function Tables({
               data-seat={spot.seat}
               role="button"
               tabIndex={0}
-              aria-label={`${table.label}, seat ${index + 1}: ${guest ? `${guest.name}${guest.problem ? ` (${guest.problem})` : ""}` : "empty"}`}
+              aria-label={`${seatName(table, spot)}: ${guest ? `${guest.name}${guest.problem ? ` (${guest.problem})` : ""}` : "empty"}`}
             >
               {guest ? <title>{guest.problem ? `${guest.name}: ${guest.problem}` : guest.name}</title> : null}
               <circle
@@ -349,12 +335,10 @@ const Tables = memo(function Tables({
   });
 });
 
-function TableTop({ table, selected, under }: { table: PlanTable; selected: boolean; under: string }) {
+function TableTop({ table, selected, count }: { table: PlanTable; selected: boolean; count: (sides?: readonly string[]) => string }) {
   const { w, h } = sizeOf(table);
   const edge = { fill: "#fff", stroke: selected ? PRIMARY : EDGE, strokeWidth: selected ? 6 : 3 };
   const turned = `translate(${table.x} ${table.y}) rotate(${table.rotation})`;
-  // A U's name goes on its top table; the others' in the middle.
-  const at = placeOn(table, 0, table.shape === "u" ? (DEPTH - h) / 2 : 0);
   const label = table.label.replace(/^Table (?=\d+$)/, "");
   const room = table.shape === "round" ? w * 0.85 : table.rotation % 180 === 0 ? w * 0.85 : table.rotation % 90 === 0 ? 70 : 130;
   const size = label.length < 3 ? 44 : Math.min(24, (room / label.length) * 1.7);
@@ -369,15 +353,24 @@ function TableTop({ table, selected, under }: { table: PlanTable; selected: bool
           {/* The space inside a U is part of it, so it is easy to pick up. */}
           <rect x={-w / 2} y={-h / 2} width={w} height={h} fill="transparent" />
           <path d={`M${uOutline({ w, h }).map((p) => p.join(" ")).join("L")}Z`} strokeLinejoin="round" {...edge} />
-          <path d={`M${-w / 2} ${-h / 2 + DEPTH}h${DEPTH}M${w / 2} ${-h / 2 + DEPTH}h${-DEPTH}`} stroke={EDGE} strokeWidth={3} />
+          <path d={`M${-w / 2 + DEPTH} ${-h / 2}v${DEPTH}M${w / 2 - DEPTH} ${-h / 2}v${DEPTH}`} stroke={EDGE} strokeWidth={3} />
         </g>
       )}
-      <Words x={at.x} y={at.y - 9} size={size} fill={INK} bold>
-        {label}
-      </Words>
-      <Words x={at.x} y={at.y + 23} size={18} fill={MUTED}>
-        {under}
-      </Words>
+      {/* A U's name goes on its end table, and each of the three says how many it seats. */}
+      {(table.shape === "u" ? uTables(table) : [{ name: "end", sides: undefined, x: 0, y: 0 }]).map((part) => {
+        const at = placeOn(table, part.x, part.y);
+        const end = part.name === "end";
+        return (
+          <g key={part.name}>
+            <Words x={at.x} y={at.y - 9} size={end ? size : 20} fill={INK} bold>
+              {end ? label : part.name[0]!.toUpperCase() + part.name.slice(1)}
+            </Words>
+            <Words x={at.x} y={at.y + (end ? 23 : 14)} size={18} fill={MUTED}>
+              {count(part.sides)}
+            </Words>
+          </g>
+        );
+      })}
     </>
   );
 }

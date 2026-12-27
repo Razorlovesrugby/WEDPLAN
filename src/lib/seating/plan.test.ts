@@ -4,15 +4,16 @@ import {
   changeBetween,
   clearSpot,
   DEPTH,
+  edgeOf,
   fitView,
   freeSeats,
   inRows,
-  nearestGap,
   nextFreeSeat,
   nextLabel,
   SEAT_R,
   seatCount,
   seatGuest,
+  seatName,
   seatsOf,
   seatTogether,
   sizeOf,
@@ -40,6 +41,8 @@ const table = (id: string, shape: Shape, sides: Sides, more: Partial<PlanTable> 
   ...more,
 });
 const at = (tableId: string, side: string, seat: number) => ({ tableId, side, seat });
+/** The shortest way between two tables, chairs included. */
+const gap = (a: PlanTable, b: PlanTable) => Math.min(...edgeOf(a).flatMap((p) => edgeOf(b).map((q) => Math.hypot(p.x - q.x, p.y - q.y))));
 const plan = (tables: PlanTable[], seats: Plan["seats"] = {}): Plan => ({ tables, seats });
 
 describe("where seats are", () => {
@@ -93,11 +96,27 @@ describe("table size", () => {
     expect(sizeOf(table("r", "round", { r: 8 })).w).toBe(150);
   });
 
-  it("sizes a U's top and side tables apart", () => {
-    const size = sizeOf(table("u", "u", { to: 8, lo: 4, ro: 2 }, { arm: 400 }));
-    expect(size.w).toBe(480);
-    expect(size.h).toBe(DEPTH + 400);
-    expect(size.minArm).toBe(240);
+  it("fits a U's end table between side tables that run the whole way", () => {
+    // Two sides of 8 outside and 6 inside, and 5 across the end.
+    const u = table("u", "u", { lo: 8, to: 5, ro: 8, li: 6, ti: 0, ri: 6 });
+    expect(sizeOf(u)).toEqual({ w: 340, h: 480 });
+    const lowest = (side: string) => Math.max(...seatsOf(u).filter((s) => s.side === side).map((s) => s.y));
+    const highest = (side: string) => Math.min(...seatsOf(u).filter((s) => s.side === side).map((s) => s.y));
+    expect(highest("lo")).toBe(-210); // beside the end table, right up to the corner
+    expect(highest("li")).toBeGreaterThan(-240 + DEPTH);
+    expect(lowest("li")).toBeLessThan(240);
+  });
+
+  it("names a U's seats by which of its three tables they are at", () => {
+    const u = table("Table 2", "u", { lo: 2, to: 3, ro: 1, li: 2, ti: 0, ri: 1 });
+    expect(seatName(u, { side: "lo", seat: 1 })).toBe("Table 2 left, seat 1");
+    expect(seatName(u, { side: "li", seat: 0 })).toBe("Table 2 left, seat 3");
+    expect(seatName(u, { side: "to", seat: 2 })).toBe("Table 2 end, seat 3");
+    expect(seatName({ ...u, rotation: 180 }, { side: "lo", seat: 1 })).toBe("Table 2 right, seat 1");
+    expect(seatName({ ...u, rotation: 90 }, { side: "lo", seat: 1 })).toBe("Table 2 top, seat 1");
+    // The name says where it is.
+    expect(seatsOf({ ...u, rotation: 90 }).find((s) => s.side === "lo")!.y).toBeLessThan(0);
+    expect(seatName(table("Table 1", "round", { r: 4 }), { side: "r", seat: 3 })).toBe("Table 1, seat 4");
   });
 });
 
@@ -197,16 +216,9 @@ describe("what gets saved", () => {
 describe("placing tables", () => {
   const near = table("near", "round", { r: 8 });
 
-  it("measures the gap between chairs", () => {
-    const gap = nearestGap(near, [near, table("far", "round", { r: 8 }, { x: 900 }), table("next", "round", { r: 8 }, { x: 400 })]);
-    // 400 apart, less 131 from each centre to the outside of its chairs.
-    expect(Math.round(gap!.distance)).toBe(138);
-    expect(nearestGap(near, [near])).toBeNull();
-  });
-
   it("puts a new table where nothing overlaps", () => {
     const spot = clearSpot(table("new", "u", { lo: 5, to: 6, ro: 5 }), [near], { x: 10, y: 10 });
-    expect(nearestGap(table("new", "u", { lo: 5, to: 6, ro: 5 }, spot), [near])!.distance).toBeGreaterThan(60);
+    expect(gap(table("new", "u", { lo: 5, to: 6, ro: 5 }, spot), near)).toBeGreaterThan(60);
     expect(clearSpot(near, [], { x: 12, y: -30 })).toEqual({ x: 0, y: -50 });
   });
 
@@ -215,7 +227,7 @@ describe("placing tables", () => {
     const placed = inRows(many, [near]);
     const all = [near, ...placed];
     for (const t of placed) {
-      expect(nearestGap(t, all)!.distance).toBeGreaterThan(60);
+      for (const other of all) if (other !== t) expect(gap(t, other)).toBeGreaterThan(60);
       expect(boundsOf([t])!.top).toBeGreaterThan(boundsOf([near])!.bottom);
     }
     expect(inRows(many, [])).toHaveLength(6);

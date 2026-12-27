@@ -33,6 +33,8 @@
 - **Verified:** typecheck, 1653 unit tests, SQL suite (895 assertions), bootstrap and restore scripts, `verify_migrations_applied.sql`
   against the suite's database, build, and the real `SeatingScreen` in headless Chromium with the server actions faked (spec 75
   Build status). **Not verified:** live Supabase, a signed-in page, Safari, an iPad or a real phone.
+- **Revised the same day (spec 75 §9):** the U redrawn to the planner's layout, and all measurements taken off the screen. Next is
+  v2, measuring: a width per person (theirs is 49 cm) and real table sizes. No schema change.
 - **Not confirmed by the planner:** the assumptions in spec 75 §8.
 
 **Session 70 (spec 74 built: the old seating removed; migration `0065`):** on branch `claude/gifted-knuth-ac31sl`,

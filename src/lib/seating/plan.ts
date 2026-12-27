@@ -15,7 +15,7 @@ export type PlanTable = {
   label: string;
   shape: Shape;
   sides: Sides;
-  /** Round: across. Long: length. U: the top table's length. 0 is as small as its seats allow. */
+  /** Round: across. Long: length. U: across its end. 0 is as small as its seats allow, which is all the screen uses for now. */
   length: number;
   /** U only: the two side tables' length; 0 is as short as their seats allow. */
   arm: number;
@@ -46,14 +46,12 @@ export const DEPTH = 80;
 /** From a table's edge to the centre of a chair. */
 const OUT = 32;
 export const MAX_PER_SIDE = 60;
-/** Closer than this and nobody can walk between two tables. */
-export const TIGHT = 60;
 
 const n = (sides: Sides, key: string) => sides[key] ?? 0;
 export const seatCount = (table: PlanTable) => Object.values(table.sides).reduce((sum, count) => sum + count, 0);
 export const hasInside = (table: PlanTable) => n(table.sides, "li") + n(table.sides, "ti") + n(table.sides, "ri") > 0;
 
-export type Size = { w: number; h: number; minLength: number; minArm: number };
+export type Size = { w: number; h: number };
 
 /** A table's size: what was asked for, or more if its seats need it. */
 export function sizeOf(table: PlanTable): Size {
@@ -63,22 +61,22 @@ export function sizeOf(table: PlanTable): Size {
     const minLength = Math.max(90, Math.ceil(((seats * 62) / Math.PI - PER_PERSON) / 10) * 10);
     const usual = seats < 7 ? 120 : seats < 9 ? 150 : 180;
     const w = Math.max(minLength, table.length || usual);
-    return { w, h: w, minLength, minArm: 0 };
+    return { w, h: w };
   }
   if (table.shape === "long") {
     const minLength = Math.max(120, Math.max(n(s, "a"), n(s, "b")) * PER_PERSON);
-    return { w: Math.max(minLength, table.length), h: DEPTH, minLength, minArm: 0 };
+    return { w: Math.max(minLength, table.length), h: DEPTH };
   }
   const insideArms = Math.max(n(s, "li"), n(s, "ri"));
   // Room for two people back to back inside, or one and a way past.
   const inner = n(s, "li") && n(s, "ri") ? 340 : hasInside(table) ? 290 : 240;
   const minLength = Math.max(inner, n(s, "to") * PER_PERSON, n(s, "ti") * PER_PERSON + 2 * DEPTH);
   const minArm = Math.max(
-    120,
+    DEPTH + 120,
     Math.max(n(s, "lo"), n(s, "ro")) * PER_PERSON,
-    insideArms * PER_PERSON + (n(s, "ti") && insideArms ? PER_PERSON : 0),
+    DEPTH + insideArms * PER_PERSON + (n(s, "ti") && insideArms ? PER_PERSON : 0),
   );
-  return { w: Math.max(minLength, table.length), h: DEPTH + Math.max(minArm, table.arm), minLength, minArm };
+  return { w: Math.max(minLength, table.length), h: Math.max(minArm, table.arm) };
 }
 
 export type SeatSpot = { side: string; seat: number; x: number; y: number };
@@ -120,12 +118,12 @@ export function seatsOf(table: PlanTable): SeatSpot[] {
     row("b", (p) => [-X + w * p, Y + OUT], true);
     row("y", () => [-X - OUT, 0]);
   } else {
-    const arm = h - DEPTH;
-    // Inside seats on the side tables start below any on the top table, so nobody shares a corner.
+    // The side tables run the whole way and the end table fits between them. Outside seats go right to the
+    // corners; inside ones start clear of the end table and anyone sitting inside it.
     const top = -Y + DEPTH + (n(s, "ti") ? PER_PERSON : 0);
-    row("lo", (p) => [-X - OUT, -Y + DEPTH + arm * p], true);
+    row("lo", (p) => [-X - OUT, -Y + h * p], true);
     row("to", (p) => [-X + w * p, -Y - OUT]);
-    row("ro", (p) => [X + OUT, -Y + DEPTH + arm * p]);
+    row("ro", (p) => [X + OUT, -Y + h * p]);
     row("ri", (p) => [X - DEPTH - OUT, top + (Y - top) * p], true);
     row("ti", (p) => [-X + DEPTH + (w - 2 * DEPTH) * p, -Y + DEPTH + OUT], true);
     row("li", (p) => [-X + DEPTH + OUT, top + (Y - top) * p]);
@@ -138,6 +136,26 @@ export function uOutline({ w, h }: { w: number; h: number }): [number, number][]
   const X = w / 2;
   const Y = h / 2;
   return [[-X, Y], [-X, -Y], [X, -Y], [X, Y], [X - DEPTH, Y], [X - DEPTH, -Y + DEPTH], [-X + DEPTH, -Y + DEPTH], [-X + DEPTH, Y]];
+}
+
+/** A U's three tables: what to call each (by where it is on the floor, however the U is turned), who sits at it, and where it is from the centre. */
+export function uTables(table: PlanTable): { name: string; sides: readonly [outside: string, inside: string]; x: number; y: number }[] {
+  const { w, h } = sizeOf(table);
+  const x = (w - DEPTH) / 2;
+  const names = ["left", "top", "right", "bottom"];
+  const turns = Math.round(table.rotation / 90);
+  return [
+    { name: names[turns % 4]!, sides: ["lo", "li"], x: -x, y: 0 },
+    { name: "end", sides: ["to", "ti"], x: 0, y: (DEPTH - h) / 2 },
+    { name: names[(turns + 2) % 4]!, sides: ["ro", "ri"], x, y: 0 },
+  ];
+}
+
+/** "Table 4, seat 2", or on a U "Table 4 left, seat 2". */
+export function seatName(table: PlanTable, seat: { side: string; seat: number }): string {
+  const part = table.shape === "u" ? uTables(table).find((t) => t.sides.includes(seat.side)) : undefined;
+  const spots = seatsOf(table).filter((spot) => !part || part.sides.includes(spot.side));
+  return `${table.label}${part ? ` ${part.name}` : ""}, seat ${spots.findIndex((s) => s.side === seat.side && s.seat === seat.seat) + 1}`;
 }
 
 type Point = { x: number; y: number };
@@ -159,22 +177,6 @@ export function edgeOf(table: PlanTable): Point[] {
     for (let j = 0; j < 6; j += 1) points.push(placeOn(table, x + ((nx - x) * j) / 6, y + ((ny - y) * j) / 6));
   });
   return points;
-}
-
-/** The shortest gap from a table to any other, chairs included. */
-export function nearestGap(table: PlanTable, tables: readonly PlanTable[]): { distance: number; from: Point; to: Point } | null {
-  const mine = edgeOf(table);
-  let best: { distance: number; from: Point; to: Point } | null = null;
-  for (const other of tables) {
-    if (other.id === table.id) continue;
-    for (const to of edgeOf(other)) {
-      for (const from of mine) {
-        const distance = Math.hypot(to.x - from.x, to.y - from.y);
-        if (!best || distance < best.distance) best = { distance, from, to };
-      }
-    }
-  }
-  return best;
 }
 
 // ---------------------------------------------------------------------------
@@ -271,21 +273,19 @@ export function spreadSeats(shape: Shape, total: number, bothSides: boolean): Si
     const lo = Math.ceil((total - to) / 2);
     return { lo, to, ro: total - to - lo, li: 0, ti: 0, ri: 0 };
   }
-  const to = Math.max(5, Math.round(total / 5));
-  const ti = to - 3;
-  const rest = total - to - ti;
-  const share = (i: number) => Math.max(0, Math.floor((rest + 3 - i) / 4));
-  return { lo: share(0), to, ro: share(1), li: share(2), ti, ri: share(3) };
+  // Five across the end, nobody inside it, and a seat fewer inside each side than outside, where the end table is.
+  const to = 5;
+  const inside = Math.max(0, Math.floor((total - to - 2) / 2));
+  const outside = total - to - inside;
+  return { lo: Math.ceil(outside / 2), to, ro: Math.floor(outside / 2), li: Math.ceil(inside / 2), ti: 0, ri: Math.floor(inside / 2) };
 }
 
-/** Clears a U's inside, or fills it with as many as its present size takes. */
+/** Clears a U's inside, or fills its two side tables with as many as they take. */
 export function withInside(table: PlanTable, on: boolean): PlanTable {
   if (table.shape !== "u" || on === hasInside(table)) return table;
   if (!on) return { ...table, sides: { ...table.sides, li: 0, ti: 0, ri: 0 } };
-  const { w, h } = sizeOf(table);
-  const ti = Math.max(1, Math.floor((w - 2 * DEPTH) / PER_PERSON));
-  const arm = Math.max(1, Math.floor((h - DEPTH - PER_PERSON) / PER_PERSON));
-  return { ...table, sides: { ...table.sides, li: arm, ti, ri: arm } };
+  const arm = Math.max(1, Math.floor((sizeOf(table).h - DEPTH) / PER_PERSON));
+  return { ...table, sides: { ...table.sides, li: arm, ti: 0, ri: arm } };
 }
 
 /** Roughly how far a table and its chairs reach from its centre. */

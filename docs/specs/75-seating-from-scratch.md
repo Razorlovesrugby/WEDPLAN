@@ -1,7 +1,7 @@
 # Feature spec: Seating, from scratch
 
 **Status: designed with the planner on a clickable mock-up, 2026-12-27, and approved to build ("spec it up, can also build it").
-See Build status at the end. §9 changes the U and is not built yet.** Replaces the earlier spec 75, which was not the planner's design.
+See Build status at the end. §9 (built) changes the U and leaves measuring to a v2.** Replaces the earlier spec 75, which was not the planner's design.
 
 **Depends on:** spec 74 (the old seating removed). **Migration:** one, `0066_seating.sql`: two tables, two functions
 the app or a constraint uses, two triggers.
@@ -107,23 +107,20 @@ table, more than one event's plan, seats at the open ends of a U.
 Offered with the mock-up and not objected to: only "yes" guests are listed; a guest who changes to "no" is flagged, not removed; no
 room outline; no print or share; nobody sits at the open ends of a U; a U's two side tables are the same length.
 
-## 9. Revision 1 (2026-12-27): the planner's own layout. Specced, not built
+## 9. Revision 1 (2026-12-27): the planner's own layout. Built
 
 The planner sent a drawing of their layout: two U's facing each other, each to be treated as **three separate tables in a U shape**.
-They then said the first version is "just allocating the seating", and measuring "can be a v2". Where this differs from §3 and §5, this wins.
+Then: the first version is "just allocating the seating", and measuring "can be a v2"; "make it simple", with "tables I can move as a
+unit". Where this differs from §3, this wins.
 
 ### v1: seating people
 
-- **Add U shape** puts down three tables, already in position: left side, end, right side. Each has its own name and seats.
-- **Shape:** the side tables run the full length and the end table fits between them. (Built so far: one table, with the top across the full width.)
-- **Seats on each side table:** outside, inside, and one or none on its end at the closed end of the U. Inside seats start clear of the end
-  table. **On the end table:** outside, and inside (0 to start with).
-- **Together (assumed, not confirmed):** dragging, turning, copying or deleting acts on the whole U. Clicking one of its tables edits that table.
-- **No measurements on screen:** the size steppers, the gap line and "1 square = 1 m" go. A table is drawn as long as its seats need.
-- Seating people (§3.3) is unchanged. "Seat all" and "next empty chair" stay on the one table that was clicked.
-
-**Data:** shape `u`, its six sides and `arm_cm` go; a U is three `long` rows sharing a `group_id`, each with its `part` (`left`, `end`,
-`right`). If `0066` has not been applied to live by then, it is edited in place; if it has, this is a new migration.
+- **A U is one unit** to add, drag, turn, copy, name and delete. Inside it are **three tables** (left, end, right), each with its own
+  seats and its own count, and a seat reads "Table 2 left, seat 3". Turned round, a side is named by where it now is.
+- **Shape:** the side tables run the full length and the end table fits between them. Outside seats go right to the corners; inside
+  seats start clear of the end table. "Both sides" fills the two side tables; seats inside the end start at 0 and can be added.
+- **No measurements on screen:** no sizes, gap line or scale. A table is drawn as long as its seats need. Turn is 90°.
+- **Data:** unchanged from §5, so `0066` is as it was. `length_cm` and `arm_cm` stay 0 until v2.
 
 ### v2: measuring
 
@@ -142,5 +139,7 @@ They then said the first version is "just allocating the seating", and measuring
   replace, remove, add, drag, edit, turn, rename, delete, undo, fast picks on a slow connection, and a failed save (put back, one
   request, no retry). Each action sends one request. Dragging in Seats moves no table. Left idle for 12 s: 4 ms of script
   (the measuring itself), no requests. Also at phone size.
+- **Revision 1 (§9):** the same browser checks pass again, and the planner's layout (two facing U's, 39 and 55 seats) was made and
+  partly filled through the real screen. The SQL is unchanged, so its suite was not run again.
 - **Not verified:** live Supabase or a signed-in page, Safari, an iPad (trackpad pinch included) or a real phone.
 - Messages show in the screen's own strip, not the app's toasts: those stack over the floor and block clicks on it.

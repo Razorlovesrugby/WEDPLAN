@@ -11,6 +11,7 @@ import {
   nextLabel,
   seatCount,
   seatGuest,
+  seatName,
   seatsOf,
   seatTogether,
   spreadSeats,
@@ -199,8 +200,10 @@ export function SeatingScreen({ eventId, eventName, initial }: { eventId: string
   function copyTable(table: PlanTable) {
     const tables = current.current.tables;
     const copy = { ...table, id: crypto.randomUUID(), label: nextLabel(tables) };
-    changeTables([...tables, { ...copy, ...clearSpot(copy, tables, table) }]);
+    const all = [...tables, { ...copy, ...clearSpot(copy, tables, table) }];
+    changeTables(all);
     setSelectedId(copy.id);
+    setView(fitView(all, size.width, size.height));
   }
 
   function deleteTable(table: PlanTable) {
@@ -263,8 +266,7 @@ export function SeatingScreen({ eventId, eventName, initial }: { eventId: string
 
   const pickedTable = picked ? (plan.tables.find((table) => table.id === picked.tableId) ?? null) : null;
   const pickedSpots = pickedTable ? seatsOf(pickedTable) : [];
-  const pickedIndex = picked ? pickedSpots.findIndex((spot) => spot.side === picked.side && spot.seat === picked.seat) : -1;
-  const pickedSpot = pickedSpots[pickedIndex];
+  const pickedSpot = pickedSpots.find((spot) => picked && spot.side === picked.side && spot.seat === picked.seat);
   const pickedGuest = picked
     ? (guests.find((guest) => {
         const seat = plan.seats[guest.id];
@@ -487,7 +489,6 @@ export function SeatingScreen({ eventId, eventName, initial }: { eventId: string
             >
               Fit
             </button>
-            <span className="ml-2 text-app-muted max-md:hidden">1 square = 1 m</span>
           </div>
 
           {picked && pickedTable && pickedSpot ? (
@@ -498,7 +499,7 @@ export function SeatingScreen({ eventId, eventName, initial }: { eventId: string
               className="z-30 rounded-2xl border border-app-line bg-app-surface shadow-[var(--app-shadow-float)] max-md:fixed max-md:!inset-x-2 max-md:!bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] max-md:!top-auto max-md:!w-auto md:absolute"
             >
               <SeatPopup
-                title={`${pickedTable.label}, seat ${pickedIndex + 1}`}
+                title={seatName(pickedTable, picked)}
                 tableId={pickedTable.id}
                 guest={pickedGuest}
                 guests={guests}
