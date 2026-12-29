@@ -1574,17 +1574,9 @@ export type GuestDietaryNeedRow = {
 };
 
 // ---------------------------------------------------------------------------
-export type SeatShape = "round" | "rect" | "long";
-
-/** One per event: the room's size. */
-export type SeatRoomRow = {
-  wedding_id: string;
-  event_id: string;
-  width_cm: number;
-  depth_cm: number;
-  created_at: string;
-  updated_at: string;
-};
+// Seating plan (spec 75)
+// ---------------------------------------------------------------------------
+export type SeatShape = "round" | "long" | "u";
 
 export type SeatTableRow = {
   id: string;
@@ -1592,13 +1584,15 @@ export type SeatTableRow = {
   event_id: string;
   label: string;
   shape: SeatShape;
-  /** 1 to 30. */
-  chairs: number;
-  /** The table's centre, in room centimetres. */
+  /** Seats per side; `src/lib/seating/plan.ts` names the sides. */
+  sides: Record<string, number>;
+  /** 0 is as small as its seats allow. */
+  length_cm: number;
+  arm_cm: number;
+  /** The table's centre on the open floor. */
   x_cm: number;
   y_cm: number;
   rotation_deg: number;
-  sort_order: number;
   created_at: string;
   updated_at: string;
 };
@@ -1609,8 +1603,8 @@ export type SeatGuestRow = {
   event_id: string;
   guest_id: string;
   table_id: string;
-  /** 0 to chairs - 1. */
-  chair: number;
+  side: string;
+  seat: number;
   created_at: string;
   updated_at: string;
 };
@@ -2426,6 +2420,8 @@ export type Database = {
         | "is_lead",
         RunSheetItemAssigneeRelationships
       >;
+      seat_tables: Table<SeatTableRow, "id" | Timestamps | "length_cm" | "arm_cm" | "rotation_deg">;
+      seat_guests: Table<SeatGuestRow, Timestamps>;
       guest_dietary_needs: Table<GuestDietaryNeedRow, Timestamps | "other_text" | "is_allergy">;
       registry_settings: Table<
         RegistrySettingsRow,
@@ -2486,6 +2482,8 @@ export type Database = {
       };
       /** Spec 55 §6: the caller's own "alerts on the day" switch (collaborator or planner). */
       set_my_day_alerts: { Args: { p_wedding_id: string; p_on: boolean }; Returns: undefined };
+      /** Spec 75: one change to an event's seating plan, all or nothing. */
+      seat_save: { Args: { p_event_id: string; p_change: unknown }; Returns: undefined };
       /** Spec 54 §10.2: a group member's claim on an open task, settled under a row lock. Service role only. */
       claim_open_task: {
         Args: {
