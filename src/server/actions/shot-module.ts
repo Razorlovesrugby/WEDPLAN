@@ -107,7 +107,10 @@ export async function loadShotModule(token: string): Promise<ActionResult<ShotMo
     if (who) peopleByShot.set(sp.shot_id, [...(peopleByShot.get(sp.shot_id) ?? []), who]);
   }
 
-  const refs = await signPaths((shots.data ?? []).map((s) => s.reference_path).filter((p): p is string => !!p));
+  const [refs, facePhotos] = await Promise.all([
+    signPaths((shots.data ?? []).map((s) => s.reference_path).filter((p): p is string => !!p)),
+    signPaths((guests.data ?? []).map((g) => g.photo_path).filter((p): p is string => !!p)),
+  ]);
   const shotItems: ShotItem[] = (shots.data ?? []).map((s) => ({
     id: s.id,
     sectionId: s.section_id,
@@ -125,7 +128,6 @@ export async function loadShotModule(token: string): Promise<ActionResult<ShotMo
     people: peopleByShot.get(s.id) ?? [],
   }));
 
-  const facePhotos = await signPaths((guests.data ?? []).map((g) => g.photo_path).filter((p): p is string => !!p));
   const faces: ShotFace[] = (guests.data ?? [])
     .filter((g) => g.photo_path || g.relationship)
     .map((g) => ({

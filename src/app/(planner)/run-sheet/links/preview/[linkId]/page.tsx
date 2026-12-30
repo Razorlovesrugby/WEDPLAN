@@ -3,8 +3,6 @@ import { notFound } from "next/navigation";
 import { MyDayView } from "@/components/day-link/my-day-view";
 import "@/components/day-link/day-link.css";
 import { createClient } from "@/lib/supabase/server";
-import { dayLinkTints } from "@/lib/day-links/tint";
-import { resolveTheme, themeTokens } from "@/lib/theme/presets";
 import { loadMyDay } from "@/server/day-links/my-day";
 import { assigneeOfLink } from "@/server/day-links/resolve";
 import { requireWedding } from "@/server/queries/wedding";
@@ -26,22 +24,19 @@ export default async function PreviewPage({ params }: { params: Promise<{ linkId
   if (error) throw new Error(error.message);
   if (!link) notFound();
 
-  const [data, theme] = await Promise.all([
-    loadMyDay({
-      link,
-      assignee: assigneeOfLink(link),
-      wedding: { id: wedding.id, name: wedding.name, timezone: wedding.timezone, wedding_date: wedding.wedding_date },
-    }),
-    supabase.from("site_content").select("payload").eq("wedding_id", wedding.id).eq("block_key", "theme").maybeSingle(),
-  ]);
-  const tints = dayLinkTints(themeTokens(resolveTheme(theme.data?.payload ?? null)).accent);
+  const data = await loadMyDay({
+    link,
+    assignee: assigneeOfLink(link),
+    wedding: { id: wedding.id, name: wedding.name, timezone: wedding.timezone, wedding_date: wedding.wedding_date },
+  });
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-6">
       <p className="text-sm text-muted">
         <Link href="/run-sheet/links" className="underline">Day links</Link> · This is {link.label}&rsquo;s page. Nothing you tap here is sent.
       </p>
-      <div className="dl mx-auto max-w-md overflow-hidden rounded-2xl border border-line" style={{ ["--dl-tint-light" as string]: tints.light, ["--dl-tint-dark" as string]: tints.dark }}>
+      <div className="dl-frame">
+      <div className="dl">
         <MyDayView
           token="preview-only-not-a-token"
           helperName={link.label.split(" ")[0] ?? link.label}
@@ -50,6 +45,7 @@ export default async function PreviewPage({ params }: { params: Promise<{ linkId
           vapidKey={null}
           readOnly
         />
+      </div>
       </div>
     </div>
   );

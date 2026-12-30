@@ -24,6 +24,15 @@
 
 ## Recent sessions
 
+**Session 72 (spec 54's look redone: helper pages, the shot list, `/run-sheet/links`; no migration):** on branch
+`claude/relaxed-fermat-vr6udf`. The planner asked for an analysis of the app and for day links to feel like an Apple app.
+
+- **Built:** see "Look redone" in spec 54's Build status. Day links are Apple blue for every wedding, not the site's accent.
+- **Bugs fixed on the way:** "no jobs yet" shown when every job was done; Undo failing after a section's last shot; offline shot
+  taps lost from view on a change of tab; a Standby banner and 3-second polling that never ended after the day.
+- **Verified:** typecheck, 1651 unit tests, build, and headless Chromium with sample data and faked actions (light, dark, 320 px,
+  large text, axe, idle). SQL suite run before the change; no SQL changed. **Not verified:** live, Safari, a real phone.
+
 **Session 71 (spec 75 rewritten with the planner and built: the new seating plan; migration `0066`):** on branch
 `claude/determined-thompson-2o1brx`. Designed on a clickable mock-up first; the planner then said "spec it up, can also build it".
 
@@ -52,24 +61,6 @@ PR #127. "Build both specs", no answers, so the recommended defaults.
 - **Verified:** typecheck, 1629 unit tests, SQL suite (`0001`–`0065`, 864 assertions), build. **Not verified:** live.
 - **Still open:** two files numbered 71 (`71-database-cpu-saturation.md` should become 72); spec 72 (CPU, the unknown
   caller).
-
-**Session 69 (seating: the stale caller stopped; specs 74 and 75; migration `0064`):** on branch
-`claude/gifted-knuth-ac31sl`.
-
-- **The `seating_stale` calls stopped.** Something outside the app called `seating_apply_items` once a second
-  (`user_agent=node`, `x_forwarded_for=63.35.222.168`, the planner's account), from at least 18 Dec. Banning the
-  account did nothing for 9 minutes; the planner dropped the function by hand on live at 2026-12-26 01:34 UTC and the
-  calls stopped at that moment. The API (edge) logs for the same window show none of those calls, so they didn't come
-  through the public API; the sender is still unknown (spec 72). At once a second it is unlikely to have caused the
-  100% CPU on its own.
-- **`0064_drop_seating_apply_items.sql`** records that drop (`if exists`). The Room view's drag, resize, copy, delete,
-  stamp, lock and reorder now answer "function not found"; the planner doesn't use them. SQL test 40 lost its
-  `seating_apply_items` sections and now checks both functions are gone; the live check covers `0064`.
-- **Specs:** 74 removes all seating (code, tables, data, which the planner said can go); 75 rebuilds it small on a clean
-  database. 73 (rebuild on the old tables) is dropped. Both 74 and 75 wait on answers and "build it".
-- **Verified:** the SQL suite (1085 assertions) and `verify_migrations_applied.sql` against the suite's database.
-  Typecheck, unit tests and build not run (no app code changed).
-- **Still open:** two files numbered 71 (`71-database-cpu-saturation.md` should become 72).
 
 ---
 

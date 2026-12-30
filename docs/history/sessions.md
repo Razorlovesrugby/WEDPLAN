@@ -4,6 +4,24 @@ The per-session log that used to fill `docs/HANDOFF.md`, newest first (sessions 
 
 ---
 
+**Session 69 (seating: the stale caller stopped; specs 74 and 75; migration `0064`):** on branch
+`claude/gifted-knuth-ac31sl`.
+
+- **The `seating_stale` calls stopped.** Something outside the app called `seating_apply_items` once a second
+  (`user_agent=node`, `x_forwarded_for=63.35.222.168`, the planner's account), from at least 18 Dec. Banning the
+  account did nothing for 9 minutes; the planner dropped the function by hand on live at 2026-12-26 01:34 UTC and the
+  calls stopped at that moment. The API (edge) logs for the same window show none of those calls, so they didn't come
+  through the public API; the sender is still unknown (spec 72). At once a second it is unlikely to have caused the
+  100% CPU on its own.
+- **`0064_drop_seating_apply_items.sql`** records that drop (`if exists`). The Room view's drag, resize, copy, delete,
+  stamp, lock and reorder now answer "function not found"; the planner doesn't use them. SQL test 40 lost its
+  `seating_apply_items` sections and now checks both functions are gone; the live check covers `0064`.
+- **Specs:** 74 removes all seating (code, tables, data, which the planner said can go); 75 rebuilds it small on a clean
+  database. 73 (rebuild on the old tables) is dropped. Both 74 and 75 wait on answers and "build it".
+- **Verified:** the SQL suite (1085 assertions) and `verify_migrations_applied.sql` against the suite's database.
+  Typecheck, unit tests and build not run (no app code changed).
+- **Still open:** two files numbered 71 (`71-database-cpu-saturation.md` should become 72).
+
 **Session 68 (spec 70: the Folia freeze and four smaller faults fixed; no migration):** on branch
 `claude/elegant-knuth-rpep8u`. The planner reported "the buttons don't work" and that after clicking a guest nothing
 else could be clicked.

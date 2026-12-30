@@ -14,13 +14,11 @@ import {
   CUE_POLL_MS,
   POLL_MS,
   arrangeMyDay,
-  buttonsWork,
   countdown,
   cueState,
   dayPhase,
   isChanged,
   pollInterval,
-  timingPhrase,
   type MyDayTask,
 } from "@/lib/day-links/my-day";
 import { activeModules, tabBar } from "@/lib/day-links/modules";
@@ -33,33 +31,25 @@ import {
   waitingLabel,
   type QueuedOp,
 } from "@/lib/day-links/offline-queue";
-import { HELP_REASONS, LATE_CHOICES, nextState } from "@/lib/day-links/state";
-import { PHOTO_MAX_BYTES, isPhotoType, shrinkToJpeg } from "@/lib/day-links/photo";
+import { nextState } from "@/lib/day-links/state";
+import { initialsOf } from "@/lib/day-links/initials";
 import type { DayTask, MyDayData } from "@/server/day-links/my-day";
 import { sendOp } from "./dispatch";
+import { fmtDay, fmtRange, fmtTime, otherDay, personInitials } from "./format";
+import { Badge, Icon, Tick, type IconName } from "./icon";
 import { MODULE_SCREENS } from "./modules";
-import { putPhoto } from "./photo-store";
+import { NavBar } from "./nav-bar";
+import { PhotoViewer, SheetView, type Sheet } from "./sheets";
+import { TaskCard } from "./task-card";
 
 type Wedding = { name: string; timeZone: string; date: string | null };
-type Sheet =
-  | { kind: "late"; task: DayTask }
-  | { kind: "help"; task: DayTask | null }
-  | { kind: "handback"; task: DayTask }
-  | { kind: "note"; task: DayTask | null }
-  | { kind: "done"; task: DayTask }
-  | { kind: "more"; task: DayTask }
-  | null;
 type Toast = { text: string; undo?: () => void } | null;
 
-function fmtTime(iso: string, timeZone: string) {
-  return new Intl.DateTimeFormat("en-NZ", { timeZone, hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(iso));
-}
-function fmtRange(task: Pick<DayTask, "startsAt" | "endsAt">, timeZone: string) {
-  return `${fmtTime(task.startsAt, timeZone)} – ${fmtTime(task.endsAt, timeZone)}`;
-}
-function fmtDay(iso: string, timeZone: string) {
-  return new Intl.DateTimeFormat("en-NZ", { timeZone, weekday: "long", day: "numeric", month: "long" }).format(new Date(iso));
-}
+/** How long a sheet takes to slide away (day-link.css). */
+const SHEET_OUT_MS = 220;
+
+const TAB_ICON: Record<string, IconName> = { my_day: "sun", shot_now: "camera", shot_all: "list", shot_faces: "people" };
+
 function buzz(pattern: number | number[]) {
   try {
     navigator.vibrate?.(pattern);
@@ -139,7 +129,9 @@ export function MyDayView({
   const router = useRouter();
   const queueKey = `dl-queue-${token.slice(0, 12)}`;
   const [now, setNow] = useState(() => new Date());
-  const [sheet, setSheet] = useState<Sheet>(null);
+  const [sheet, setSheetNow] = useState<Sheet | null>(null);
+  const [closing, setClosing] = useState(false);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [toast, setToast] = useState<Toast>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -155,7 +147,31 @@ export function MyDayView({
   const seenAnnouncements = useRef(new Set<string>());
   const data = initial;
 
-  const tasks = useMemo(() => withQueued(data.tasks, queue), [data.tasks, queue]);
+  // A tap shows at once (§4.3): it is replayed over the loaded tasks until the page has reloaded past it.
+  const [inFlight, setInFlight] = useState<QueuedOp[]>([]);
+  const settled = useRef(new Set<string>());
+  useEffect(() => {
+    if (settled.current.size === 0) return;
+    const gone = settled.current;
+    settled.current = new Set();
+    setInFlight((was) => was.filter((op) => !gone.has(op.id)));
+  }, [data]);
+
+  const tasks = useMemo(() => withQueued(data.tasks, [...queue, ...inFlight]), [data.tasks, queue, inFlight]);
+
+  const setSheet = useCallback((next: Sheet | null) => {
+    clearTimeout(closeTimer.current);
+    if (next) {
+      setClosing(false);
+      return setSheetNow(next);
+    }
+    setClosing(true);
+    closeTimer.current = setTimeout(() => {
+      setSheetNow(null);
+      setClosing(false);
+    }, SHEET_OUT_MS);
+  }, []);
+  useEffect(() => () => clearTimeout(closeTimer.current), []);
   const modules = useMemo(() => activeModules(data.modules), [data.modules]);
   const tabs = useMemo(() => tabBar(modules), [modules]);
 
@@ -252,8 +268,10 @@ export function MyDayView({
   }, [flush]);
 
   // The clock and the poll: 15 seconds, or 3 while a cue is live (§6.9, §6.16).
+  // A cue nobody called must not keep a phone polling after the day is over.
+  const phase = dayPhase(tasks, now, wedding.timeZone);
   const interval = pollInterval(
-    tasks.map((t) => ({ startsAt: t.startsAt, isCue: t.isCue, cueCalledAt: t.cueCalledAt, state: t.state })),
+    (phase === "day" ? tasks : []).map((t) => ({ startsAt: t.startsAt, isCue: t.isCue, cueCalledAt: t.cueCalledAt, state: t.state })),
     now,
   );
   useEffect(() => {
@@ -292,9 +310,15 @@ export function MyDayView({
 
   const arranged = useMemo(() => arrangeMyDay(tasks.map(toTask), now), [tasks, now]);
   const byId = useMemo(() => new Map(tasks.map((t) => [t.id, t])), [tasks]);
-  const phase = dayPhase(tasks, now, wedding.timeZone);
   const openTask = openId ? (byId.get(openId) ?? null) : null;
   const nowTask = arranged.now ? (byId.get(arranged.now.id) ?? null) : null;
+  // A job opens at its top; Back returns to where the list was.
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (openId) window.scrollTo(0, 0);
+    else if (wasOpen.current) window.scrollTo(0, listScroll.current);
+    wasOpen.current = Boolean(openId);
+  }, [openId]);
   const openHelp = data.help.find((h) => !h.answeredAt);
   const answeredHelp = data.help.find((h) => h.answeredAt && h.answer);
   const unconfirmed = tasks.filter((t) => !t.confirmedAt && t.state === "todo" && phase !== "after");
@@ -327,13 +351,17 @@ export function MyDayView({
         return true;
       }
       setBusy(true);
+      setInFlight((was) => [...was, op]);
+      const drop = () => setInFlight((was) => was.filter((x) => x.id !== op.id));
       try {
         const outcome = await sendOp(token, op);
         if (outcome.kind === "sent") {
-          setToast({ text: `${done} · sent to the planner ✓`, undo });
+          settled.current.add(op.id);
+          setToast({ text: `${done} · sent to the planner`, undo });
           router.refresh();
           return true;
         }
+        drop();
         if (outcome.kind === "rejected") {
           setError(outcome.error);
           return false;
@@ -356,7 +384,9 @@ export function MyDayView({
     void tap("setTaskState", args, `${label} ${task.title}`, label, action === "undo" ? undefined : () => act(task, "undo", "Undone"), haptic);
   }
 
+  const listScroll = useRef(0);
   function open(task: DayTask) {
+    listScroll.current = window.scrollY;
     setOpenId(task.id);
     if (!readOnly) void markTaskSeen(token, task.id).catch(() => undefined);
   }
@@ -369,7 +399,7 @@ export function MyDayView({
       const result = await claimOpenTask(token, taskId, new Date().toISOString());
       if (!result.ok) setError(result.error);
       else {
-        setToast({ text: "You're on it · sent to the planner ✓" });
+        setToast({ text: "You're on it · sent to the planner" });
         router.refresh();
       }
     } catch {
@@ -408,32 +438,33 @@ export function MyDayView({
 
   if (!welcomed && !readOnly) {
     return (
-      <div className="dl-wrap" style={{ paddingTop: 64 }}>
+      <div className="dl-wrap dl-welcome">
+        <div className="dl-mono" aria-hidden>{initialsOf(wedding.name)}</div>
         <h1 className="dl-large">Hi {helperName}.</h1>
-        <p style={{ marginTop: 12 }}>
+        <p style={{ marginTop: 8 }}>
           You&rsquo;re helping at {wedding.name}
           {wedding.date ? ` on ${fmtDay(`${wedding.date}T12:00:00Z`, "UTC")}` : ""}. You have{" "}
           {tasks.length === 1 ? "1 job" : `${tasks.length} jobs`}.
         </p>
-        <p className="dl-sub" style={{ marginTop: 12 }}>
-          Tip: add this page to your home screen so it opens like an app. On an iPhone, tap Share, then Add to Home
-          Screen.
-        </p>
-        <div style={{ marginTop: 32 }}>
-          <button
-            className="dl-btn"
-            onClick={() => {
-              try {
-                localStorage.setItem(`dl-welcomed-${token.slice(0, 12)}`, "1");
-              } catch {
-                /* shown again next time */
-              }
-              setWelcomed(true);
-            }}
-          >
-            See my jobs
-          </button>
+        <div className="dl-points">
+          <div><Icon name="play" size={28} /><span><span className="dl-headline">Tap as you go</span><span className="dl-meta" style={{ display: "block" }}>Start when you begin, Done when you finish. The planner sees it straight away.</span></span></div>
+          <div><Icon name="help" size={28} /><span><span className="dl-headline">Stuck? Ask</span><span className="dl-meta" style={{ display: "block" }}>One tap tells the planner you need a hand.</span></span></div>
+          <div><Icon name="share" size={28} /><span><span className="dl-headline">Keep it handy</span><span className="dl-meta" style={{ display: "block" }}>Add this page to your home screen so it opens like an app. On an iPhone, tap Share, then Add to Home Screen.</span></span></div>
         </div>
+        <button
+          className="dl-btn"
+          style={{ marginTop: "auto" }}
+          onClick={() => {
+            try {
+              localStorage.setItem(`dl-welcomed-${token.slice(0, 12)}`, "1");
+            } catch {
+              /* shown again next time */
+            }
+            setWelcomed(true);
+          }}
+        >
+          See my jobs
+        </button>
       </div>
     );
   }
@@ -445,7 +476,7 @@ export function MyDayView({
     queue.length > 0 || !online ? (
       <div className="dl-strip" role="status">{queue.length > 0 ? waitingLabel(queue.length) : "Offline"}</div>
     ) : allSent ? (
-      <div className="dl-strip ok" role="status">All sent ✓</div>
+      <div className="dl-strip ok" role="status"><Icon name="check" size={14} />All sent</div>
     ) : null;
 
   const moduleTab = tab !== "my_day" ? tabs.find((t) => t.key === tab) : null;
@@ -455,21 +486,36 @@ export function MyDayView({
   const tabBarEl =
     tabs.length > 0 ? (
       <nav className="dl-tabs" aria-label="Sections">
-        {tabs.map((t) => (
-          <button key={t.key} className={t.key === tab ? "on" : undefined} aria-current={t.key === tab} onClick={() => setTab(t.key)}>
-            {t.label}
-          </button>
-        ))}
+        <div>
+          {tabs.map((t) => (
+            <button
+              key={t.key}
+              className={t.key === tab ? "on" : undefined}
+              aria-current={t.key === tab ? "page" : undefined}
+              onClick={() => {
+                setTab(t.key);
+                setOpenId(null);
+                listScroll.current = 0;
+                window.scrollTo(0, 0);
+              }}
+            >
+              <Icon name={TAB_ICON[t.key] ?? "list"} />
+              {t.label}
+            </button>
+          ))}
+        </div>
       </nav>
     ) : null;
 
   if (Screen && moduleTab) {
     return (
       <>
-        {strip}
+        <NavBar key={moduleTab.key} title={moduleTab.label} strip={strip} />
         <div className="dl-wrap">
           <Screen token={token} tab={moduleTab.key} config={{}} />
+          {error ? <p className="dl-error" role="alert">{error}</p> : null}
         </div>
+        {renderOverlays()}
         {tabBarEl}
       </>
     );
@@ -479,11 +525,10 @@ export function MyDayView({
     <TaskCard
       task={task}
       now={now}
-      wedding={wedding}
+      timeZone={wedding.timeZone}
       busy={busy}
       heading={heading}
-      full={full}
-      modules={modules.map((m) => m.key)}
+      modules={modules}
       onAct={act}
       onSheet={setSheet}
       onOpen={full ? undefined : () => open(task)}
@@ -495,18 +540,20 @@ export function MyDayView({
       }}
     />
   );
+  const errorEl = error && !sheet ? <p className="dl-error" role="alert">{error}</p> : null;
 
   if (openTask) {
     return (
       <>
-        {strip}
-        <div className="dl-bar">{openTask.title}</div>
-        <div className="dl-wrap">
-          <button className="dl-link" style={{ minHeight: 44, marginTop: 8 }} onClick={() => setOpenId(null)}>
-            ‹ My day
-          </button>
+        <NavBar
+          key={openTask.id}
+          title={openTask.title}
+          strip={strip}
+          back={<button className="dl-back" onClick={() => setOpenId(null)}><Icon name="back" />My day</button>}
+        />
+        <div className={busy ? "dl-wrap dl-push dl-busy" : "dl-wrap dl-push"}>
           {taskCard(openTask, undefined, true)}
-          {error ? <p className="dl-error">{error}</p> : null}
+          {errorEl}
         </div>
         {renderOverlays()}
         {tabBarEl}
@@ -516,38 +563,69 @@ export function MyDayView({
 
   const pinned = data.announcements.filter((a) => a.important && !a.acknowledged);
   const rest = data.announcements.filter((a) => !(a.important && !a.acknowledged)).slice(0, 3);
+  const mine = tasks.filter((t) => t.state !== "handed_back");
+  const doneCount = mine.filter((t) => t.state === "done").length;
+  const nowIso = now.toISOString();
+  const heading = !nowTask
+    ? ""
+    : now.getTime() < Date.parse(nowTask.startsAt)
+      ? nowTask.state === "started" ? "Now" : "Next"
+      : now.getTime() < Date.parse(nowTask.endsAt) || nowTask.state === "started" ? "Now" : "Still to do";
+  const shownDay = nowTask?.startsAt ?? tasks.at(-1)?.startsAt;
 
   return (
     <>
-      {strip}
-      <div className="dl-wrap">
-        <h1 className="dl-large">My day</h1>
-        <p className="dl-sub">
-          {wedding.name} · {tasks[0] ? fmtDay(tasks[0].startsAt, wedding.timeZone) : "No jobs yet"} · {fmtTime(now.toISOString(), wedding.timeZone)}
-        </p>
+      <NavBar key="my_day" title="My day" strip={strip} />
+      <div className={busy ? "dl-wrap dl-busy" : "dl-wrap"}>
+        <header className="dl-head">
+          <div>
+            <p className="dl-over">{phase === "day" ? fmtDay(nowIso, wedding.timeZone) : shownDay ? fmtDay(shownDay, wedding.timeZone) : "Your jobs"}</p>
+            <h1 className="dl-large">My day</h1>
+            <p className="dl-sub">{wedding.name}{phase === "day" ? ` · ${fmtTime(nowIso, wedding.timeZone)}` : ""}</p>
+          </div>
+          {mine.length > 0 && phase !== "before" ? <ProgressRing done={doneCount} total={mine.length} /> : null}
+        </header>
 
         {phase === "before" && tasks[0] ? (
-          <p className="dl-card dl-sub">You can start these on the day ({fmtDay(tasks[0].startsAt, wedding.timeZone)}).</p>
+          <div className="dl-notice">
+            <Badge name="clock" />
+            <div className="dl-grow">
+              <div className="dl-headline">{tasks.length === 1 ? "Your job is ready" : `Your ${tasks.length} jobs are ready`}</div>
+              <div className="dl-meta">You can start on {fmtDay(tasks[0].startsAt, wedding.timeZone)}. Can&rsquo;t make one? Tell us now under More.</div>
+            </div>
+          </div>
         ) : null}
-        {phase === "after" ? <p className="dl-card">Thanks for helping. This link stops working a week after the wedding.</p> : null}
+        {phase === "after" ? (
+          <div className="dl-notice">
+            <Badge name="heart" />
+            <div className="dl-grow">
+              <div className="dl-headline">Thanks for helping</div>
+              <div className="dl-meta">This link stops working a week after the wedding.</div>
+            </div>
+          </div>
+        ) : null}
 
         {tasks
-          .filter((t) => t.id !== nowTask?.id && cueState(t, now).kind !== "none")
+          .filter((t) => phase === "day" && t.id !== nowTask?.id && cueState(t, now).kind !== "none")
           .map((t) => {
             const cue = cueState(t, now);
             return (
-              <button key={t.id} className={`dl-cue ${cue.kind}`} style={{ display: "block", width: "100%", textAlign: "left", border: 0, font: "inherit", marginTop: 16 }} onClick={() => open(t)}>
-                {cue.kind === "standby" ? `Standby · ${t.title} · ${countdown(cue.secondsToStart)}` : cue.kind === "go" ? `Go now · ${t.title}` : ""}
+              <button key={t.id} className={`dl-cue ${cue.kind}`} onClick={() => open(t)}>
+                <span className="dl-grow"><strong>{cue.kind === "go" ? "Go now" : "Standby"}</strong>{t.title}</span>
+                {cue.kind === "standby" ? <span className="n">{countdown(cue.secondsToStart)}</span> : null}
               </button>
             );
           })}
 
         {pinned.map((a) => (
-          <div key={a.id} className="dl-banner" style={{ background: "color-mix(in srgb, var(--dl-orange) 16%, var(--dl-card))" }}>
-            <strong>{a.text}</strong>
-            <div style={{ marginTop: 8 }}>
+          <div key={a.id} className="dl-notice orange">
+            <Badge name="megaphone" tone="orange" />
+            <div className="dl-grow">
+              <div className="dl-headline">{a.text}</div>
+              <div className="dl-meta">{fmtTime(a.sentAt, wedding.timeZone)}</div>
               <button
-                className="dl-btn small grey"
+                className="dl-btn pill"
+                style={{ marginTop: 10 }}
                 disabled={busy}
                 onClick={() => void tap("acknowledgeAnnouncement", [a.id, new Date().toISOString()], "OK", "Got it")}
               >
@@ -556,99 +634,86 @@ export function MyDayView({
             </div>
           </div>
         ))}
-        {rest.map((a) => (
-          <div key={a.id} className="dl-card" style={{ padding: 14 }}>
-            <div>{a.text}</div>
-            <div className="dl-meta">{fmtTime(a.sentAt, wedding.timeZone)}</div>
-          </div>
-        ))}
 
         {openHelp ? (
-          <div className="dl-banner">
-            <strong>Help requested</strong> · waiting
-            <div className="dl-meta">{openHelp.reason}</div>
+          <div className="dl-notice red" role="status">
+            <Badge name="help" tone="red" />
+            <div className="dl-grow">
+              <div className="dl-headline">Help requested</div>
+              <div className="dl-meta">{openHelp.reason} · asked {fmtTime(openHelp.tappedAt, wedding.timeZone)} · waiting for a reply</div>
+            </div>
           </div>
         ) : answeredHelp ? (
-          <div className="dl-banner" style={{ background: "var(--dl-card)" }}>
-            <strong>{answeredHelp.answer}</strong>
-            <div className="dl-meta">About: {answeredHelp.reason}</div>
+          <div className="dl-notice" role="status">
+            <Badge name="message" tone="green" />
+            <div className="dl-grow">
+              <div className="dl-headline">{answeredHelp.answer}</div>
+              <div className="dl-meta">About: {answeredHelp.reason}</div>
+            </div>
           </div>
         ) : null}
 
         {phase === "day" && !data.arrivedAt ? (
-          <div className="dl-card">
-            <div className="dl-headline">I&rsquo;m here</div>
-            <div className="dl-meta">Tap when you arrive.</div>
-            <div style={{ marginTop: 12 }}>
-              <button className="dl-btn small" disabled={busy} onClick={() => void tap("markArrived", [new Date().toISOString()], "I'm here", "Arrived")}>
-                I&rsquo;m here
-              </button>
+          <div className="dl-notice mid">
+            <Badge name="pin" />
+            <div className="dl-grow">
+              <div className="dl-headline">At the venue?</div>
+              <div className="dl-meta">Tap when you arrive.</div>
             </div>
+            <button className="dl-btn pill" disabled={busy} onClick={() => void tap("markArrived", [new Date().toISOString()], "I'm here", "Arrived")}>
+              I&rsquo;m here
+            </button>
           </div>
         ) : null}
 
         {unconfirmed.length > 0 ? (
-          <div className="dl-card">
-            <div className="dl-headline">{unconfirmed.some((t) => t.confirmedAt === null && t.seenAt) ? "Changed or new jobs" : "New jobs"}</div>
-            <div className="dl-meta">Let the planner know you&rsquo;ve seen {unconfirmed.length === 1 ? "this one" : "these"}.</div>
-            <div style={{ marginTop: 12 }}>
-              <button
-                className="dl-btn small grey"
-                disabled={busy}
-                onClick={() => void tap("confirmTasks", [unconfirmed.map((t) => t.id)], "Got it", "Got it")}
-              >
-                {unconfirmed.length > 1 ? "Got it to all" : "Got it"}
-              </button>
+          <div className="dl-notice mid">
+            <Badge name="bell" />
+            <div className="dl-grow">
+              <div className="dl-headline">
+                {unconfirmed.length} {unconfirmed.some((t) => t.seenAt) ? "new or changed" : "new"} {unconfirmed.length === 1 ? "job" : "jobs"}
+              </div>
+              <div className="dl-meta">Let the planner know you&rsquo;ve seen {unconfirmed.length === 1 ? "it" : "them"}.</div>
             </div>
+            <button className="dl-btn pill soft" disabled={busy} onClick={() => void tap("confirmTasks", [unconfirmed.map((t) => t.id)], "Got it", "Got it")}>
+              Got it
+            </button>
           </div>
         ) : null}
 
         {nowTask ? (
-          taskCard(
-            nowTask,
-            nowTask.state === "started" || (Date.parse(nowTask.startsAt) <= now.getTime() && now.getTime() < Date.parse(nowTask.endsAt)) ? "Now" : "Next",
-          )
+          taskCard(nowTask, heading)
+        ) : tasks.length > 0 ? (
+          <div className="dl-card dl-empty dl-appear">
+            <Badge name="check" tone="green" />
+            <div className="dl-title3">That&rsquo;s everything</div>
+            <div className="dl-meta">You have nothing left to do. Thank you.</div>
+          </div>
         ) : (
-          <p className="dl-card dl-sub">You have no jobs yet. Check back later.</p>
+          <div className="dl-card dl-empty">
+            <Badge name="sun" />
+            <div className="dl-title3">No jobs yet</div>
+            <div className="dl-meta">They&rsquo;ll show up here when the couple adds them.</div>
+          </div>
         )}
-        {error ? <p className="dl-error">{error}</p> : null}
-
-        {data.openTasks.length > 0 ? (
-          <>
-            <h2 className="dl-foot">Can you help?</h2>
-            <div className="dl-group">
-              {data.openTasks.map((t) => (
-                <div key={t.id} className="dl-row" style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center" }}>
-                  <span>
-                    <span className="dl-headline">{t.title}</span>
-                    <span className="dl-meta" style={{ display: "block" }}>
-                      {fmtRange(t, wedding.timeZone)} · {t.places} {t.places === 1 ? "place" : "places"} · {t.groupName}
-                    </span>
-                  </span>
-                  <button className="dl-btn small" style={{ width: "auto" }} disabled={busy} onClick={() => void claim(t.id)}>
-                    I&rsquo;ll do it
-                  </button>
-                </div>
-              ))}
-            </div>
-          </>
-        ) : null}
+        {errorEl}
 
         {arranged.next.length > 0 ? (
           <>
             <h2 className="dl-foot">Next up</h2>
-            <div className="dl-group">
+            <div className="dl-group timed">
               {arranged.next.map((t) => {
                 const task = byId.get(t.id)!;
+                const day = otherDay(task.startsAt, nowTask?.startsAt ?? nowIso, wedding.timeZone);
                 return (
                   <button key={t.id} className="dl-row" onClick={() => open(task)}>
-                    <div className="dl-headline">
-                      {task.title} {isChanged(toTask(task)) ? <span className="dl-capsule changed">Changed</span> : null}
-                    </div>
-                    <div className="dl-meta">
-                      {fmtRange(task, wedding.timeZone)}
-                      {task.location ? ` · ${task.location}` : ""}
-                    </div>
+                    <span className="dl-when">{fmtTime(task.startsAt, wedding.timeZone)}<small>{day ?? `to ${fmtTime(task.endsAt, wedding.timeZone).replace(/ [ap]m$/i, "")}`}</small></span>
+                    <span className="dl-grow">
+                      <span className="dl-headline">{task.title}</span>
+                      {task.location ? <span className="dl-meta" style={{ display: "block" }}>{task.location}</span> : null}
+                      {isChanged(toTask(task)) ? <span className="dl-capsule changed" style={{ marginTop: 4 }}>Changed</span> : null}
+                    </span>
+                    <Icon name="chevron" size={18} className="dl-chev" />
                   </button>
                 );
               })}
@@ -656,18 +721,40 @@ export function MyDayView({
           </>
         ) : null}
 
-        {arranged.earlier.length > 0 ? (
-          <details style={{ marginTop: 8 }}>
-            <summary className="dl-foot" style={{ cursor: "pointer" }}>Earlier today</summary>
+        {data.openTasks.length > 0 ? (
+          <>
+            <h2 className="dl-foot">Can you help?</h2>
             <div className="dl-group">
+              {data.openTasks.map((t) => (
+                <div key={t.id} className="dl-row">
+                  <span className="dl-grow">
+                    <span className="dl-headline">{t.title}</span>
+                    <span className="dl-meta" style={{ display: "block" }}>{fmtRange(t, wedding.timeZone)}</span>
+                    <span className="dl-meta" style={{ display: "block" }}>{t.groupName} · {t.places} {t.places === 1 ? "place" : "places"} left</span>
+                  </span>
+                  <button className="dl-btn pill soft" disabled={busy} onClick={() => void claim(t.id)}>I&rsquo;ll do it</button>
+                </div>
+              ))}
+            </div>
+          </>
+        ) : null}
+
+        {arranged.earlier.length > 0 ? (
+          <details className="dl-details">
+            <summary className="dl-foot">Earlier<Icon name="chevron" size={20} /></summary>
+            <div className="dl-group" style={{ ["--dl-inset" as string]: "52px" }}>
               {arranged.earlier.map((t) => {
                 const task = byId.get(t.id)!;
                 return (
                   <button key={t.id} className="dl-row" onClick={() => open(task)}>
-                    <div className={task.state === "handed_back" ? "dl-headline dl-struck" : "dl-headline"}>{task.title}</div>
-                    <div className="dl-meta">
-                      {task.state === "done" && task.doneAt ? `Done ${fmtTime(task.doneAt, wedding.timeZone)} ✓` : "You handed this back"}
-                    </div>
+                    <Tick on={task.state === "done"} />
+                    <span className="dl-grow">
+                      <span className={task.state === "handed_back" ? "dl-headline dl-struck line" : "dl-headline"}>{task.title}</span>
+                      <span className="dl-meta" style={{ display: "block" }}>
+                        {task.state === "done" ? `Done${task.doneAt ? ` ${fmtTime(task.doneAt, wedding.timeZone)}` : ""}` : "You handed this back"}
+                      </span>
+                    </span>
+                    <Icon name="chevron" size={18} className="dl-chev" />
                   </button>
                 );
               })}
@@ -675,22 +762,36 @@ export function MyDayView({
           </details>
         ) : null}
 
-        {data.contacts.length > 0 ? (
+        {rest.length > 0 ? (
           <>
-            <h2 className="dl-foot">Contacts</h2>
-            <div className="dl-group">
-              {data.contacts.map((c) => (
-                <div key={c.id} className="dl-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-                  <span>{c.label}</span>
-                  <span style={{ display: "flex", gap: 16 }}>
-                    <a className="dl-link" href={`tel:${c.phone}`}>Call</a>
-                    <a className="dl-link" href={`sms:${c.phone}`}>Text</a>
-                  </span>
+            <h2 className="dl-foot">Messages</h2>
+            <div className="dl-group badged">
+              {rest.map((a) => (
+                <div key={a.id} className="dl-row">
+                  <Badge name="megaphone" tone="grey" />
+                  <span className="dl-grow">{a.text}<span className="dl-meta" style={{ display: "block" }}>{fmtTime(a.sentAt, wedding.timeZone)}</span></span>
                 </div>
               ))}
             </div>
           </>
         ) : null}
+
+        <h2 className="dl-foot">Who to ask</h2>
+        <div className="dl-group badged">
+          {data.contacts.map((c) => (
+            <div key={c.id} className="dl-row">
+              <span aria-hidden className="dl-avatar">{personInitials(c.label)}</span>
+              <span className="dl-grow">{c.label}</span>
+              <a className="dl-btn pill tight soft" href={`sms:${c.phone}`} aria-label={`Text ${c.label}`}><Icon name="message" size={18} />Text</a>
+              <a className="dl-btn pill tight soft" href={`tel:${c.phone}`} aria-label={`Call ${c.label}`}><Icon name="phone" size={18} />Call</a>
+            </div>
+          ))}
+          <button className="dl-row" onClick={() => setSheet({ kind: "help", task: null })}>
+            <Badge name="help" tone="red" />
+            <span className="dl-grow">Ask the planner for help</span>
+            <Icon name="chevron" size={18} className="dl-chev" />
+          </button>
+        </div>
 
         {data.info.some((s) => s.body.trim()) ? (
           <>
@@ -700,8 +801,10 @@ export function MyDayView({
                 .filter((s) => s.body.trim())
                 .map((s) => (
                   <div key={s.id} className="dl-row">
-                    <div className="dl-headline">{s.heading}</div>
-                    <div className="dl-meta" style={{ whiteSpace: "pre-wrap" }}>{s.body}</div>
+                    <div className="dl-grow">
+                      <div className="dl-headline">{s.heading}</div>
+                      <div className="dl-meta" style={{ whiteSpace: "pre-wrap", marginTop: 2 }}>{s.body}</div>
+                    </div>
                   </div>
                 ))}
             </div>
@@ -709,20 +812,17 @@ export function MyDayView({
         ) : null}
 
         {vapidKey && !readOnly ? (
-          <label className="dl-card" style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <input type="checkbox" checked={pushOn} onChange={() => void togglePush()} style={{ width: 24, height: 24 }} />
-            <span>
-              Remind me 10 minutes before each job
-              <span className="dl-meta" style={{ display: "block" }}>On an iPhone this works once the page is on your home screen.</span>
-            </span>
-          </label>
+          <div className="dl-group" style={{ marginTop: 32 }}>
+            <label className="dl-row" style={{ cursor: "pointer" }}>
+              <Badge name="bell" />
+              <span className="dl-grow">
+                Remind me
+                <span className="dl-meta" style={{ display: "block" }}>10 minutes before each job. On an iPhone, add this page to your home screen first.</span>
+              </span>
+              <span className="dl-switch"><input type="checkbox" role="switch" checked={pushOn} onChange={() => void togglePush()} /><span /></span>
+            </label>
+          </div>
         ) : null}
-
-        <div style={{ marginTop: 24 }}>
-          <button className="dl-btn small grey" onClick={() => setSheet({ kind: "help", task: null })}>
-            Need help with something else
-          </button>
-        </div>
       </div>
       {renderOverlays()}
       {tabBarEl}
@@ -734,7 +834,9 @@ export function MyDayView({
       <>
         {sheet ? (
           <SheetView
+            key={sheet.kind}
             sheet={sheet}
+            closing={closing}
             busy={busy}
             groupMates={data.groupMates}
             onClose={() => setSheet(null)}
@@ -752,16 +854,17 @@ export function MyDayView({
               act(task, "done", "Done", photo);
               setSheet(null);
             }}
-            onMore={(next) => setSheet(next)}
+            onMore={setSheet}
             error={error}
           />
         ) : null}
         {viewer ? <PhotoViewer files={viewer.files} index={viewer.index} onClose={() => setViewer(null)} /> : null}
         {toast ? (
-          <div className="dl-toast" role="status">
+          <div key={toast.text} className="dl-toast" role="status">
+            {readOnly ? null : <Icon name="check" size={20} />}
             <span>{toast.text}</span>
             {toast.undo ? (
-              <button className="dl-link" onClick={() => { toast.undo?.(); setToast(null); }}>Undo</button>
+              <button onClick={() => { toast.undo?.(); setToast(null); }}>Undo</button>
             ) : null}
           </div>
         ) : null}
@@ -778,332 +881,16 @@ function urlBase64ToBytes(base64: string): Uint8Array<ArrayBuffer> {
   return out;
 }
 
-function TaskCard({
-  task,
-  now,
-  wedding,
-  busy,
-  heading,
-  full,
-  modules,
-  onAct,
-  onSheet,
-  onOpen,
-  onTick,
-  onPhoto,
-  onOpenModule,
-}: {
-  task: DayTask;
-  now: Date;
-  wedding: Wedding;
-  busy: boolean;
-  heading?: string;
-  full?: boolean;
-  modules: string[];
-  onAct: (task: DayTask, action: "start" | "done" | "undo", label: string) => void;
-  onSheet: (sheet: Sheet) => void;
-  onOpen?: () => void;
-  onTick: (stepId: string, ticked: boolean) => void;
-  onPhoto: (index: number) => void;
-  onOpenModule: (key: string) => void;
-}) {
-  const works = buttonsWork({ startsAt: task.startsAt }, now, wedding.timeZone);
-  const mapsHref = `https://maps.google.com/?q=${encodeURIComponent(task.address || task.location || "")}`;
-  const open = task.state === "todo" || task.state === "started";
-  const cue = cueState(task, now);
-  const images = task.files.filter((f) => f.mime.startsWith("image/"));
-
+/** Jobs done out of all of theirs, filling as they go (§5.5). */
+function ProgressRing({ done, total }: { done: number; total: number }) {
+  const length = 2 * Math.PI * 23;
   return (
-    <section className="dl-card" aria-label={task.title}>
-      {heading ? <div className="dl-meta" style={{ textTransform: "uppercase", fontWeight: 600 }}>{heading}</div> : null}
-      {cue.kind === "standby" ? (
-        <div className="dl-cue standby">Standby · {countdown(cue.secondsToStart)}</div>
-      ) : cue.kind === "go" ? (
-        <div className="dl-cue go">Go now · started {countdown(cue.secondsSince)} ago</div>
-      ) : null}
-      <div className="dl-title1" onClick={onOpen} role={onOpen ? "button" : undefined} tabIndex={onOpen ? 0 : undefined}>
-        {task.title}
-      </div>
-      <div className="dl-meta" style={{ marginTop: 4 }}>
-        {fmtRange(task, wedding.timeZone)} · {timingPhrase(task, now)}
-      </div>
-      <div style={{ marginTop: 6, display: "flex", gap: 6, flexWrap: "wrap" }}>
-        {isChanged(toTask(task)) ? <span className="dl-capsule changed">Changed</span> : null}
-        {task.critical ? <span className="dl-capsule">Must not slip</span> : null}
-        {task.lateMinutes ? <span className="dl-capsule late">Running late +{task.lateMinutes}</span> : null}
-        {task.state === "done" ? <span className="dl-capsule done">Done ✓</span> : null}
-      </div>
-      {task.location ? (
-        <div style={{ marginTop: 10 }}>
-          <a className="dl-link" href={mapsHref} target="_blank" rel="noreferrer">{task.location}</a>
-          {task.address ? <div className="dl-meta">{task.address}</div> : null}
-        </div>
-      ) : null}
-      {task.isLead ? (
-        <div className="dl-meta" style={{ marginTop: 8 }}>You&rsquo;re leading this{task.others.length ? `, with ${task.others.join(", ")}` : ""}</div>
-      ) : task.others.length > 0 ? (
-        <div className="dl-meta" style={{ marginTop: 8 }}>
-          {task.leadName ? `${task.leadName} is leading this · ` : ""}With {task.others.join(", ")}
-        </div>
-      ) : null}
-      {task.instructions ? <p style={{ marginTop: 12, whiteSpace: "pre-wrap" }}>{task.instructions}</p> : null}
-
-      {images.length > 0 || task.files.length > images.length ? (
-        <div className="dl-thumbs">
-          {task.files.map((f, i) =>
-            f.mime.startsWith("image/") ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img key={f.id} src={f.url} alt={f.caption ?? "Reference photo"} onClick={() => onPhoto(i)} />
-            ) : (
-              <a key={f.id} className="dl-link" href={f.url} target="_blank" rel="noreferrer">{f.caption ?? "Open the file"}</a>
-            ),
-          )}
-        </div>
-      ) : null}
-
-      {(full || task.state === "started") && task.steps.length > 0 ? (
-        <div style={{ marginTop: 12 }}>
-          <div className="dl-meta" style={{ fontWeight: 600 }}>
-            Steps · {task.steps.filter((s) => s.ticked).length} of {task.steps.length}
-          </div>
-          {task.steps.map((s) => (
-            <label key={s.id} className="dl-step">
-              <input type="checkbox" checked={s.ticked} disabled={busy || !works} onChange={(e) => onTick(s.id, e.target.checked)} />
-              <span className={s.ticked ? "dl-struck" : undefined}>{s.text}</span>
-            </label>
-          ))}
-        </div>
-      ) : null}
-      {task.bring.length > 0 && (full || task.state !== "done") ? (
-        <div style={{ marginTop: 12 }}>
-          <div className="dl-meta" style={{ fontWeight: 600 }}>What to bring</div>
-          <ul className="dl-ul">{task.bring.map((b, i) => <li key={i}>{b}</li>)}</ul>
-        </div>
-      ) : null}
-      {task.contact ? (
-        <div className="dl-meta" style={{ marginTop: 12 }}>
-          Ask {task.contact.label} if anything&rsquo;s wrong · <a className="dl-link" href={`tel:${task.contact.phone}`}>Call</a>
-        </div>
-      ) : null}
-      {task.opensModule && modules.includes(task.opensModule) ? (
-        <div style={{ marginTop: 12 }}>
-          <button className="dl-btn small grey" onClick={() => onOpenModule(task.opensModule!)}>Open the {task.opensModule.replace(/_/g, " ")}</button>
-        </div>
-      ) : null}
-
-      <div style={{ marginTop: 16 }}>
-        {task.state === "todo" ? (
-          <button className="dl-btn outline" disabled={busy || !works} onClick={() => onAct(task, "start", "Started")}>
-            {works ? "Start" : "You can start on the day"}
-          </button>
-        ) : null}
-        {task.state === "started" ? (
-          <>
-            <button
-              className="dl-btn"
-              disabled={busy || !works}
-              onClick={() => (task.photoOnDone ? onSheet({ kind: "done", task }) : onAct(task, "done", "Done"))}
-            >
-              {task.photoOnDone ? "Done — add a photo" : "Done"}
-            </button>
-            {task.startedAt ? <div className="dl-meta" style={{ textAlign: "center", marginTop: 6 }}>Started {fmtTime(task.startedAt, wedding.timeZone)}</div> : null}
-          </>
-        ) : null}
-        {task.state === "done" ? (
-          <>
-            <button className="dl-btn green" disabled>Done {task.doneAt ? fmtTime(task.doneAt, wedding.timeZone) : ""} ✓</button>
-            <div style={{ textAlign: "center", marginTop: 6 }}>
-              <button className="dl-link" style={{ minHeight: 44 }} disabled={busy} onClick={() => onAct(task, "undo", "Undone")}>Undo</button>
-            </div>
-          </>
-        ) : null}
-        {task.state === "handed_back" ? (
-          <>
-            <p className="dl-meta dl-struck" style={{ textAlign: "center" }}>You handed this back</p>
-            <div style={{ textAlign: "center" }}>
-              <button className="dl-link" style={{ minHeight: 44 }} disabled={busy} onClick={() => onAct(task, "undo", "Undone")}>Undo</button>
-            </div>
-          </>
-        ) : null}
-      </div>
-
-      {open ? (
-        <div className="dl-actions">
-          <button className="dl-btn small grey" disabled={busy || !works} onClick={() => onSheet({ kind: "late", task })}>Running late</button>
-          <button className="dl-btn small grey" disabled={busy} onClick={() => onSheet({ kind: "help", task })}>Need help</button>
-          <button className="dl-btn small grey" disabled={busy} onClick={() => onSheet({ kind: "more", task })}>More</button>
-        </div>
-      ) : null}
-    </section>
-  );
-}
-
-/** A photo from the camera or library, shrunk and kept on the device until sent. */
-function PhotoField({ label, onKey }: { label: string; onKey: (key: string | null) => void }) {
-  const [name, setName] = useState<string | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
-  return (
-    <div style={{ marginTop: 12 }}>
-      <label className="dl-btn small grey" style={{ cursor: "pointer" }}>
-        {name ? `Photo added · change` : label}
-        <input
-          type="file"
-          accept="image/*"
-          capture="environment"
-          style={{ display: "none" }}
-          onChange={async (e) => {
-            const file = e.target.files?.[0];
-            e.target.value = "";
-            if (!file) return;
-            setProblem(null);
-            if (!isPhotoType(file.type) && !file.type.startsWith("image/")) return setProblem("That isn't a photo.");
-            if (file.size > PHOTO_MAX_BYTES) return setProblem("That photo is too big. Anything under 10 MB is fine.");
-            const blob = await shrinkToJpeg(file);
-            if (!blob) return setProblem("This phone can't read that photo.");
-            try {
-              onKey(await putPhoto(blob));
-              setName(file.name);
-            } catch {
-              setProblem("This phone couldn't keep the photo.");
-            }
-          }}
-        />
-      </label>
-      {problem ? <p className="dl-error">{problem}</p> : null}
-    </div>
-  );
-}
-
-function PhotoViewer({ files, index, onClose }: { files: DayTask["files"]; index: number; onClose: () => void }) {
-  const images = files.filter((f) => f.mime.startsWith("image/"));
-  const start = Math.max(0, images.findIndex((f) => f.id === files[index]?.id));
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (el) el.scrollLeft = start * el.clientWidth;
-  }, [start]);
-  return (
-    <div className="dl-viewer" role="dialog" aria-modal="true" aria-label="Photos">
-      <button className="dl-viewer-close" onClick={onClose}>Close</button>
-      <div className="dl-viewer-strip" ref={ref}>
-        {images.map((f) => (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img key={f.id} src={f.url} alt={f.caption ?? "Reference photo"} />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function SheetView({
-  sheet,
-  busy,
-  error,
-  groupMates,
-  onClose,
-  onLate,
-  onHelp,
-  onHandBack,
-  onNote,
-  onDone,
-  onMore,
-}: {
-  sheet: NonNullable<Sheet>;
-  busy: boolean;
-  error: string | null;
-  groupMates: string[];
-  onClose: () => void;
-  onLate: (task: DayTask, minutes: number) => void;
-  onHelp: (task: DayTask | null, reason: string, text: string, photo: string | null) => void;
-  onHandBack: (task: DayTask, reason: string, suggestion: string) => void;
-  onNote: (task: DayTask | null, text: string, photo: string | null) => void;
-  onDone: (task: DayTask, photo: string | null) => void;
-  onMore: (sheet: Sheet) => void;
-}) {
-  const [text, setText] = useState("");
-  const [reason, setReason] = useState<string>(HELP_REASONS[0]);
-  const [suggestion, setSuggestion] = useState("");
-  const [photo, setPhoto] = useState<string | null>(null);
-
-  return (
-    <div className="dl-sheet-backdrop" onClick={onClose}>
-      <div className="dl-sheet" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
-        <div className="dl-grabber" />
-        {sheet.kind === "late" ? (
-          <>
-            <h2>How late?</h2>
-            <div className="dl-actions">
-              {LATE_CHOICES.map((m) => (
-                <button key={m} className="dl-btn small grey" disabled={busy} onClick={() => onLate(sheet.task, m)}>+{m} min</button>
-              ))}
-            </div>
-            <p className="dl-meta" style={{ marginTop: 8 }}>This tells the planner. It doesn&rsquo;t move the schedule.</p>
-          </>
-        ) : null}
-        {sheet.kind === "done" ? (
-          <>
-            <h2>Show it&rsquo;s done</h2>
-            <p className="dl-meta">A photo helps the couple see it. It&rsquo;s never required.</p>
-            <PhotoField label="Take a photo" onKey={setPhoto} />
-            <div style={{ marginTop: 12 }}>
-              <button className="dl-btn" disabled={busy} onClick={() => onDone(sheet.task, photo)}>{photo ? "Done" : "Done without a photo"}</button>
-            </div>
-          </>
-        ) : null}
-        {sheet.kind === "help" ? (
-          <>
-            <h2>Need help</h2>
-            <div style={{ display: "grid", gap: 8 }}>
-              {HELP_REASONS.map((r) => (
-                <button key={r} className={`dl-btn small ${reason === r ? "" : "grey"}`} onClick={() => setReason(r)}>{r}</button>
-              ))}
-            </div>
-            <textarea className="dl-field" style={{ marginTop: 12 }} rows={2} placeholder="Anything to add? (optional)" value={text} onChange={(e) => setText(e.target.value)} maxLength={500} />
-            <PhotoField label="Show what's wrong" onKey={setPhoto} />
-            <div style={{ marginTop: 12 }}>
-              <button className="dl-btn" disabled={busy} onClick={() => onHelp(sheet.task, reason, text, photo)}>Send</button>
-            </div>
-          </>
-        ) : null}
-        {sheet.kind === "handback" ? (
-          <>
-            <h2>Can&rsquo;t do it</h2>
-            <p className="dl-meta">Say why, in a line. The planner will find someone else.</p>
-            <input className="dl-field" style={{ marginTop: 8 }} placeholder="Why?" value={text} onChange={(e) => setText(e.target.value)} maxLength={300} />
-            {groupMates.length > 0 ? (
-              <select className="dl-field" style={{ marginTop: 8 }} value={suggestion} onChange={(e) => setSuggestion(e.target.value)} aria-label="Who could take it?">
-                <option value="">Who could take it? (optional)</option>
-                {groupMates.map((m) => (
-                  <option key={m} value={m}>{m}</option>
-                ))}
-              </select>
-            ) : null}
-            <div style={{ marginTop: 12 }}>
-              <button className="dl-btn" disabled={busy || !text.trim()} onClick={() => onHandBack(sheet.task, text, suggestion)}>Hand it back</button>
-            </div>
-          </>
-        ) : null}
-        {sheet.kind === "note" ? (
-          <>
-            <h2>Add a note</h2>
-            <input className="dl-field" placeholder="Gate is locked, using the side entrance" value={text} onChange={(e) => setText(e.target.value)} maxLength={500} />
-            <PhotoField label="Add a photo" onKey={setPhoto} />
-            <div style={{ marginTop: 12 }}>
-              <button className="dl-btn" disabled={busy || !text.trim()} onClick={() => onNote(sheet.task, text, photo)}>Send</button>
-            </div>
-          </>
-        ) : null}
-        {sheet.kind === "more" ? (
-          <div style={{ display: "grid", gap: 8 }}>
-            <button className="dl-btn small grey" onClick={() => onMore({ kind: "handback", task: sheet.task })}>Can&rsquo;t do it</button>
-            <button className="dl-btn small grey" onClick={() => onMore({ kind: "note", task: sheet.task })}>Add a note</button>
-          </div>
-        ) : null}
-        {error ? <p className="dl-error">{error}</p> : null}
-        <div style={{ marginTop: 12 }}>
-          <button className="dl-link" style={{ minHeight: 44 }} onClick={onClose}>Cancel</button>
-        </div>
-      </div>
+    <div className={done === total ? "dl-ring full" : "dl-ring"} role="img" aria-label={`${done} of ${total} jobs done`}>
+      <svg viewBox="0 0 52 52" aria-hidden>
+        <circle cx="26" cy="26" r="23" />
+        {done > 0 ? <circle cx="26" cy="26" r="23" strokeDasharray={length} strokeDashoffset={length * (1 - done / total)} /> : null}
+      </svg>
+      {done}/{total}
     </div>
   );
 }
