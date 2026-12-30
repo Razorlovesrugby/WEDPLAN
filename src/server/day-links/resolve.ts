@@ -5,8 +5,8 @@ import { clientIpHash, isThrottled, recordAttempt } from "@/server/rsvp/resolve"
 import type { DayLinkRow } from "@/lib/types/database";
 
 /**
- * Token → link, wedding and assignee (spec 54 §12), through the same
- * failed-lookup throttle as the RSVP path. A link is live while it is not
+ * Token → link, wedding and assignee (spec 54 §12). Failed lookups count
+ * towards the same throttle as the RSVP path. A link is live while it is not
  * revoked and has not expired.
  */
 
@@ -39,9 +39,6 @@ export function assigneeColumn(assignee: DayAssignee): "vendor_id" | "guest_id" 
 export async function resolveDayLink(rawToken: string): Promise<ResolveDayLinkResult> {
   if (!looksLikeToken(rawToken)) return { ok: false, reason: "malformed" };
 
-  const ipHash = await clientIpHash();
-  if (await isThrottled(ipHash)) return { ok: false, reason: "throttled" };
-
   const supabase = createAdminClient();
   const { data: link } = await supabase
     .from("day_links")
@@ -49,7 +46,11 @@ export async function resolveDayLink(rawToken: string): Promise<ResolveDayLinkRe
     .eq("token_hash", hashInviteToken(rawToken))
     .maybeSingle();
 
+  // Only a miss is throttled. Everyone on a venue's Wi-Fi shares one address, so
+  // checking first let ten mistyped links lock out every helper with a good one.
   if (!link) {
+    const ipHash = await clientIpHash();
+    if (await isThrottled(ipHash)) return { ok: false, reason: "throttled" };
     await recordAttempt(ipHash, false);
     return { ok: false, reason: "not_found" };
   }

@@ -33,6 +33,11 @@
 - **Verified:** typecheck, 1651 unit tests, build, and headless Chromium with sample data and faked actions (light, dark, 320 px,
   large text, axe, idle). SQL suite run before the change; no SQL changed. **Not verified:** live, Safari, a real phone.
 
+- **Security (same session):** Next.js to 15.5.31; `pdfjs-dist` removed (unused); `frame-ancestors 'self'`, `nosniff` and a
+  permissions policy on every response (`next.config.mjs`); day links throttle only failed lookups, so bad links on a shared
+  Wi-Fi no longer lock out good ones. **Open:** the RSVP link and moodboard share still check the throttle first; zod 3's
+  advisory needs v4; the postcss bundled in Next (build time only).
+
 **Session 71 (spec 75 rewritten with the planner and built: the new seating plan; migration `0066`):** on branch
 `claude/determined-thompson-2o1brx`. Designed on a clickable mock-up first; the planner then said "spec it up, can also build it".
 
