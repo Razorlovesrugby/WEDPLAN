@@ -6,8 +6,7 @@ planner. Steps 2 (code) and 3 (`0065`, written, not applied) done in the repo; s
 status).
 
 **Followed by:** a seating design of the planner's own, later (spec 75 is Claude's proposal, not built). Spec 73 is dropped. **Retires:** specs 33, 53 (seating parts, including Part I),
-57, 59, 60, 65 and 71 (seating by clicking a chair). **Related:** spec 72 (database CPU saturation; currently filed as
-`71-database-cpu-saturation.md`).
+57, 59, 60, 65 and 71 (seating by clicking a chair). **Related:** spec 72 (database CPU saturation).
 **Migrations:** two, append-only: `0064` (drop the function the unknown caller hits) and `0065` (drop everything else).
 **Data:** every seating row in live is deleted, permanently. The planner has said so (§1).
 

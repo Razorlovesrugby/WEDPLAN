@@ -1,6 +1,6 @@
 # Feature spec: Day links — a live page for everyone with a job on the day
 
-**Status: first part built (session 60, migration 0050); the rest is not built.** See "Build status" below. Asked for as a
+**Status: built (migrations `0050`, `0051`); look redone 2026-12-30.** See "Build status" below for the few parts left out. Asked for as a
 spec (2026-11-23). The first two rounds are answered (§15, §17). A pass
 against the leading event-staffing and day-of tools (§18) added
 confirmations, check-in, announcements, open tasks, good-to-know, reminders
@@ -859,7 +859,7 @@ Every question took its recommendation.
 
 **You need to do:** apply `0050`/`0051`; generate VAPID keys (`npx web-push generate-vapid-keys`) and set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (without them the Remind-me switch isn't shown); run `node scripts/ensure-day-cron.mjs` with `SUPABASE_DB_URL`, `SITE_URL`, `CRON_SECRET` (needs `pg_cron` and `pg_net`; the secret is stored in the job's SQL); run `scripts/ensure-bucket.mjs` if photos' bucket doesn't exist.
 
-**Still not done:** the module registry is empty until specs 52 and 53 add their modules (the shell, tab bar, per-link switches and `opens_module` are ready); "Tasks on the day" isn't on a page for helpers added as people (the People view and Day links screen cover them); a task's contact can only be a day contact, not another assignee on the task; the email chip menu is a "Make their link" line in the editor, not a full menu.
+**Still not done:** the only module is the shot list (spec 52); the seating one went with the old seating (spec 74); "Tasks on the day" isn't on a page for helpers added as people (the People view and Day links screen cover them); a task's contact can only be a day contact, not another assignee on the task; the email chip menu is a "Make their link" line in the editor, not a full menu.
 
 **Deviations:** saving a task's helper content is a second call after the item's own save, not one transaction. Audit rows for a helper's taps show `actor_kind = 'public'` but not the link's label. "Changed" shows the badge without "was 1:45, now 2:00". A task opened to a group closes to claims when its places are used up; deleting the group leaves the places count but no group. Offline, a tap is shown at once and sent later; claiming an open task is not queued, because two phones could race for it.
 

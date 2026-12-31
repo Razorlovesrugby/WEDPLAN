@@ -7,11 +7,19 @@
 
 **What this is.** WEDPLAN: a wedding planning platform. Couples sign themselves up at `/start` and plan with their collaborators; guests reach RSVP links and wedding websites without an account. Next.js App Router on Vercel, Supabase (Postgres, Auth, RLS keyed to `wedding_id`), TypeScript, Vitest. `README.md` is the overview; `docs/wedding-platform-spec.md` is the technical spec; `docs/specs/README.md` is the index of per-feature specs and how the spec process works.
 
-**Where it stands. It is live and has real users.** The planner reported in session 55 (2026-11-09) that the app is deployed, works, and is in use by real couples and their guests. That is the planner's word: no session has run `scripts/verify-live.mjs` or seen the live project, so which migrations are applied is checked only by the planner. Specs 1–60 are built; the code for 59 (Parts D and E) and 60 is on a branch and not yet merged (per-spec status in `docs/specs/README.md`). Migrations run `0001`–`0066`; **the planner said on 2026-11-27 that `0001`–`0061` are applied to live; `0063` and the drop in `0064` were applied by the planner by hand (2026-12-26). Whether `0062` is applied isn't recorded here. `0065` is not applied (deploy the code without the old seating first). `0066` is not applied (apply it before or with the deploy of spec 75).**
+**Where it stands. It is live and has real users.** The planner reported in session 55 (2026-11-09) that the app is deployed, works, and is in use by real couples and their guests. That is the planner's word: no session has run `scripts/verify-live.mjs` or seen the live project, so which migrations are applied is checked only by the planner. Per-spec status is in `docs/specs/README.md`. Migrations run `0001`–`0066`.
+
+| Migration | On live |
+| --- | --- |
+| `0001`–`0061` | Applied (the planner, 2026-11-27) |
+| `0062` | Not recorded. It only changes the old seating, which `0065` removes, so it no longer matters |
+| `0063`, `0064` | Applied by hand (the planner, 2026-12-26) |
+| `0065` | Not recorded as applied. Only after the code without the old seating is live (merged in PR #127) |
+| `0066` | Not recorded as applied. `/seating` needs it, and its code is on `main` (PR #128) |
 
 **What that changes.** Every migration now runs against real guest data: no destructive change to a column without a backfill, and check what a live database already holds before assuming a fresh one. Guest-facing pages (`/w`, `/rsvp`, `/i`, `/m`, `/registry`, `/privacy`) are used by people with no account and no way to report a bug except to the couple. The app serves many weddings, so nothing may assume there is only one (session 55 found the privacy notice doing exactly that).
 
-**What has and hasn't been verified by a session.** Typecheck, unit tests, the SQL suite (`./scripts/verify-migrations.sh`) and `npm run build` pass. Some screens were rendered in headless Chromium with sample data. Beyond the planner's report above, no session has checked anything against live Supabase, a real phone, a printer or a real inbox. Say which checks you actually ran.
+**What has and hasn't been verified by a session.** Typecheck, unit tests, the three SQL scripts and `npm run build` pass. Some screens were rendered in headless Chromium with sample data. Beyond the planner's report above, no session has checked anything against live Supabase, a real phone, a printer or a real inbox. Say which checks you actually ran.
 
 **How to work here.**
 - Rules and conventions are in `CLAUDE.md`; section 8 below has the full convention list. A spec request is not a build request.
@@ -30,13 +38,16 @@
 - **Built:** see "Look redone" in spec 54's Build status. Day links are Apple blue for every wedding, not the site's accent.
 - **Bugs fixed on the way:** "no jobs yet" shown when every job was done; Undo failing after a section's last shot; offline shot
   taps lost from view on a change of tab; a Standby banner and 3-second polling that never ended after the day.
-- **Verified:** typecheck, 1651 unit tests, build, and headless Chromium with sample data and faked actions (light, dark, 320 px,
-  large text, axe, idle). SQL suite run before the change; no SQL changed. **Not verified:** live, Safari, a real phone.
+- **Verified:** typecheck, 1654 unit tests, build, and headless Chromium with sample data and faked actions (light, dark, 320 px,
+  large text, axe, idle). SQL suite (895 assertions), bootstrap and restore scripts pass; no SQL changed. **Not verified:** live, Safari, a real phone.
 
 - **Security (same session):** Next.js to 15.5.31; `pdfjs-dist` removed (unused); `frame-ancestors 'self'`, `nosniff` and a
   permissions policy on every response (`next.config.mjs`); day links throttle only failed lookups, so bad links on a shared
   Wi-Fi no longer lock out good ones. **Open:** the RSVP link and moodboard share still check the throttle first; zod 3's
-  advisory needs v4; the postcss bundled in Next (build time only).
+  advisory needs v4; the postcss bundled in Next (build time only); no limit on how fast a valid link can upload;
+  `/api/health` shows setup details without a login.
+- **Docs (same session):** this file, `README.md`, `SECURITY.md` and the spec index brought up to date; the CPU spec
+  renumbered from 71 to 72; the per-session check logs moved to `history/sessions.md`.
 
 **Session 71 (spec 75 rewritten with the planner and built: the new seating plan; migration `0066`):** on branch
 `claude/determined-thompson-2o1brx`. Designed on a clickable mock-up first; the planner then said "spec it up, can also build it".
@@ -60,12 +71,11 @@ PR #127. "Build both specs", no answers, so the recommended defaults.
   the event editor's switch does nothing until then.
 - **Spec 75 taken out again.** It was built (`0066`, new screens), then removed on 2026-12-27: it was Claude's design,
   not the planner's ("I haven't designed a new seating spec"). Spec 75 is back to proposed; the planner will design
-  seating. There is no `0066`.
+  seating. (Session 71 then built the planner's own design, with a new `0066`.)
 - **Apply on live in this order:** deploy the branch; then `0065` (applying it first breaks every page that read the
   old tables); then delete `seating/` in the `moodboards` storage bucket.
 - **Verified:** typecheck, 1629 unit tests, SQL suite (`0001`–`0065`, 864 assertions), build. **Not verified:** live.
-- **Still open:** two files numbered 71 (`71-database-cpu-saturation.md` should become 72); spec 72 (CPU, the unknown
-  caller).
+- **Still open:** spec 72 (CPU, the unknown caller).
 
 ---
 
@@ -73,30 +83,9 @@ PR #127. "Build both specs", no answers, so the recommended defaults.
 
 ### Database — `supabase/migrations/`
 
-Numbered migrations `0001`–`0065` (see "Where it stands" for what is applied), applied in order; the table below covers the
-early ones (later ones are named in each spec). `bootstrap.sql` makes a wedding by hand;
-`/start` is the normal way since spec 40. Full instructions in `supabase/migrations/README.md`.
-
-| # | File | What it creates |
-| --- | --- | --- |
-| 1 | `0001_core_schema.sql` | 16 tables, enums, indexes, constraints |
-| 2 | `0002_row_level_security.sql` | `is_collaborator()`, policies, grants |
-| 3 | `0003_derived_views.sql` | `v_households`, `v_household_rsvp`, `v_wedding_stats` |
-| 4 | `0004_lists.sql` | Lists, sections, items, list templates, `v_timeline_items` — [spec](specs/01-lists-and-timeline.md) |
-| 5 | `0005_lists_status_assignment.sql` | Board status, one-level sub-items, recurrence, assignment — [spec](specs/01-lists-and-timeline.md) |
-| 6 | `0006_reminders.sql` | `message_log.kind` gains `'digest'` — [spec](specs/02-reminders.md) |
-| 7 | `0007_settings.sql` | `weddings.reminder_window_days` — [spec](specs/03-settings-calendar-mobile.md) |
-| 10 | `0010_budget.sql` | Budget categories/items, consumption components, payments, `fx_rates`, section 7's linking tables, `v_budget_items`/`v_budget_summary`/`v_reminders_due`/`v_budget_item_tasks` — [spec](specs/06-budget-management.md) |
-| 11 | `0011_budget_manual_quantity.sql` + `0011_budget_manual_quantity_columns.sql` | `budget_quantity_basis` gains `'manual'` (own file — must commit before the second file's column/views can reference it), `budget_items.quantity` — [spec](specs/06.1-budget-quantity-and-task-linking.md) |
-| — | `bootstrap.sql` | Your wedding, both collaborators, starting events and questions |
-
-Numbers 8 and 9 are spec 5's (multi-cut lines, day-of run sheet) and don't
-exist yet — spec 6 was built first, at the planner's direct request, and
-its migration kept the number the spec itself already used
-(`0010_budget.sql`) rather than renumbering down. Whoever builds spec 5
-next adds `0008_multi_cut_lines.sql` and `0009_run_sheet.sql`, which apply
-between `0007` and `0010` in both file order and numeric order — no
-ordering hazard, and none of the three touch the same tables regardless.
+Numbered migrations `0001`–`0066`, applied in order. `supabase/migrations/README.md` says what each one creates and how to
+apply it; the table under "Where it stands" says what is on live. `bootstrap.sql` makes a wedding by hand; `/start` is
+the normal way since spec 40.
 
 Tenancy is enforced by composite foreign keys on `(parent_id, wedding_id)`, not
 by triggers or by application code. `tier` is derived in a view, never stored.
@@ -104,153 +93,72 @@ by triggers or by application code. `tier` is derived in a view, never stored.
 
 ### Application — `src/`
 
+Planner screens (signed in):
+
 | Route | What it does |
 | --- | --- |
-| `/login` | Email + password, sign-up disabled |
-| `/forgot-password`, `/reset-password`, `/auth/callback` | Password reset, by email link |
-| `/` | Dashboard; every number links to the list behind it |
-| `/guests` | Table, URL-backed filters, inline edit, bulk tagging, CSV export |
-| `/guests/import` | CSV import: mapping, dedupe, per-row review |
-| `/guests/[id]`, `/households/[id]`, `/households/new` | Detail and editing, each showing that guest's or household's RSVP answers |
-| `/guests/rank` | Drag ranking, virtualised, two cut lines, waitlist suggestions |
-| `/events` | Event CRUD in the venue's timezone |
-| `/questions` | RSVP question builder — type, scope, options, order |
-| `/invitations` | Create, send, copy link, WhatsApp text, mute, reissue |
-| `/invitations/print` | QR sheet for stationery, in ranking order |
-| `/rsvp/[token]` | Public RSVP — no login, throttled, per guest per event |
-| `/w` | Public site, thin and noindex |
-| `/lists` | Sidebar of lists + smart views (Today, Scheduled, Flagged, All, Assigned to me) |
-| `/lists/[id]` | One list: sections, inline add/edit/tick/flag/date/assign, sub-items, drag reorder (within a section) |
-| `/run-sheet`, `/run-sheet/people`, `/run-sheet/links` | The run sheet's three tabs (spec 56): Schedule (By the hour / List, `?view=`, `?who=`, `?event=`), Who's doing what, Day links |
-| `/seating` | The seating plan (spec 75) for one event: Tables lays out round, long and U tables; Seats puts guests who said yes into chairs |
-| `/timeline` | Every dated item, chronological, week/month/quarter zoom, drag-to-reschedule (snaps to the zoom's bucket) |
-| `/calendar` | Month grid of the same dated items, color-coded, drag-to-reschedule, overdue/due-soon marked |
-| `/board` | Kanban — Not started / In progress / Done, drag between columns |
-| `/budget` | Categories, the four-number table (estimated/quoted/contracted/paid) with variance, per-unit and consumption costing, live FX conversion, a payment schedule, wedding-level totals and per-head figures, and a "Linked" popup per line for spec 6 section 7's task/list linking |
-| `/settings` | Wedding basics, cut lines & capacity, reminder window, list color/icon |
-| `/setup/plan` | Preview + generate the 175-task timeline template; real empty state with no wedding date |
-| `/setup` | Explains the bootstrap step when no wedding is attached |
-| `/api/cron/reminders` | Weekly chase of non-responders, plus the reminders digest (spec 2) |
-| `/api/export/[kind]` | Guest, household and catering CSV |
-| `/api/qr/[invitationId]` | One QR code, PNG or `?format=svg` |
+| `/` | Today: what is due and overdue, with links to the lists behind each number |
+| `/inbox` | What guests sent: questions, song requests, guestbook notes, registry claims, recent can't-comes |
+| `/lists`, `/lists/[id]` | Lists, smart views, sections, sub-items, assignment |
+| `/calendar`, `/board`, `/timeline` | The same dated items as a month, columns, or a timeline |
+| `/budget` | Categories, line items, payments, per-head figures |
+| `/vendors`, `/vendors/[id]`, `/vendors/contact-sheet` | Vendors, their contacts, notes and stage |
+| `/moodboards`, `/moodboards/[id]` | Boards, sharing, Pinterest import, the clipper |
+| `/guests`, `/guests/[id]`, `/guests/import`, `/guests/rank` | Guest table, detail, CSV import, ranking and cut lines |
+| `/households/[id]`, `/households/new` | Household detail and answers |
+| `/events`, `/questions`, `/questions/[id]/answers` | Events and types; RSVP questions and their results |
+| `/invitations` (+ `/print`, `/save-the-date`) | Create, send, track, print QR codes |
+| `/site` (+ `/theme`, `/preview`, `/history`, and content pages) | Website builder, theme, preview, versions |
+| `/gifts`, `/gallery`, `/travel` | Gift registry, photos, travel |
+| `/run-sheet`, `/run-sheet/people`, `/run-sheet/links` | Schedule, who's doing what, day links |
+| `/shots`, `/shots/print` | The photographer's shot list |
+| `/seating` | Seating plan (spec 75) for one event: Tables, then Seats |
+| `/day` | The on-the-day master: readiness before, live during, summary after |
+| `/settings`, `/settings/activity` | Wedding, account, people and access; the audit log |
+| `/setup`, `/setup/plan` | No-wedding explainer; generate the timeline from the template |
+| `/menu` | The phone's group pages |
+
+Public pages (no account):
+
+| Route | What it does |
+| --- | --- |
+| `/w`, `/w/[slug]`, `/w/[slug]/[household]` | Wedding website, and a household's own copy with RSVP |
+| `/rsvp/[token]`, `/i/[token]` | RSVP and invitation links |
+| `/registry/[slug]`, `/registry/claim/[token]` | Gift registry and a guest's claim |
+| `/m/[token]` | A shared moodboard |
+| `/d/[token]` | A helper's or vendor's day link, with the shot list for photographers |
+| `/start`, `/login`, `/forgot-password`, `/reset-password`, `/privacy` | Sign-up, sign-in, privacy notice |
+
+API routes are under `src/app/api/`: scheduled jobs in `cron/` (reminders, audit pruning, day links), exports, QR codes,
+calendar files, the clipper, photos and `health`.
 
 ### Checks
 
 ```bash
-npm run typecheck                 # clean — reconfirmed, session 15
-npm test                          # 220 tests passing — reconfirmed, session 15
-./scripts/verify-migrations.sh    # 128 SQL assertions, throwaway PG cluster — reconfirmed, session 15
-./scripts/verify-bootstrap.sh     # bootstrap on a clean database — reconfirmed, session 15
-npm run build                     # reconfirmed, session 15
+npm run typecheck
+npm test
+npm run build
+./scripts/verify-migrations.sh    # SQL suite on a throwaway cluster
+./scripts/verify-bootstrap.sh     # bootstrap on a clean database
+./scripts/verify-restore.sh       # a backup restores
 ```
 
-**Session 15 ran all five checks against spec 7's build (no schema change,
-so the same migrations as session 14), and every one is green:**
-`verify-migrations.sh` is still 128 assertions — spec 7 added no table, no
-column, and no view, so nothing new to assert there. `verify-bootstrap.sh`
-still creates one wedding and both collaborators cleanly. `npm run
-typecheck` is clean across the whole app. `npm test` is 220 tests passing,
-same count as before this session — none of spec 7's four parts touch
-logic covered by existing unit tests. `npm run build` succeeds and lists
-every route, including `/calendar` and `/timeline` at their new sizes for
-the click-to-preview popup, in its output.
-
-**Session 13 ran all five checks against `0011_budget_manual_quantity.sql`
-on top of session 12's migrations, and every one is green:**
-`verify-migrations.sh` is 106 assertions, up from 104 (two new fixture
-items in `supabase/tests/03_budget.sql` — an explicit-quantity `manual`
-item and a quantity-left-blank one — both computed correctly and the
-per-head total stayed unchanged, proving the exclusion rule). `npm test`
-is 206 tests passing (3 of them new, in `src/lib/budget.test.ts`). `npm
-run build` succeeds and lists `/budget` unchanged in size class alongside
-every other route.
-
-**Session 12 ran all five checks against `0010_budget.sql` on top of
-session 10's migrations (session 11 built no schema — see its own note),
-and every one is green:** `verify-migrations.sh` is 104 assertions, up from
-70 (`supabase/tests/03_budget.sql` adds 34: tenancy for all six new tables,
-`v_budget_items`/`v_budget_summary`'s computed-value math across all five
-quantity bases and a non-base-currency line, `v_reminders_due`'s payment
-union, `v_budget_item_tasks`' dedup rule). `verify-bootstrap.sh` still
-creates one wedding and both collaborators cleanly. `npm run typecheck` is
-clean across the whole app. `npm test` is 203 tests passing (17 of them
-new — 10 in `src/lib/budget.test.ts`, 7 in `src/lib/fx.test.ts`). `npm run
-build` succeeds and lists `/budget` alongside every other route in its
-output.
-
-**Session 10 ran all five checks against `0007_settings.sql` on top of
-session 9's migrations, and every one is still green:**
-`verify-migrations.sh` — still 70 assertions (0007 adds one column to an
-existing tenant table, no new tenant table, so nothing new to assert
-there). `verify-bootstrap.sh` still creates one wedding and both
-collaborators cleanly. `npm run typecheck` is clean across the whole app.
-`npm test` is 181 tests passing (10 of them new,
-`src/lib/calendar.test.ts`). `npm run build` succeeds and lists every
-route including the two new ones (`/settings`, `/calendar`) in its output.
-
-**Session 9 ran all five checks against `0006_reminders.sql` on top of
-session 8's migrations, and every one is still green:**
-`verify-migrations.sh` — still 70 assertions (0006 adds one enum value, no
-new tenant table, so nothing new to assert there). `verify-bootstrap.sh`
-still creates one wedding and both collaborators cleanly. `npm run
-typecheck` is clean across the whole app. `npm test` is 171 tests passing
-(12 of them new, `src/lib/reminders/digest.test.ts`). `npm run build`
-succeeds and lists every route including the extended `/api/cron/reminders`
-in its output.
-
-**Session 8 ran the same five checks against `0004_lists.sql` +
-`0005_lists_status_assignment.sql`:** `verify-migrations.sh` — 70 assertions
-(up from 52; section 9 of `supabase/tests/01_tenancy.sql` is new — see
-below, that gap is now closed). `npm test` was 159 tests passing then (29
-of them new, `src/lib/lists/generate.test.ts`). `npm run build` listed
-every new route (`/lists`, `/lists/[id]`, `/timeline`, `/board`,
-`/setup/plan`). `node_modules` had to be installed fresh (`npm install`) —
-a prior session's container didn't have it.
-
-**What none of that proves:** none of these five checks opens a browser or
-sends a real email. `v_timeline_items`' `due_date` filter was smoke-tested
-directly in session 7 and is exercised again by the RLS assertions, but the
-three drag interactions session 8 added — list reordering, timeline
-drag-to-reschedule, board drag-between-columns — have never been watched
-actually move anything, and session 9's digest has never actually been sent
-by a real cron invocation against a real inbox (only reasoned about by
-reading `sendEmail()`'s existing dev-mode fallback). Session 10 adds a
-fourth and fifth unwatched drag surface (the calendar's drag-to-reschedule,
-plus every touch-drag fallback it and the other three surfaces gained —
-Move up/down buttons, a "Move to…" select, a tap-to-reveal date field) and
-a mobile nav that has never been opened at phone width. Session 12 adds the
-largest untested-live surface yet: a real outbound call to
-`api.frankfurter.app` has never actually happened (only the cache-miss
-branch's logic is unit-tested, with the live call mocked), the `<dialog>`-
-based budget-links popup has never been opened in a real browser, and the
-item editor's basis picker, the consumption-component editor, and the
-payment schedule have all only been read, not clicked through. See session
-12's, 10's, 9's, and 8's notes near the top of this file.
-
-**Closed in session 8:** the three tenant tables from 0004 (`lists`,
-`list_sections`, `list_items`) now have their own cross-wedding isolation
-assertions in `supabase/tests/01_tenancy.sql` section 9, plus
-`list_templates`' read-all/write-none policy, the composite FK, one-level
-sub-item nesting (0005's trigger), and the parent-status auto-derivation
-trigger. A prior version of this file flagged the missing tenancy
-assertions as "worth adding, not yet done" — done since session 8.
+The latest results are in "Recent sessions". None of these opens a browser, touches live Supabase or sends an email.
 
 `npm run build` needs the three `NEXT_PUBLIC_*` variables set or it fails at
 "Collecting page data" — the env validation is deliberate. Placeholders are
 enough, and `.github/workflows/verify.yml` has the ones CI uses.
 
-Both SQL scripts build their own PostgreSQL cluster — no Docker, no network, no
-Supabase CLI. **Neither may run as root** (`initdb` refuses), but that is not a
+The SQL scripts build their own PostgreSQL cluster — no Docker, no network, no
+Supabase CLI. **None may run as root** (`initdb` refuses), but that is not a
 reason to skip them: in a container running as root,
 `su postgres -c "cd $PWD && ./scripts/verify-migrations.sh"` works, because the
-PostgreSQL package creates that user. CI runs all five.
+PostgreSQL package creates that user. CI runs all six.
 
-### `scripts/verify-live.mjs` — UNCOMMITTED, PARTLY TESTED
+### `scripts/verify-live.mjs` (partly tested)
 
-Written at the end of session 3 and **left uncommitted in the working tree**.
-It is the missing sixth check: the other two SQL scripts prove the migrations
-are correct against a throwaway cluster running a shim that fakes `auth.users`,
-`auth.uid()` and the three roles. This one asks the live project instead.
+The check the others can't do: they prove the migrations against a throwaway cluster that fakes `auth.users`,
+`auth.uid()` and the three roles. This one asks the live project. No session has run it against live.
 
 ```bash
 node scripts/verify-live.mjs      # needs the three keys, in env or .env.local
@@ -338,8 +246,6 @@ confirm the script exits non-zero.
 | Missing | Spec says | State |
 | --- | --- | --- |
 | **Saved views** | "Saved views" on `/guests` | Table, RLS policy and a per-collaborator privacy test exist. No UI. |
-| **Inline edit** | "Inline edit" on the guest table | Built for email and dietary only. Everything else is on the detail page. |
-| **Site content editing** | Structured blocks | Rendered, but editable only in SQL. |
 
 ### 3d. Added beyond the spec
 
@@ -398,11 +304,10 @@ embed resolves to `never` — which compiles fine and loses all type safety. Add
 an embed, add its relationship.
 
 **6. The service role client is a loaded gun.** `src/lib/supabase/admin.ts`
-bypasses RLS. Five legitimate callers, each of which scopes itself because the
-database will not: the public RSVP path (a token resolved to one household),
-the cron sender, `getFxRate()`, moodboard storage, and the moodboard share and
-clip-token paths (a token resolved to one board or one wedding). That file
-lists all five with the reason each is allowed. Everything a signed-in
+bypasses RLS. Its callers scope themselves because the
+database will not: public pages (a token or slug resolved to one household,
+board, day link or wedding), the scheduled jobs, storage, and making logins.
+That file gives the reason for the main ones. Everything a signed-in
 collaborator does goes through `src/lib/supabase/server.ts`.
 
 **6b. Storage has no policies, so a path IS the tenancy check.** The
