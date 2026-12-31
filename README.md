@@ -29,10 +29,16 @@ The public wedding site as a guest sees it, rendered with placeholder data. The 
   a ranked, multi-cut guest list for trimming an oversized list to capacity.
 - **Invitations and a public wedding site.** A block-based site builder,
   per-household invitation links (no account needed), save-the-dates, RSVP in
-  the site's own theme, a gift registry and seating plan.
+  the site's own theme and a gift registry.
 - **Lists, timeline and reminders.** Lists auto-sync to a timeline; a weekly
   digest only chases people who haven't finished answering.
-- **Day-of run sheet** and per-event guest lines.
+- **Vendors.** Contacts, notes and stage, linked to the budget and run sheet.
+- **Seating plan.** Lay out round, long and U-shaped tables, then seat the
+  guests who said yes.
+- **The day itself.** One run sheet, and a private day link for each helper and
+  vendor: their jobs, one-tap Start and Done, and taps kept when the signal
+  drops. The photographer's link opens the shot list. `/day` shows the couple
+  and planner everything live.
 - **Budget.** Categories, line items, per-head and consumption-based costing,
   a payment schedule. NZD only, with GST.
 - **Moodboards.** Shareable boards, Pinterest import, and a Chrome clipper
@@ -77,6 +83,8 @@ npm run dev
 npm run typecheck                 # strict, with noUncheckedIndexedAccess
 npm test                          # Vitest unit tests
 ./scripts/verify-migrations.sh    # SQL assertions on a throwaway cluster (not as root)
+./scripts/verify-bootstrap.sh     # the bootstrap script on a clean database
+./scripts/verify-restore.sh       # a backup restores
 npm run build
 ```
 
@@ -86,7 +94,7 @@ CI (`.github/workflows/verify.yml`) runs all of these on every push.
 
 ```
 src/
-  app/            routes: planner screens, public RSVP, public site, API
+  app/            routes: planner screens, public site, RSVP, day links, API
   components/
   lib/            pure, unit-tested logic
   server/
@@ -103,7 +111,8 @@ docs/             spec, per-feature specs, HANDOFF.md (current state)
 ## Status
 
 A personal project, built in public. It is live and in use by real couples
-and their guests. Feature specs 1–47 are built. Automated verification is
+and their guests. The status of every feature is
+in the [spec index](docs/specs/README.md). Automated verification is
 typecheck, unit tests, the SQL suite and production builds, plus
 headless-browser checks of some screens. [`docs/HANDOFF.md`](docs/HANDOFF.md)
 has the current state.

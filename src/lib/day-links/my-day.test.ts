@@ -97,6 +97,7 @@ describe("timingPhrase", () => {
   });
   it("speaks in hours past 60 minutes", () => {
     expect(timingPhrase(t, new Date(at("12:15")))).toBe("starts in 1 h 30 min");
+    expect(timingPhrase(t, new Date(Date.parse(at("13:45")) - 5 * 86_400_000))).toBe("starts in 5 days");
   });
 });
 

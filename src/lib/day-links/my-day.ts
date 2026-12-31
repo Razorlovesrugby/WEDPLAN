@@ -106,6 +106,7 @@ export function timingPhrase(task: Pick<MyDayTask, "startsAt" | "endsAt">, now: 
   const words = (ms: number) => {
     const minutes = Math.max(1, Math.round(ms / MIN));
     if (minutes < 60) return `${minutes} min`;
+    if (minutes >= 48 * 60) return `${Math.floor(minutes / (24 * 60))} days`;
     const h = Math.floor(minutes / 60);
     const m = minutes % 60;
     return m === 0 ? `${h} h` : `${h} h ${m} min`;

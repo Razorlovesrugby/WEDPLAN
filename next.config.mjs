@@ -26,13 +26,20 @@ const nextConfig = {
     optimizePackageImports: ["@dnd-kit/core", "@dnd-kit/sortable", "@dnd-kit/modifiers", "@dnd-kit/utilities"],
   },
 
-  // pdf.js (the venue plan's PDF page picker, spec 57 B.2) names an optional
-  // Node-only `canvas` package that a browser bundle never reaches. Without
-  // this, webpack stops on the unresolved import.
-  webpack: (config) => {
-    config.resolve.alias = { ...config.resolve.alias, canvas: false };
-    return config;
-  },
+  // Sent with every response. Only this app may frame its own pages (the site
+  // builder and design previews do), so no other site can lay a page over
+  // theirs and steal a click. X-Frame-Options is the same rule for old browsers.
+  headers: async () => [
+    {
+      source: "/:path*",
+      headers: [
+        { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+        { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+      ],
+    },
+  ],
 };
 
 export default nextConfig;

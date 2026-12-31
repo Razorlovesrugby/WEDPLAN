@@ -1,6 +1,6 @@
 # Feature spec: Day links — a live page for everyone with a job on the day
 
-**Status: first part built (session 60, migration 0050); the rest is not built.** See "Build status" below. Asked for as a
+**Status: built (migrations `0050`, `0051`); look redone 2026-12-30.** See "Build status" below for the few parts left out. Asked for as a
 spec (2026-11-23). The first two rounds are answered (§15, §17). A pass
 against the leading event-staffing and day-of tools (§18) added
 confirmations, check-in, announcements, open tasks, good-to-know, reminders
@@ -114,10 +114,11 @@ Apple app.
 - **Dark:** background `#000000`, cards `#1C1C1E`, raised cards `#2C2C2E`,
   primary text `#FFFFFF`, secondary `rgba(235,235,245,0.6)`, separators
   `rgba(84,84,88,0.65)`.
-- **Tint** is the wedding's accent colour (spec 31). It colours the primary
-  button, the progress ring, links and the selected tab, and nothing else. A
-  tint that can't reach 4.5:1 with white text is darkened until it does, and
-  lightened the same way in dark mode.
+- **Tint** is Apple blue for every wedding: `#0071E3` under white text, and as
+  text `#005CBF` (light) or `#4DA3FF` (dark). It colours the primary button,
+  the progress ring, links and the selected tab, and nothing else. It was the
+  wedding's accent until 2026-12-30; the planner didn't like the brown that
+  gave by default.
 - **System colours for states**, never colour alone: on it (tint), done
   (green `#34C759` / dark `#30D158`, with a tick), running late (orange
   `#FF9500` / `#FF9F0A`, with "+10 min"), need help (red `#FF3B30` /
@@ -171,7 +172,7 @@ beside it. Every icon sits next to a word. Icons are inline SVG, not a font.
 ### 5.7 A home-screen app
 
 The link is an installable web app: a manifest with the wedding's initials
-on a tint-coloured icon, `display: standalone`, a matching status-bar colour,
+on a blue icon, `display: standalone`, a matching status-bar colour,
 and a splash in the grouped background. The first-open screen (§6.1) shows
 how to add it to the home screen. Once added, it opens full screen like an
 app.
@@ -241,7 +242,7 @@ moves it forward:
 
 | State | Primary button | Shown as |
 | --- | --- | --- |
-| To do | **Start** | outline |
+| To do | **Start** | filled |
 | On it | **Done** | accent, "Started 1:47" |
 | Done | none (shows "Done 1:58 ✓" and Undo) | green |
 | Handed back | none (shows "You handed this back") | grey, struck through |
@@ -748,8 +749,8 @@ Migration `0050_day_links.sql` (after spec 51's `0049`):
 5. **Default modules:** by vendor category, and editable per link (§7).
 6. **Buttons:** Start, Done, Running late, Need help and Can't do it
    (§6.4).
-7. **Look:** a native-feeling, Apple-inspired app look with the wedding's
-   accent as its tint (§5), for day links and their modules only; the
+7. **Look:** a native-feeling, Apple-inspired app look, in Apple blue
+   (§5), for day links and their modules only; the
    planner screens and the site keep their own. Rejected: the full site
    theme (readability would depend on it), and the three earlier directions
    (Programme, Night shift, Daylight).
@@ -846,17 +847,19 @@ Every question took its recommendation.
 
 ## Build status (session 60)
 
+**Look redone (2026-12-30, no migration):** the helper page, the shot list module and `/run-sheet/links` were rebuilt to §5's bar. New: line icons, a title bar that collapses, taps shown before the server answers, sheets that swipe and animate shut, full-screen photos. Shot list: faces of who is in the shot, a tap on Up next does that shot now, search on Faces, and taps made offline survive a change of tab. Planner screen: what needs an answer first, one button per person with the rest under ⋯, and editors in a dialog. Checked in headless Chromium with sample data and faked actions; not on live, Safari or a real phone.
+
 **Built** (typechecked, unit-tested, SQL-suite tested, `npm run build`; the helper page was rendered once in headless Chromium at 390 px in light and dark with sample data; never run on live, on a real phone, or with real email/push):
 
 - Migrations `0050` and `0051` (0051 holds the rest of §11; specs 52, 53 and 55 move up one migration number).
-- `src/lib/day-links/`: `state`, `my-day` (incl. cues), `tint`, `offline-queue`, `photo`, `reminders`, `modules`, `initials`, with tests; `src/lib/run-sheet/suggested-tasks.ts`.
+- `src/lib/day-links/`: `state`, `my-day` (incl. cues), `offline-queue`, `photo`, `reminders`, `modules`, `initials`, with tests; `src/lib/run-sheet/suggested-tasks.ts`.
 - Helper page `/d/[token]`: first open, My day, Now/Next up/Earlier today, task screen, Start/Done/Undo, Running late, Need help, Can't do it (with a suggested replacement from their group), Add a note (a question before the day), steps, bring list, Got it, I'm here, contacts, Good to know, announcements (important ones stay pinned until OK), Can you help? (open tasks), lead text, cues (Standby countdown, Go now, 3-second refresh, vibration), photos both ways (couple's reference photos with a full-screen viewer; helper photos on Done, Need help and notes, shrunk to 1600 px JPEG on the phone, "Done — add a photo" when asked), the offline queue with its strip (taps and photos kept on the device and sent in order), a service worker that keeps the last page and shows push reminders, the installable manifest and initials icon, opt-in "Remind me 10 minutes before", the tab bar and module slot.
 - Couple's side: `/run-sheet/links` (links, email, phone/email in place, extend, See what they see, day contacts, Good to know with reordering, groups, announcements with who has seen/OK'd, cue Go/Reset, needs-someone list, help requests and questions, the day-before email switch, module switches), the print sheet, the People view on `/run-sheet`, "Assign someone to several tasks", the item editor's helper section (instructions, steps, bring list, address, contact, must-not-slip, photo on done, cue, lead, open to a group, reference photos, suggested tasks, groups, link state and Make their link), "Tasks on the day" on guest and vendor pages, phone/email when adding a helper.
 - `/api/cron/day-links` (day-before email at 6 pm wedding time, 10-minute push, idempotent through `day_reminder_log`) and `scripts/ensure-day-cron.mjs`.
 
 **You need to do:** apply `0050`/`0051`; generate VAPID keys (`npx web-push generate-vapid-keys`) and set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (without them the Remind-me switch isn't shown); run `node scripts/ensure-day-cron.mjs` with `SUPABASE_DB_URL`, `SITE_URL`, `CRON_SECRET` (needs `pg_cron` and `pg_net`; the secret is stored in the job's SQL); run `scripts/ensure-bucket.mjs` if photos' bucket doesn't exist.
 
-**Still not done:** the module registry is empty until specs 52 and 53 add their modules (the shell, tab bar, per-link switches and `opens_module` are ready); "Tasks on the day" isn't on a page for helpers added as people (the People view and Day links screen cover them); a task's contact can only be a day contact, not another assignee on the task; the email chip menu is a "Make their link" line in the editor, not a full menu.
+**Still not done:** the only module is the shot list (spec 52); the seating one went with the old seating (spec 74); "Tasks on the day" isn't on a page for helpers added as people (the People view and Day links screen cover them); a task's contact can only be a day contact, not another assignee on the task; the email chip menu is a "Make their link" line in the editor, not a full menu.
 
 **Deviations:** saving a task's helper content is a second call after the item's own save, not one transaction. Audit rows for a helper's taps show `actor_kind = 'public'` but not the link's label. "Changed" shows the badge without "was 1:45, now 2:00". A task opened to a group closes to claims when its places are used up; deleting the group leaves the places count but no group. Offline, a tap is shown at once and sent later; claiming an open task is not queued, because two phones could race for it.
 

@@ -1,8 +1,26 @@
 # Session history
 
-The per-session log that used to fill `docs/HANDOFF.md`, newest first (sessions 6–56), followed by the pre-launch sections retired from HANDOFF in session 55. Kept for the record and for specs that cite a session number or a HANDOFF section. For the current state of the project, read `docs/HANDOFF.md`, not this file. Sessions 69 onward are in `docs/HANDOFF.md`; everything older is in `git log`.
+The per-session log that used to fill `docs/HANDOFF.md`, newest first (sessions 6–56), followed by the pre-launch sections retired from HANDOFF in session 55. Kept for the record and for specs that cite a session number or a HANDOFF section. For the current state of the project, read `docs/HANDOFF.md`, not this file. Sessions 70 onward are in `docs/HANDOFF.md`; everything older is in `git log`.
 
 ---
+
+**Session 69 (seating: the stale caller stopped; specs 74 and 75; migration `0064`):** on branch
+`claude/gifted-knuth-ac31sl`.
+
+- **The `seating_stale` calls stopped.** Something outside the app called `seating_apply_items` once a second
+  (`user_agent=node`, `x_forwarded_for=63.35.222.168`, the planner's account), from at least 18 Dec. Banning the
+  account did nothing for 9 minutes; the planner dropped the function by hand on live at 2026-12-26 01:34 UTC and the
+  calls stopped at that moment. The API (edge) logs for the same window show none of those calls, so they didn't come
+  through the public API; the sender is still unknown (spec 72). At once a second it is unlikely to have caused the
+  100% CPU on its own.
+- **`0064_drop_seating_apply_items.sql`** records that drop (`if exists`). The Room view's drag, resize, copy, delete,
+  stamp, lock and reorder now answer "function not found"; the planner doesn't use them. SQL test 40 lost its
+  `seating_apply_items` sections and now checks both functions are gone; the live check covers `0064`.
+- **Specs:** 74 removes all seating (code, tables, data, which the planner said can go); 75 rebuilds it small on a clean
+  database. 73 (rebuild on the old tables) is dropped. Both 74 and 75 wait on answers and "build it".
+- **Verified:** the SQL suite (1085 assertions) and `verify_migrations_applied.sql` against the suite's database.
+  Typecheck, unit tests and build not run (no app code changed).
+- **Still open:** two files numbered 71 (the CPU one became 72 in session 72).
 
 **Session 68 (spec 70: the Folia freeze and four smaller faults fixed; no migration):** on branch
 `claude/elegant-knuth-rpep8u`. The planner reported "the buttons don't work" and that after clicking a guest nothing
@@ -3121,13 +3139,13 @@ invitation or guest-facing work.
 document with its own open questions, and nothing beyond schema is built
 until the planner has answered that feature's questions.** The full plan for
 each feature — data model, screens, dependencies, build order, open
-questions — lives in **[`docs/specs/`](specs/)**, not inline in this file:
+questions — lives in **[`docs/specs/`](../specs/)**, not inline in this file:
 
 | Spec | Status |
 | --- | --- |
-| [`docs/specs/01-lists-and-timeline.md`](specs/01-lists-and-timeline.md) | Built end to end (schema, generation logic, queries/actions, all 5 screens) and verified locally. Not yet applied to the live project or opened in a browser — see session 8 above. |
-| [`docs/specs/02-reminders.md`](specs/02-reminders.md) | Built end to end (schema, digest logic, email template, extended cron, dashboard tiles) and verified locally. Same live/browser caveat as spec 1 — see session 9 above. |
-| [`docs/specs/03-settings-calendar-mobile.md`](specs/03-settings-calendar-mobile.md) | Built end to end, session 10 (schema, settings/cut-line/list-appearance actions, `/settings`, `/calendar`, mobile nav, touch-drag fallbacks) and verified locally. Same live/browser caveat as specs 1 and 2 — see session 10 above. |
+| [`docs/specs/01-lists-and-timeline.md`](../specs/01-lists-and-timeline.md) | Built end to end (schema, generation logic, queries/actions, all 5 screens) and verified locally. Not yet applied to the live project or opened in a browser — see session 8 above. |
+| [`docs/specs/02-reminders.md`](../specs/02-reminders.md) | Built end to end (schema, digest logic, email template, extended cron, dashboard tiles) and verified locally. Same live/browser caveat as spec 1 — see session 9 above. |
+| [`docs/specs/03-settings-calendar-mobile.md`](../specs/03-settings-calendar-mobile.md) | Built end to end, session 10 (schema, settings/cut-line/list-appearance actions, `/settings`, `/calendar`, mobile nav, touch-drag fallbacks) and verified locally. Same live/browser caveat as specs 1 and 2 — see session 10 above. |
 
 **This spec structure went through two revisions in one session, both
 recorded in `docs/specs/README.md`:** first a 3-way split (checklists /
@@ -3314,7 +3332,7 @@ Moved here when the planner reported the app live with real users. Written befor
 
 **The full plan moved out of this file and into one spec per feature.** See
 the table near the top of this document, or go straight to
-[`docs/specs/README.md`](specs/README.md) for the index and build order.
+[`docs/specs/README.md`](../specs/README.md) for the index and build order.
 Schema is `0004_lists.sql` + `0005_lists_status_assignment.sql` (spec 1,
 two migrations for one feature: 0004 shipped the core shape, 0005 added
 what answering the open questions required — board status, sub-items,
@@ -3512,3 +3530,98 @@ Added since, and answerable without the planner:
 6. **Which organisation owns that project?** A session whose Supabase connector
    is scoped elsewhere sees only an unrelated production project and concludes the account is
    empty. Recording the organisation in section 0 closes that trap for good.
+
+---
+
+## Check results, sessions 8 to 15 (moved from HANDOFF section 1 in session 72)
+
+**Session 15 ran all five checks against spec 7's build (no schema change,
+so the same migrations as session 14), and every one is green:**
+`verify-migrations.sh` is still 128 assertions — spec 7 added no table, no
+column, and no view, so nothing new to assert there. `verify-bootstrap.sh`
+still creates one wedding and both collaborators cleanly. `npm run
+typecheck` is clean across the whole app. `npm test` is 220 tests passing,
+same count as before this session — none of spec 7's four parts touch
+logic covered by existing unit tests. `npm run build` succeeds and lists
+every route, including `/calendar` and `/timeline` at their new sizes for
+the click-to-preview popup, in its output.
+
+**Session 13 ran all five checks against `0011_budget_manual_quantity.sql`
+on top of session 12's migrations, and every one is green:**
+`verify-migrations.sh` is 106 assertions, up from 104 (two new fixture
+items in `supabase/tests/03_budget.sql` — an explicit-quantity `manual`
+item and a quantity-left-blank one — both computed correctly and the
+per-head total stayed unchanged, proving the exclusion rule). `npm test`
+is 206 tests passing (3 of them new, in `src/lib/budget.test.ts`). `npm
+run build` succeeds and lists `/budget` unchanged in size class alongside
+every other route.
+
+**Session 12 ran all five checks against `0010_budget.sql` on top of
+session 10's migrations (session 11 built no schema — see its own note),
+and every one is green:** `verify-migrations.sh` is 104 assertions, up from
+70 (`supabase/tests/03_budget.sql` adds 34: tenancy for all six new tables,
+`v_budget_items`/`v_budget_summary`'s computed-value math across all five
+quantity bases and a non-base-currency line, `v_reminders_due`'s payment
+union, `v_budget_item_tasks`' dedup rule). `verify-bootstrap.sh` still
+creates one wedding and both collaborators cleanly. `npm run typecheck` is
+clean across the whole app. `npm test` is 203 tests passing (17 of them
+new — 10 in `src/lib/budget.test.ts`, 7 in `src/lib/fx.test.ts`). `npm run
+build` succeeds and lists `/budget` alongside every other route in its
+output.
+
+**Session 10 ran all five checks against `0007_settings.sql` on top of
+session 9's migrations, and every one is still green:**
+`verify-migrations.sh` — still 70 assertions (0007 adds one column to an
+existing tenant table, no new tenant table, so nothing new to assert
+there). `verify-bootstrap.sh` still creates one wedding and both
+collaborators cleanly. `npm run typecheck` is clean across the whole app.
+`npm test` is 181 tests passing (10 of them new,
+`src/lib/calendar.test.ts`). `npm run build` succeeds and lists every
+route including the two new ones (`/settings`, `/calendar`) in its output.
+
+**Session 9 ran all five checks against `0006_reminders.sql` on top of
+session 8's migrations, and every one is still green:**
+`verify-migrations.sh` — still 70 assertions (0006 adds one enum value, no
+new tenant table, so nothing new to assert there). `verify-bootstrap.sh`
+still creates one wedding and both collaborators cleanly. `npm run
+typecheck` is clean across the whole app. `npm test` is 171 tests passing
+(12 of them new, `src/lib/reminders/digest.test.ts`). `npm run build`
+succeeds and lists every route including the extended `/api/cron/reminders`
+in its output.
+
+**Session 8 ran the same five checks against `0004_lists.sql` +
+`0005_lists_status_assignment.sql`:** `verify-migrations.sh` — 70 assertions
+(up from 52; section 9 of `supabase/tests/01_tenancy.sql` is new — see
+below, that gap is now closed). `npm test` was 159 tests passing then (29
+of them new, `src/lib/lists/generate.test.ts`). `npm run build` listed
+every new route (`/lists`, `/lists/[id]`, `/timeline`, `/board`,
+`/setup/plan`). `node_modules` had to be installed fresh (`npm install`) —
+a prior session's container didn't have it.
+
+**What none of that proves:** none of these five checks opens a browser or
+sends a real email. `v_timeline_items`' `due_date` filter was smoke-tested
+directly in session 7 and is exercised again by the RLS assertions, but the
+three drag interactions session 8 added — list reordering, timeline
+drag-to-reschedule, board drag-between-columns — have never been watched
+actually move anything, and session 9's digest has never actually been sent
+by a real cron invocation against a real inbox (only reasoned about by
+reading `sendEmail()`'s existing dev-mode fallback). Session 10 adds a
+fourth and fifth unwatched drag surface (the calendar's drag-to-reschedule,
+plus every touch-drag fallback it and the other three surfaces gained —
+Move up/down buttons, a "Move to…" select, a tap-to-reveal date field) and
+a mobile nav that has never been opened at phone width. Session 12 adds the
+largest untested-live surface yet: a real outbound call to
+`api.frankfurter.app` has never actually happened (only the cache-miss
+branch's logic is unit-tested, with the live call mocked), the `<dialog>`-
+based budget-links popup has never been opened in a real browser, and the
+item editor's basis picker, the consumption-component editor, and the
+payment schedule have all only been read, not clicked through. See session
+12's, 10's, 9's, and 8's notes near the top of this file.
+
+**Closed in session 8:** the three tenant tables from 0004 (`lists`,
+`list_sections`, `list_items`) now have their own cross-wedding isolation
+assertions in `supabase/tests/01_tenancy.sql` section 9, plus
+`list_templates`' read-all/write-none policy, the composite FK, one-level
+sub-item nesting (0005's trigger), and the parent-status auto-derivation
+trigger. A prior version of this file flagged the missing tenancy
+assertions as "worth adding, not yet done" — done since session 8.

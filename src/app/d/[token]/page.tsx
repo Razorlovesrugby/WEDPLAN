@@ -1,10 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { dayLinkTints } from "@/lib/day-links/tint";
-import { resolveTheme, themeTokens } from "@/lib/theme/presets";
 import { serverEnv } from "@/lib/env";
 import { loadMyDay } from "@/server/day-links/my-day";
 import { resolveDayLink } from "@/server/day-links/resolve";
+import { Badge } from "@/components/day-link/icon";
 import { MyDayView } from "@/components/day-link/my-day-view";
 import "@/components/day-link/day-link.css";
 
@@ -27,6 +25,10 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   colorScheme: "light dark",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f2f2f7" },
+    { media: "(prefers-color-scheme: dark)", color: "#000000" },
+  ],
 };
 
 const CLOSED: Record<string, { title: string; body: string }> = {
@@ -44,27 +46,23 @@ export default async function DayLinkPage({ params }: { params: Promise<{ token:
   if (!resolved.ok) {
     const message = CLOSED[resolved.reason] ?? CLOSED.not_found!;
     return (
-      <div className="dl" style={{ ["--dl-tint-light" as string]: "#0a62c9", ["--dl-tint-dark" as string]: "#64a8ff" }}>
-        <div className="dl-wrap" style={{ paddingTop: 64 }}>
-          <h1 className="dl-large">{message.title}</h1>
-          <p className="dl-sub" style={{ marginTop: 8 }}>{message.body}</p>
+      <div className="dl">
+        <div className="dl-wrap dl-empty" style={{ minHeight: "80dvh", justifyContent: "center" }}>
+          <Badge name={resolved.reason === "expired" ? "heart" : "link"} />
+          <h1 className="dl-title1">{message.title}</h1>
+          <p className="dl-sub">{message.body}</p>
         </div>
       </div>
     );
   }
 
   const { context } = resolved;
-  const supabase = createAdminClient();
-  const [data, themeRow] = await Promise.all([
-    loadMyDay(context),
-    supabase.from("site_content").select("payload").eq("wedding_id", context.wedding.id).eq("block_key", "theme").maybeSingle(),
-  ]);
+  const data = await loadMyDay(context);
   // The link's label is the person's name, written when it was made.
   const helperName = context.link.label.split(" ")[0] ?? context.link.label;
-  const tints = dayLinkTints(themeTokens(resolveTheme(themeRow.data?.payload ?? null)).accent);
 
   return (
-    <div className="dl" style={{ ["--dl-tint-light" as string]: tints.light, ["--dl-tint-dark" as string]: tints.dark }}>
+    <div className="dl">
       <MyDayView
         token={token}
         helperName={helperName}
